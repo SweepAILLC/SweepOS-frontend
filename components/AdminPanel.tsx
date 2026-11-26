@@ -38,7 +38,7 @@ import type { DateWindowParams } from '@/lib/api';
 function tabPermissionDisplayName(tab: string): string {
   if (tab === 'content_studio') return 'Marketing Intel';
   if (tab === 'kpi_command_center') return 'Team KPIs';
-  if (tab === 'call_library') return 'Call Library';
+  if (tab === 'call_library') return 'Sales Data';
   return tab.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 

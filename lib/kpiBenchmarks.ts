@@ -174,5 +174,5 @@ export const KPI_RELATED_FEATURE_HREF: Record<string, string> = {
 export const KPI_RELATED_FEATURE_LABEL: Record<string, string> = {
   content_studio: 'Marketing Intel',
   automations: 'Automations (Pre-call)',
-  call_library: 'Call Library',
+  call_library: 'Sales Data',
 };

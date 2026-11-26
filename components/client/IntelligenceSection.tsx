@@ -496,7 +496,7 @@ export default function IntelligenceSection({
               )}
               <p className="text-[10px] pt-1">
                 <Link
-                  href="/?tab=call_library"
+                  href="/?tab=call_library&sub=library"
                   className="text-violet-600 dark:text-violet-400 font-medium hover:underline"
                 >
                   Open Call Library
