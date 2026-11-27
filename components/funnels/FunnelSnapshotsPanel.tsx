@@ -30,6 +30,7 @@ import {
 } from '@/lib/scalePlanner';
 import BusinessEconomicsSettings from '@/components/ui/BusinessEconomicsSettings';
 import SnapshotPlanner, { SnapshotVerdict } from '@/components/funnels/SnapshotPlanner';
+import { activeSnapshotId } from '@/components/funnels/FunnelSnapshotPicker';
 import type {
   BaselineField,
   FunnelSimulatorBaselines,
@@ -327,7 +328,9 @@ export default function FunnelSnapshotsPanel({ mode, funnelId, initialScenarioId
       setEcon(ev);
       setReadiness(rv);
       setRestricted(denied);
-      const preferred = initialScenarioId ? rows.find((row) => row.id === initialScenarioId) : undefined;
+      // The one the scorecard compares to; else the one remembered for this funnel.
+      const wantId = initialScenarioId || activeSnapshotId(mode, funnelId);
+      const preferred = wantId ? rows.find((row) => row.id === wantId) : undefined;
       if (preferred) applyScenario(preferred, ev, rv);
       else {
         const fresh = freshInputs(bv, ev, rv);

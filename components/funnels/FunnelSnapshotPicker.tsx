@@ -45,6 +45,11 @@ function writeActive(key: string, id: string) {
   }
 }
 
+/** The snapshot this view compares to, as remembered for this viewer ('' = none). */
+export function activeSnapshotId(mode: SimulatorMode, funnelId: string | null): string {
+  return readActive(activeKey(mode, funnelId));
+}
+
 /** Make this snapshot the one the view compares to (after saving it in Snapshots). '' clears. */
 export function rememberActiveSnapshot(mode: SimulatorMode, funnelId: string | null, id: string) {
   writeActive(activeKey(mode, funnelId), id);
