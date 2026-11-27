@@ -530,18 +530,16 @@ export default function FunnelDashboard({
               ))}
             </div>
           ) : null}
+          {hasSnapshots ? null : (
           <button
             type="button"
-            onClick={() => (funnelId ? setView('snapshots') : setTargetsOpen(true))}
-            title={
-              funnelId
-                ? 'This funnel’s snapshots: the model the scorecard compares to, and how far to scale it'
-                : 'Org KPI targets and closer targets — the same from every view'
-            }
+            onClick={() => setTargetsOpen(true)}
+            title="Org KPI targets and closer targets — the same from every view"
             className="rounded-lg border border-indigo-400/40 bg-indigo-500/10 px-2.5 py-1.5 text-xs font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/20"
           >
             🎯 Targets
           </button>
+          )}
           {funnelId ? (
             <button
               type="button"
@@ -904,7 +902,7 @@ export default function FunnelDashboard({
       )}
 
       {settingsOpen && funnelId ? <SettingsModal funnelId={funnelId} onClose={() => setSettingsOpen(false)} /> : null}
-      {targetsOpen && !funnelId ? <TargetsModal onClose={() => setTargetsOpen(false)} /> : null}
+      {targetsOpen && !hasSnapshots ? <TargetsModal onClose={() => setTargetsOpen(false)} /> : null}
     </div>
   );
 }
