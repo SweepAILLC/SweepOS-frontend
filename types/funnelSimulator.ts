@@ -1,4 +1,4 @@
-/** Funnel Simulator types — paid VSL forward model + organic DM reverse model. */
+/** Funnel snapshot types — paid VSL forward model + planner, organic DM reverse model. */
 
 export type SimulatorMode = 'paid_vsl' | 'organic_dm';
 export type SimulatorLookback = 30 | 90 | 'mtd';
@@ -37,9 +37,32 @@ export interface OrganicDmInputs {
   dailyConvosOverride: number | null;
 }
 
+/**
+ * Paid snapshot: costs and scale settings for the planner half (break-even, spend vs
+ * profit, goal path). Fixed costs, variable % and decay are business-wide: the snapshot
+ * keeps a copy, and saving it writes them back to business economics for every funnel.
+ */
+export interface SnapshotPlannerInputs {
+  /** Whole-business fixed costs per month (business economics). */
+  fixedMonthly: number | null;
+  /** Share of fixed costs this funnel carries (default: its share of paid spend). */
+  fixedSharePct: number | null;
+  /** Commissions + processor + delivery, % of revenue (business economics). */
+  variablePct: number | null;
+  /** Worst-week ROAS; blank = assume ROAS halves on a push. */
+  worstRoas: number | null;
+  /** How fast ROAS falls as spend grows (business economics; 0.5 default). */
+  decay: number | null;
+  goalProfit: number | null;
+  goalMonths: number;
+  growthPct: number;
+}
+
 export interface SimulatorInputs {
   paid: PaidVslInputs;
   organic: OrganicDmInputs;
+  /** Paid snapshots only. Missing on snapshots saved before the planner merge. */
+  planner?: SnapshotPlannerInputs;
 }
 
 export interface PaidVslOutputs {

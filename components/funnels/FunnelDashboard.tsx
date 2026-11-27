@@ -26,9 +26,8 @@ import GhlBadge from '@/components/funnels/GhlBadge';
 import FunnelStepsTab from '@/components/funnels/FunnelStepsTab';
 import FunnelStepDropoff from '@/components/funnels/FunnelStepDropoff';
 import FunnelAdPerformanceDrawer from '@/components/funnels/FunnelAdPerformanceDrawer';
-import FunnelSnapshotPicker from '@/components/funnels/FunnelSnapshotPicker';
-import FunnelSimulatorModal from '@/components/portal/FunnelSimulatorModal';
-import ScalePlannerPanel from '@/components/funnels/ScalePlannerPanel';
+import FunnelSnapshotPicker, { rememberActiveSnapshot } from '@/components/funnels/FunnelSnapshotPicker';
+import FunnelSnapshotsPanel from '@/components/funnels/FunnelSnapshotsPanel';
 import { breakEvenRoas } from '@/lib/scalePlanner';
 import type { BusinessEconomics } from '@/types/businessEconomics';
 import { paidSnapshotWeeklyBenchmarks, scenarioInputs } from '@/lib/funnelSimulator';
@@ -324,15 +323,14 @@ export default function FunnelDashboard({
   // Snapshot each view compares against (null = historic averages / no model).
   const [paidSnapshot, setPaidSnapshot] = useState<FunnelSimulatorScenario | null>(null);
   const [organicSnapshot, setOrganicSnapshot] = useState<FunnelSimulatorScenario | null>(null);
-  const [snapshotTick, setSnapshotTick] = useState(0);
-  // Scorecard (default) or the Scale Planner (break-even, spend vs profit, goal path).
+  // Scorecard / KPI grid (default) or Snapshots: model the funnel and plan how far to scale it.
   const router = useRouter();
-  const [view, setView] = useState<'scorecard' | 'planner'>(
-    router.query.funnelView === 'planner' ? 'planner' : 'scorecard'
+  const wantsSnapshots = (q: unknown) => q === 'snapshots' || q === 'planner';
+  const [view, setView] = useState<'scorecard' | 'snapshots'>(
+    wantsSnapshots(router.query.funnelView) ? 'snapshots' : 'scorecard'
   );
-  // Terminal's Scale readiness card deep-links here with ?funnelView=planner.
   useEffect(() => {
-    if (router.query.funnelView === 'planner') setView('planner');
+    if (wantsSnapshots(router.query.funnelView)) setView('snapshots');
   }, [router.query.funnelView]);
   // Owners/admins: business economics for the scorecard's break-even rows (403 for members → none).
   const [economics, setEconomics] = useState<BusinessEconomics | null>(null);
@@ -371,8 +369,10 @@ export default function FunnelDashboard({
   const effectiveChannel: FunnelChannelFilter = funnelId ? 'paid' : channel;
   // Organic has no landing page or spend: it's the daily-activity calendar, not the scorecard.
   const isOrganicView = !funnelId && channel === 'organic';
-  // Paid snapshots belong to one funnel (or to "all paid funnels"); "All channels" has none.
-  const showPaidSnapshot = !isOrganicView && effectiveChannel === 'paid';
+  // Snapshots are per funnel (plus one shared set for Organic); the roll-up views have none.
+  const showPaidSnapshot = Boolean(funnelId);
+  const hasSnapshots = Boolean(funnelId) || isOrganicView;
+  const activeView = hasSnapshots ? view : 'scorecard';
 
   useEffect(() => {
     setFunnelId(initialFunnelId);
@@ -505,22 +505,22 @@ export default function FunnelDashboard({
             {tracking.label}
           </span>
           )}
-          {isOrganicView ? null : (
+          {hasSnapshots ? (
             <div className="inline-flex rounded-lg border border-white/10 bg-white/5 p-0.5" role="tablist" aria-label="Funnel view">
               {(
                 [
-                  ['scorecard', 'Scorecard'],
-                  ['planner', '📈 Scale Planner'],
+                  ['scorecard', isOrganicView ? 'KPI grid' : 'Scorecard'],
+                  ['snapshots', '📸 Snapshots'],
                 ] as const
               ).map(([id, label]) => (
                 <button
                   key={id}
                   type="button"
                   role="tab"
-                  aria-selected={view === id}
+                  aria-selected={activeView === id}
                   onClick={() => setView(id)}
                   className={`rounded-md px-2.5 py-1 text-xs font-medium ${
-                    view === id
+                    activeView === id
                       ? 'bg-indigo-500/20 text-indigo-700 dark:text-indigo-200'
                       : 'text-gray-600 dark:text-gray-300 hover:bg-white/10'
                   }`}
@@ -529,13 +529,13 @@ export default function FunnelDashboard({
                 </button>
               ))}
             </div>
-          )}
+          ) : null}
           <button
             type="button"
-            onClick={() => setTargetsOpen(true)}
+            onClick={() => (funnelId ? setView('snapshots') : setTargetsOpen(true))}
             title={
               funnelId
-                ? 'This funnel’s snapshot (model) — Compare dropdown picks which one the scorecard uses'
+                ? 'This funnel’s snapshots: the model the scorecard compares to, and how far to scale it'
                 : 'Org KPI targets and closer targets — the same from every view'
             }
             className="rounded-lg border border-indigo-400/40 bg-indigo-500/10 px-2.5 py-1.5 text-xs font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/20"
@@ -557,14 +557,31 @@ export default function FunnelDashboard({
         </div>
       </div>
 
-      {isOrganicView ? (
+      {isOrganicView && activeView === 'snapshots' ? (
+        <FunnelSnapshotsPanel
+          key="organic"
+          mode="organic_dm"
+          funnelId={null}
+          initialScenarioId={organicSnapshot?.id}
+          onSaved={(row) => {
+            rememberActiveSnapshot('organic_dm', null, row.id);
+            setOrganicSnapshot(row);
+          }}
+          onDeleted={(id) => {
+            if (organicSnapshot?.id === id) {
+              rememberActiveSnapshot('organic_dm', null, '');
+              setOrganicSnapshot(null);
+            }
+          }}
+        />
+      ) : isOrganicView ? (
         <>
           <div className="glass-card rounded-xl border border-white/10 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
             <div className="text-[11px] text-gray-500 dark:text-gray-400">
               <span className="font-semibold uppercase tracking-wide">Financial model</span>
               {organicSnapshot
                 ? ' · targets show under each month in Grid view'
-                : ' · pick a snapshot in Compare to'}
+                : ' · pick a snapshot in Compare to, or build one in Snapshots'}
             </div>
             <FunnelSnapshotPicker
               mode="organic_dm"
@@ -575,8 +592,23 @@ export default function FunnelDashboard({
           </div>
           <KpiCommandCenterPanel variant="organic" organicModel={organicSnapshot} />
         </>
-      ) : view === 'planner' ? (
-        <ScalePlannerPanel funnelId={funnelId} funnelName={funnelId ? viewTitle : null} />
+      ) : activeView === 'snapshots' && funnelId ? (
+        <FunnelSnapshotsPanel
+          key={funnelId}
+          mode="paid_vsl"
+          funnelId={funnelId}
+          initialScenarioId={paidSnapshot?.id}
+          onSaved={(row) => {
+            rememberActiveSnapshot('paid_vsl', funnelId, row.id);
+            setPaidSnapshot(row);
+          }}
+          onDeleted={(id) => {
+            if (paidSnapshot?.id === id) {
+              rememberActiveSnapshot('paid_vsl', funnelId, '');
+              setPaidSnapshot(null);
+            }
+          }}
+        />
       ) : (
         <>
       {error ? (
@@ -872,22 +904,6 @@ export default function FunnelDashboard({
       )}
 
       {settingsOpen && funnelId ? <SettingsModal funnelId={funnelId} onClose={() => setSettingsOpen(false)} /> : null}
-      {targetsOpen && funnelId ? (
-        <FunnelSimulatorModal
-          scope={{ mode: 'paid_vsl', funnelId }}
-          initialScenarioId={paidSnapshot?.id}
-          startFresh={!paidSnapshot}
-          onSaved={(row) => {
-            setPaidSnapshot(row);
-            setSnapshotTick((n) => n + 1);
-          }}
-          onDeleted={(id) => {
-            if (paidSnapshot?.id === id) setPaidSnapshot(null);
-            setSnapshotTick((n) => n + 1);
-          }}
-          onClose={() => setTargetsOpen(false)}
-        />
-      ) : null}
       {targetsOpen && !funnelId ? <TargetsModal onClose={() => setTargetsOpen(false)} /> : null}
     </div>
   );

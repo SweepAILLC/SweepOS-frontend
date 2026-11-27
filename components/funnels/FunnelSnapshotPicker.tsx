@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apiClient } from '@/lib/api';
 import { orgIdFromAccessToken } from '@/lib/orgScope';
-import { scenarioInScope } from '@/components/portal/FunnelSimulatorModal';
+import { scenarioInScope } from '@/lib/funnelSimulator';
 import type { FunnelSimulatorScenario, SimulatorMode } from '@/types/funnelSimulator';
 
 /**
- * Funnels tab: the snapshots (Funnel Simulator models) saved for one funnel, and which
+ * Funnels tab: the snapshots saved for one funnel (built in its Snapshots view), and which
  * one — if any — the view compares against. Paid funnels swap the scorecard's
  * historic-average benchmark for it; Organic compares it against the KPI grid.
  * The chosen snapshot is remembered per viewer, per funnel.
@@ -18,7 +18,7 @@ interface FunnelSnapshotPickerProps {
   /** What the select's "no snapshot" option means in this view. */
   noneLabel: string;
   onChange: (scenario: FunnelSimulatorScenario | null) => void;
-  /** Bump after saving a snapshot elsewhere (Targets) so the list refreshes. */
+  /** Bump after saving a snapshot elsewhere so the list refreshes. */
   refreshKey?: number;
   /** After a save, select this id if present. */
   preferId?: string;
@@ -43,6 +43,11 @@ function writeActive(key: string, id: string) {
   } catch {
     /* ignore */
   }
+}
+
+/** Make this snapshot the one the view compares to (after saving it in Snapshots). '' clears. */
+export function rememberActiveSnapshot(mode: SimulatorMode, funnelId: string | null, id: string) {
+  writeActive(activeKey(mode, funnelId), id);
 }
 
 export default function FunnelSnapshotPicker({

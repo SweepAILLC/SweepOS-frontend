@@ -1,5 +1,5 @@
 /**
- * Scale Planner math — mirrors backend app/services/scale_planner.py so sliders
+ * Snapshot planner math (break-even, spend vs profit, goal path) — mirrors backend app/services/scale_planner.py so sliders
  * update live. Keep the two in step.
  *
  * profit(S)       = (S * ROAS + recurring) * (1 - v) - S - F

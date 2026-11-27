@@ -5,7 +5,7 @@ import { apiClient } from '@/lib/api';
 import type { BusinessEconomics, BusinessEconomicsInput, RiskTolerance } from '@/types/businessEconomics';
 
 /**
- * Settings → Business economics. The numbers the Scale Planner needs that no
+ * Business economics. The numbers funnel Snapshots need for break-even and the verdict that no
  * integration knows: fixed costs, variable share, reserves, risk tolerance.
  * Reserves and living costs are encrypted at rest and visible to owners/admins only.
  * `asOrgId`: a system owner editing another org from the owner org view.
@@ -83,7 +83,7 @@ export default function BusinessEconomicsSettings({
 }: {
   asOrgId?: string;
   onSaved?: (row: BusinessEconomics) => void;
-  /** Inside the Scale Planner's "Your business" card: no page heading. */
+  /** Inside a funnel Snapshot's "Your business" card: no page heading. */
   embedded?: boolean;
 }) {
   const [loading, setLoading] = useState(true);
@@ -182,14 +182,14 @@ export default function BusinessEconomicsSettings({
     <div className="space-y-6">
       {embedded ? (
         <p className="text-xs text-gray-600 dark:text-gray-400">
-          Saved for the whole business — every funnel, the scorecard&apos;s break-even rows, the Terminal card and
+          Saved for the whole business: every funnel&apos;s snapshots, the scorecard&apos;s break-even rows and
           the Kill ad alert use these. Reserves and living costs are encrypted and only owners and admins see them.
         </p>
       ) : (
         <div>
           <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Business economics</h2>
           <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-            Powers the Scale Planner: break-even ROAS, how much you can safely spend, and the bulk / hold / cut
+            Powers funnel Snapshots: break-even ROAS, how much you can safely spend, and the bulk / hold / cut
             verdict. Reserves and living costs are encrypted and only owners and admins can see them.
           </p>
         </div>
