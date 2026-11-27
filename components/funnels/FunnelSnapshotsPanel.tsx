@@ -23,7 +23,8 @@ import {
   breakEvenRoas,
   gapZone,
   monthlyProfit,
-  planVerdict,
+  profitMaxSpend,
+  spendAdvice,
   ratio2,
   usd0,
   type PlannerInputs,
@@ -398,7 +399,19 @@ export default function FunnelSnapshotsPanel({ mode, funnelId, initialScenarioId
   // Runway uses the business's monthly burn (fixed + living), same as the actuals verdict.
   const burn = (planner.fixedMonthly ?? 0) + (econ?.living_expenses ?? 0);
   const runway = cushion != null && burn > 0 ? cushion / burn : null;
-  const plan = plannerInputs ? planVerdict(plannerInputs.roas, be, runway, econ?.risk_tolerance ?? 'balanced') : null;
+  const peak = plannerInputs ? profitMaxSpend(plannerInputs) : null;
+  const plan = plannerInputs
+    ? spendAdvice({
+        monthlySpend: plannerInputs.monthlySpend,
+        roas: plannerInputs.roas,
+        breakeven: be,
+        runwayMonths: runway,
+        cushion,
+        monthlyBurn: burn,
+        risk: econ?.risk_tolerance ?? 'balanced',
+        targetDaily: peak != null ? peak / 30 : null,
+      })
+    : null;
 
   /** Write business-wide numbers back so every funnel's next snapshot starts with them. */
   async function syncBusiness(): Promise<boolean> {
@@ -565,11 +578,11 @@ export default function FunnelSnapshotsPanel({ mode, funnelId, initialScenarioId
               sub="after ad spend, fixed and variable costs"
               tone={profit == null ? undefined : profit >= 0 ? 'good' : 'bad'}
             />
-            <KpiCard label="ROAS" value={formatRoas(paidOut.roas)} sub={slice?.roas != null ? `actual ${ratio2(slice.roas)}` : undefined} />
+            <KpiCard label="Back per $1 in ads" value={paidOut.roas != null ? `$${paidOut.roas.toFixed(2)}` : '—'} sub={slice?.roas != null ? `real: $${slice.roas.toFixed(2)}` : undefined} />
             <KpiCard
-              label="Break-even ROAS"
-              value={ratio2(be)}
-              sub={zone ? `${ZONE_STYLE[zone.zone].label} · ${zone.gapPct > 0 ? '+' : ''}${zone.gapPct}%` : undefined}
+              label="Need per $1 to break even"
+              value={be != null ? `$${be.toFixed(2)}` : '—'}
+              sub={zone ? ZONE_STYLE[zone.zone].label : undefined}
               tone={zone ? (zone.gapPct >= 0 ? 'good' : 'bad') : undefined}
             />
           </div>
@@ -682,18 +695,18 @@ export default function FunnelSnapshotsPanel({ mode, funnelId, initialScenarioId
                   hint="Commission + processor + delivery"
                 />
                 <NumField
-                  label="Worst-week ROAS"
+                  label="Worst week: back per $1"
                   suffix="x"
                   value={planner.worstRoas}
                   onChange={(v) => patchPlanner({ worstRoas: v })}
-                  hint={slice?.worst_week_roas != null ? `Actual ${ratio2(slice.worst_week_roas)}` : 'Blank = ROAS halves on a push'}
+                  hint={slice?.worst_week_roas != null ? `Real worst week: $${slice.worst_week_roas.toFixed(2)}` : 'Blank = assume it halves'}
                 />
                 <NumField
-                  label="ROAS decay"
+                  label="Drop-off as spend grows"
                   placeholder={String(DEFAULT_DECAY)}
                   value={planner.decay}
                   onChange={(v) => patchPlanner({ decay: v })}
-                  hint="How fast ROAS falls as spend grows"
+                  hint="0.5 is typical. Higher = returns fall faster."
                 />
                 <NumField
                   label="Days in month"

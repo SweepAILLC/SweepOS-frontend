@@ -13,6 +13,9 @@ import {
 } from 'recharts';
 import {
   ZONE_STYLE,
+  spendAdvice,
+  type SpendAction,
+  type SpendAdvice,
   breakEvenRoas,
   gapZone,
   growthNeeded,
@@ -25,7 +28,7 @@ import {
   usd0,
   type PlannerInputs,
 } from '@/lib/scalePlanner';
-import type { ScaleFunnelSlice, ScaleReadinessResponse, ScaleVerdict } from '@/types/businessEconomics';
+import type { ScaleFunnelSlice, ScaleReadinessResponse } from '@/types/businessEconomics';
 
 /**
  * The planner half of a paid snapshot: break-even, spend vs profit and the goal path,
@@ -42,28 +45,34 @@ const TOOLTIP_STYLE = {
   contentStyle: { borderRadius: 8, border: '1px solid rgba(148,163,184,0.3)', fontSize: 12 },
 };
 
-export const VERDICT_STYLE: Record<ScaleVerdict, { label: string; cls: string; blurb: string }> = {
-  bulk: {
-    label: 'Bulk month',
-    cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-400/40',
-    blurb: 'Wide margin and enough cushion: push spend, accept a lower ROAS for more profit and data.',
-  },
-  hold: {
-    label: 'Hold',
-    cls: 'bg-sky-500/15 text-sky-800 dark:text-sky-200 border-sky-400/40',
-    blurb: 'Keep spend steady. Improve efficiency or build reserves before the next push.',
-  },
-  cut: {
-    label: 'Cut month',
-    cls: 'bg-red-500/15 text-red-700 dark:text-red-300 border-red-400/40',
-    blurb: 'Too close to break-even or too little cushion. Pull spend back and stack cash.',
-  },
-  unknown: {
-    label: 'Not enough data',
-    cls: 'bg-gray-500/15 text-gray-700 dark:text-gray-300 border-gray-400/40',
-    blurb: 'Log paid ad spend and cash for a few weeks to get a verdict.',
-  },
+const ACTION_STYLE: Record<SpendAction, string> = {
+  cut: 'bg-red-500/15 text-red-700 dark:text-red-300 border-red-400/40',
+  hold: 'bg-sky-500/15 text-sky-800 dark:text-sky-200 border-sky-400/40',
+  scale: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-400/40',
+  unknown: 'bg-gray-500/15 text-gray-700 dark:text-gray-300 border-gray-400/40',
 };
+
+function AdviceBlock({ title, note, advice }: { title: string; note: string; advice: SpendAdvice }) {
+  return (
+    <div className="min-w-0 space-y-1.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={`inline-flex items-center rounded-full border px-3 py-1 text-sm font-semibold ${ACTION_STYLE[advice.action]}`}>
+          {advice.label}
+        </span>
+        <span className="text-xs font-semibold text-gray-700 dark:text-gray-200">{title}</span>
+        <span className="text-[11px] text-gray-500 dark:text-gray-400">{note}</span>
+      </div>
+      <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{advice.headline}</p>
+      {advice.steps.length ? (
+        <ul className="list-disc pl-5 text-xs text-gray-600 dark:text-gray-400 space-y-0.5">
+          {advice.steps.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
 
 export function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: 'good' | 'bad' }) {
   const toneCls =
@@ -99,74 +108,56 @@ export function SnapshotVerdict({
   onEditBusiness,
 }: {
   readiness: ScaleReadinessResponse | null;
-  /** The same rules applied to this snapshot's modeled numbers. */
-  plan: { verdict: ScaleVerdict; reasons: string[] } | null;
+  /** The same advice for this snapshot's modeled numbers. */
+  plan: SpendAdvice | null;
   onEditBusiness: () => void;
 }) {
   const r = readiness?.readiness;
-  const vs = VERDICT_STYLE[r?.verdict ?? 'unknown'];
-  const ps = plan ? VERDICT_STYLE[plan.verdict] : null;
+  const now: SpendAdvice = r
+    ? spendAdvice({
+        monthlySpend: r.monthly_spend,
+        roas: r.current_roas,
+        breakeven: r.breakeven_roas,
+        runwayMonths: r.runway_months,
+        cushion: r.cushion,
+        monthlyBurn: r.monthly_burn,
+        risk: r.risk_tolerance,
+        targetDaily: r.recommended_daily_spend,
+        actuals: true,
+      })
+    : { action: 'unknown', label: 'Need more data', headline: 'Log your ad spend and the cash it brings in for 4 weeks to get advice.', steps: [] };
   return (
     <section className="glass-card rounded-xl border border-white/10 p-4">
-      <div className="flex flex-col lg:flex-row gap-4 lg:items-center">
-        <div className="flex-1 min-w-0 space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 w-20">Right now</span>
-            <span className={`inline-flex items-center rounded-full border px-3 py-1 text-sm font-semibold ${vs.cls}`}>
-              {vs.label}
-            </span>
-            <span className="text-xs text-gray-500 dark:text-gray-400">
-              Whole business · actuals, last 4 complete weeks · {r?.risk_tolerance ?? 'balanced'} risk
-            </span>
-          </div>
-          {plan && ps ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 w-20">This plan</span>
-              <span className={`inline-flex items-center rounded-full border px-3 py-1 text-sm font-semibold ${ps.cls}`}>
-                {ps.label}
-              </span>
-              <span className="text-xs text-gray-500 dark:text-gray-400">{plan.reasons.join(' ')}</span>
-            </div>
-          ) : null}
-          <p className="text-sm text-gray-700 dark:text-gray-200">{vs.blurb}</p>
-          {r?.reasons.length ? (
-            <ul className="list-disc pl-5 text-xs text-gray-600 dark:text-gray-400 space-y-0.5">
-              {r.reasons.map((reason) => (
-                <li key={reason}>{reason}</li>
-              ))}
-            </ul>
-          ) : null}
+      <div className="flex flex-col lg:flex-row gap-4">
+        <div className="flex-1 min-w-0 space-y-4">
+          <AdviceBlock title="What to do now" note="Based on your real results, last 4 weeks" advice={now} />
+          {plan ? <AdviceBlock title="If this snapshot comes true" note="Based on the numbers below" advice={plan} /> : null}
           {readiness && !readiness.configured ? (
             <p className="text-xs text-amber-700 dark:text-amber-300">
-              Reserves and risk aren&apos;t set yet, so runway and the verdict are rough.{' '}
+              Add your cash reserves and costs so this advice is accurate.{' '}
               <button type="button" className="underline font-semibold" onClick={onEditBusiness}>
-                Add your business numbers
+                Add business numbers
               </button>
             </p>
           ) : null}
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 lg:w-[34rem]">
+        <div className="grid grid-cols-2 gap-2 lg:w-[22rem] content-start">
+          <Stat label="Spending now" value={`${usd0((readiness?.trailing.monthly_spend ?? 0) / 30)}/day`} sub="last 4 weeks" />
           <Stat
-            label="Recommended / day"
-            value={usd0(r?.recommended_daily_spend)}
-            sub={`now ${usd0((readiness?.trailing.monthly_spend ?? 0) / 30)}/day`}
+            label="Suggested spend"
+            value={r?.recommended_daily_spend != null ? `${usd0(r.recommended_daily_spend)}/day` : '—'}
+            sub={r?.recommended_expected_profit != null ? `${usd0(r.recommended_expected_profit)}/mo profit` : undefined}
           />
           <Stat
-            label="Expected profit"
-            value={usd0(r?.recommended_expected_profit)}
-            sub="per month at that spend"
-            tone={(r?.recommended_expected_profit ?? 0) >= 0 ? 'good' : 'bad'}
-          />
-          <Stat
-            label="Worst month"
+            label="If it goes badly"
             value={usd0(r?.recommended_worst_profit)}
-            sub={`max safe loss ${usd0(r?.max_safe_loss)}`}
+            sub="profit in a bad month"
             tone={(r?.recommended_worst_profit ?? 0) >= 0 ? 'good' : 'bad'}
           />
           <Stat
-            label="Runway"
-            value={r?.runway_months != null ? `${r.runway_months} mo` : '—'}
-            sub={`floor ${r?.reserve_floor_months ?? 6} mo`}
+            label="Cash lasts"
+            value={r?.runway_months != null ? `${r.runway_months} months` : '—'}
+            sub={`aim for ${r?.reserve_floor_months ?? 6}+ months`}
           />
         </div>
       </div>
@@ -213,15 +204,15 @@ export default function SnapshotPlanner({
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-        <Card title="Break-even ROAS" subtitle="The ROAS where this month's profit is exactly $0">
+        <Card title="Break-even" subtitle="What each $1 in ads must bring back so you don't lose money">
           <div className="grid grid-cols-2 gap-2">
-            <Stat label="Break-even at this spend" value={ratio2(be)} sub="covers fixed + variable costs" />
+            <Stat label="Break-even" value={be != null ? `$${be.toFixed(2)}` : '—'} sub="back per $1, at this spend" />
             <Stat
-              label="Marginal break-even"
-              value={ratio2(marginalBreakEvenRoas(inputs.variablePct))}
-              sub="next ad dollar pays for itself"
+              label="Extra $1 pays off at"
+              value={`$${marginalBreakEvenRoas(inputs.variablePct).toFixed(2)}`}
+              sub="back per extra $1"
             />
-            <Stat label="Modeled ROAS" value={ratio2(inputs.roas)} sub={slice?.roas != null ? `actual ${ratio2(slice.roas)}` : undefined} />
+            <Stat label="Back per $1" value={`$${inputs.roas.toFixed(2)}`} sub={slice?.roas != null ? `real: $${slice.roas.toFixed(2)}` : undefined} />
             <Stat label="Profit / month" value={usd0(profitNow)} tone={profitNow >= 0 ? 'good' : 'bad'} />
           </div>
           {zone ? (
@@ -236,7 +227,7 @@ export default function SnapshotPlanner({
         </Card>
 
         <div className="xl:col-span-2 min-w-0">
-          <Card title="Spend vs. profit" subtitle="Monthly profit as spend scales: ROAS drops, but profit can still grow">
+          <Card title="How much to spend" subtitle="Profit at each daily budget. Each extra dollar brings back a bit less.">
             <div className="flex flex-wrap gap-x-4 gap-y-1 mb-2 text-xs text-gray-600 dark:text-gray-400">
               <span className="inline-flex items-center gap-1.5">
                 <span className="inline-block w-3 h-0.5" style={{ backgroundColor: PROFIT_COLOR }} /> Expected profit
@@ -246,7 +237,7 @@ export default function SnapshotPlanner({
               </span>
               {peakSpend ? (
                 <span>
-                  Profit peaks near <strong className="tabular-nums">{usd0(peakSpend / 30)}/day</strong>
+                  Most profit at about <strong className="tabular-nums">{usd0(peakSpend / 30)}/day</strong>. Don&apos;t go past it.
                 </span>
               ) : null}
             </div>
@@ -330,7 +321,7 @@ export default function SnapshotPlanner({
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
         <div className="xl:col-span-2 min-w-0">
-          <Card title="Goal path" subtitle="Grow spend a fixed % every month and see when profit hits your goal">
+          <Card title="Path to your goal" subtitle="Raise spend by the same % each month and see when you hit your profit goal">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
               <label className="block min-w-0">
                 <span className="block text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">Monthly profit goal</span>
@@ -424,7 +415,7 @@ export default function SnapshotPlanner({
           </Card>
         </div>
 
-        <Card title="Consistency" subtitle="How much cost per booked call swings week to week (actuals)">
+        <Card title="How steady your results are" subtitle="How much your cost per booked call changes week to week">
           <Stat
             label="Cost per booking volatility"
             value={volatility != null ? `±${volatility}%` : '—'}
