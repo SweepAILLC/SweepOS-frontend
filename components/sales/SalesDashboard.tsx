@@ -9,13 +9,7 @@ import {
   type SalesDashboardWeakness,
 } from '@/lib/api';
 import { formatApiError } from '@/lib/apiError';
-
-const WINDOWS: { days: number; label: string }[] = [
-  { days: 30, label: '30 days' },
-  { days: 90, label: '90 days' },
-  { days: 365, label: '12 months' },
-  { days: 0, label: 'All time' },
-];
+import { useDateRange } from '@/contexts/DateRangeContext';
 
 const card = 'rounded-xl border border-gray-200 dark:border-gray-700/70 bg-white/80 dark:bg-gray-900/40 p-4';
 
@@ -150,7 +144,9 @@ function WeaknessRow({ w, max }: { w: SalesDashboardWeakness; max: number }) {
 }
 
 export default function SalesDashboard() {
-  const [days, setDays] = useState(90);
+  // Range comes from the tab header's shared date picker (PageDateRange).
+  const { params } = useDateRange();
+  const { start, end } = params;
   const [salesperson, setSalesperson] = useState('');
   const [data, setData] = useState<SalesDashboardResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -160,13 +156,13 @@ export default function SalesDashboard() {
     setLoading(true);
     setError(null);
     try {
-      setData(await apiClient.getSalesDashboard({ days, salesperson: salesperson || undefined }));
+      setData(await apiClient.getSalesDashboard({ start, end, salesperson: salesperson || undefined }));
     } catch (e) {
       setError(formatApiError(e));
     } finally {
       setLoading(false);
     }
-  }, [days, salesperson]);
+  }, [start, end, salesperson]);
 
   useEffect(() => {
     void load();
@@ -184,22 +180,6 @@ export default function SalesDashboard() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex gap-1 p-1 rounded-xl bg-gray-100/80 dark:bg-gray-800/60">
-          {WINDOWS.map((w) => (
-            <button
-              key={w.days}
-              type="button"
-              onClick={() => setDays(w.days)}
-              className={`px-3 py-1.5 text-sm font-medium rounded-lg ${
-                days === w.days
-                  ? 'bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 shadow-sm'
-                  : 'text-gray-600 dark:text-gray-300'
-              }`}
-            >
-              {w.label}
-            </button>
-          ))}
-        </div>
         {(data?.salespeople.length ?? 0) > 1 || salesperson ? (
           <select
             value={salesperson}
@@ -263,7 +243,7 @@ export default function SalesDashboard() {
             <Stat
               label="Objections handled well"
               value={t.objections_raised ? `${pct(t.objections_handled_well, t.objections_raised)}%` : '—'}
-              sub={`${t.objections_handled_well} of ${t.objections_raised} raised`}
+              sub={`${t.objections_handled_well} of ${t.objections_raised} raised · counts only when the deal closed on that call`}
             />
           </div>
 

@@ -3898,7 +3898,7 @@ class ApiClient {
     return response.data as CallLibraryListResponse;
   }
 
-  async getSalesDashboard(params?: { days?: number; salesperson?: string }): Promise<SalesDashboardResponse> {
+  async getSalesDashboard(params?: { days?: number; start?: string; end?: string; salesperson?: string }): Promise<SalesDashboardResponse> {
     const response = await this.client.get('/call-library/sales-dashboard', { params, timeout: 25000 });
     return response.data as SalesDashboardResponse;
   }
