@@ -95,6 +95,11 @@ function round(n: number | null | undefined, digits = 0): number | null {
   return Math.round(n * f) / f;
 }
 
+/** A worst week of 0x usually means no cash logged yet, not a real result: leave it blank. */
+function positiveOrNull(n: number | null): number | null {
+  return n != null && n > 0 ? n : null;
+}
+
 function fieldHint(field: BaselineField | undefined): string | undefined {
   if (!field) return undefined;
   if (field.value != null && field.sample_n != null && field.sample_d != null) {
@@ -242,7 +247,7 @@ export default function FunnelSnapshotsPanel({ mode, funnelId, initialScenarioId
         {
           ...defaultPlannerInputs(),
           fixedSharePct: f ? f.spend_share_pct : 100,
-          worstRoas: round(f?.worst_week_roas, 2),
+          worstRoas: positiveOrNull(round(f?.worst_week_roas, 2)),
         },
         e
       );
@@ -258,7 +263,7 @@ export default function FunnelSnapshotsPanel({ mode, funnelId, initialScenarioId
       ...defaultPlannerInputs(),
       ...legacyPlannerCosts(next.paid),
       fixedSharePct: r?.funnel ? r.funnel.spend_share_pct : 100,
-      worstRoas: round(r?.funnel?.worst_week_roas, 2),
+      worstRoas: positiveOrNull(round(r?.funnel?.worst_week_roas, 2)),
     };
     setInputs(next);
     setPlanner(withBusiness(base, e));
