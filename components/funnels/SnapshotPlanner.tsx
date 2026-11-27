@@ -41,8 +41,17 @@ const WORST_COLOR = '#f59e0b';
 const CUSHION_COLOR = '#6366f1';
 const GRID_STROKE = 'rgba(148, 163, 184, 0.2)';
 const AXIS_TICK = { fill: '#94a3b8', fontSize: 11 };
+// The tooltip box is always white, so pin its text dark: the label otherwise inherits
+// the page's light dark-mode text and disappears.
 const TOOLTIP_STYLE = {
-  contentStyle: { borderRadius: 8, border: '1px solid rgba(148,163,184,0.3)', fontSize: 12 },
+  contentStyle: {
+    borderRadius: 8,
+    border: '1px solid rgba(148,163,184,0.3)',
+    fontSize: 12,
+    backgroundColor: '#ffffff',
+    color: '#111827',
+  },
+  labelStyle: { color: '#111827', fontWeight: 600, marginBottom: 4 },
 };
 
 const ACTION_STYLE: Record<SpendAction, string> = {
@@ -260,7 +269,7 @@ export default function SnapshotPlanner({
                     labelFormatter={(_l, payload) => {
                       const p = payload?.[0]?.payload as (typeof sweep)[number] | undefined;
                       if (!p) return '';
-                      return `${usd0(p.daily)}/day (${p.multiple}x) · ROAS ${ratio2(p.roas)} · break-even ${ratio2(p.breakeven)}`;
+                      return `Spend ${usd0(p.daily)}/day · each $1 brings back $${p.roas.toFixed(2)} · break-even $${p.breakeven != null ? p.breakeven.toFixed(2) : '—'}`;
                     }}
                     formatter={(value: number, name: string) => [usd0(value), name]}
                   />
@@ -394,7 +403,7 @@ export default function SnapshotPlanner({
                     {...TOOLTIP_STYLE}
                     labelFormatter={(m, payload) => {
                       const p = payload?.[0]?.payload as { daily: number; roas: number } | undefined;
-                      return `Month ${m}${p ? ` · ${usd0(p.daily)}/day · ROAS ${ratio2(p.roas)}` : ''}`;
+                      return `Month ${m}${p ? ` · spend ${usd0(p.daily)}/day · each $1 brings back $${p.roas.toFixed(2)}` : ''}`;
                     }}
                     formatter={(value: number, name: string) => [usd0(value), name]}
                   />
