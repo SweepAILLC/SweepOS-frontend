@@ -52,6 +52,52 @@ export function gapZone(roas: number | null, breakeven: number | null): { gapPct
   return { gapPct: Math.round(gap * 1000) / 10, zone };
 }
 
+/** Months of fixed + living costs to keep in reserve, by risk tolerance (backend FLOOR_MONTHS). */
+export const FLOOR_MONTHS = { conservative: 9, balanced: 6, aggressive: 3 } as const;
+
+export type PlanVerdict = 'bulk' | 'hold' | 'cut' | 'unknown';
+
+/**
+ * The backend's bulk / hold / cut rules (scale_planner.readiness) applied to a modeled
+ * plan instead of actuals: gap under 10% or runway under 3 months = cut; runway under
+ * the risk floor or gap under 50% = hold; otherwise bulk.
+ */
+export function planVerdict(
+  roas: number | null,
+  breakeven: number | null,
+  runwayMonths: number | null,
+  risk: keyof typeof FLOOR_MONTHS = 'balanced'
+): { verdict: PlanVerdict; reasons: string[] } {
+  const zone = gapZone(roas, breakeven);
+  if (!zone) return { verdict: 'unknown', reasons: ['Enter spend and funnel rates to model this plan.'] };
+  const gap = zone.gapPct / 100;
+  const floor = FLOOR_MONTHS[risk] ?? 6;
+  const rw = runwayMonths;
+  if (gap < 0.1) {
+    return { verdict: 'cut', reasons: [`Modeled ROAS ${ratio2(roas)} is within 10% of break-even ${ratio2(breakeven)}.`] };
+  }
+  if (rw != null && rw < 3) {
+    return { verdict: 'cut', reasons: [`Only ${rw.toFixed(1)} months of costs in reserve.`] };
+  }
+  if (rw != null && rw < floor) {
+    return {
+      verdict: 'hold',
+      reasons: [
+        `Modeled ROAS is ${Math.round(gap * 100)}% above break-even, but ${rw.toFixed(1)} months of reserves is under the ${floor}-month floor for ${risk} risk.`,
+      ],
+    };
+  }
+  if (gap < 0.5) {
+    return { verdict: 'hold', reasons: [`Modeled ROAS is ${Math.round(gap * 100)}% above break-even. Push past 50% for a bulk month.`] };
+  }
+  return {
+    verdict: 'bulk',
+    reasons: [
+      `Modeled ROAS is ${Math.round(gap * 100)}% above break-even${rw != null ? ` with ${rw.toFixed(1)} months of reserves` : ''}.`,
+    ],
+  };
+}
+
 export const ZONE_STYLE: Record<GapZone, { label: string; cls: string; hint: string }> = {
   losing: {
     label: 'Below break-even',

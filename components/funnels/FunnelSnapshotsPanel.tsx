@@ -16,7 +16,18 @@ import {
   scenarioInScope,
   scenarioInputs,
 } from '@/lib/funnelSimulator';
-import { DEFAULT_DECAY, DEFAULT_WORST_RATIO, ZONE_STYLE, breakEvenRoas, gapZone, monthlyProfit, ratio2, usd0, type PlannerInputs } from '@/lib/scalePlanner';
+import {
+  DEFAULT_DECAY,
+  DEFAULT_WORST_RATIO,
+  ZONE_STYLE,
+  breakEvenRoas,
+  gapZone,
+  monthlyProfit,
+  planVerdict,
+  ratio2,
+  usd0,
+  type PlannerInputs,
+} from '@/lib/scalePlanner';
 import BusinessEconomicsSettings from '@/components/ui/BusinessEconomicsSettings';
 import SnapshotPlanner, { SnapshotVerdict } from '@/components/funnels/SnapshotPlanner';
 import type {
@@ -381,6 +392,11 @@ export default function FunnelSnapshotsPanel({ mode, funnelId, initialScenarioId
   const cushion =
     econ && (econ.cash_reserves != null || econ.tax_reserve != null) ? (econ.cash_reserves ?? 0) + (econ.tax_reserve ?? 0) : null;
 
+  // Runway uses the business's monthly burn (fixed + living), same as the actuals verdict.
+  const burn = (planner.fixedMonthly ?? 0) + (econ?.living_expenses ?? 0);
+  const runway = cushion != null && burn > 0 ? cushion / burn : null;
+  const plan = plannerInputs ? planVerdict(plannerInputs.roas, be, runway, econ?.risk_tolerance ?? 'balanced') : null;
+
   /** Write business-wide numbers back so every funnel's next snapshot starts with them. */
   async function syncBusiness(): Promise<boolean> {
     if (!isPaid || restricted || !econ) return false;
@@ -536,7 +552,7 @@ export default function FunnelSnapshotsPanel({ mode, funnelId, initialScenarioId
 
       {isPaid ? (
         <>
-          {restricted ? null : <SnapshotVerdict readiness={readiness} onEditBusiness={() => setBusinessOpen(true)} />}
+          {restricted ? null : <SnapshotVerdict readiness={readiness} plan={plan} onEditBusiness={() => setBusinessOpen(true)} />}
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
             <KpiCard label="Monthly revenue" value={formatUsd(paidOut.revenue)} sub={`${formatNum(paidOut.sales)} sales`} />

@@ -95,18 +95,23 @@ function Card({ title, subtitle, children }: { title: string; subtitle?: string;
 
 export function SnapshotVerdict({
   readiness,
+  plan,
   onEditBusiness,
 }: {
   readiness: ScaleReadinessResponse | null;
+  /** The same rules applied to this snapshot's modeled numbers. */
+  plan: { verdict: ScaleVerdict; reasons: string[] } | null;
   onEditBusiness: () => void;
 }) {
   const r = readiness?.readiness;
   const vs = VERDICT_STYLE[r?.verdict ?? 'unknown'];
+  const ps = plan ? VERDICT_STYLE[plan.verdict] : null;
   return (
     <section className="glass-card rounded-xl border border-white/10 p-4">
       <div className="flex flex-col lg:flex-row gap-4 lg:items-center">
         <div className="flex-1 min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 w-20">Right now</span>
             <span className={`inline-flex items-center rounded-full border px-3 py-1 text-sm font-semibold ${vs.cls}`}>
               {vs.label}
             </span>
@@ -114,6 +119,15 @@ export function SnapshotVerdict({
               Whole business · actuals, last 4 complete weeks · {r?.risk_tolerance ?? 'balanced'} risk
             </span>
           </div>
+          {plan && ps ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 w-20">This plan</span>
+              <span className={`inline-flex items-center rounded-full border px-3 py-1 text-sm font-semibold ${ps.cls}`}>
+                {ps.label}
+              </span>
+              <span className="text-xs text-gray-500 dark:text-gray-400">{plan.reasons.join(' ')}</span>
+            </div>
+          ) : null}
           <p className="text-sm text-gray-700 dark:text-gray-200">{vs.blurb}</p>
           {r?.reasons.length ? (
             <ul className="list-disc pl-5 text-xs text-gray-600 dark:text-gray-400 space-y-0.5">
