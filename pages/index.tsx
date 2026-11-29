@@ -399,10 +399,11 @@ export default function Dashboard() {
           // Keep settings deep-link query for SettingsPanel
         } else if (tabValue === 'funnels' && (router.query.channel || router.query.funnelView)) {
           // Keep ?tab=funnels&channel=… / &funnelView=planner for FunnelDashboard's preselect.
-        } else if (tabValue === 'content_studio' || tabValue === 'call_library') {
-          // Keep ?sub=… for sidebar groups: Marketing Intel (Organic | Ads | Content Engine) and
-          // Sales Data (Sales Dashboard | Call Library, plus &call=… preselect).
-          // Stripping the query here snapped every sub-tab click back to the default view.
+        } else if (tabValue === 'content_studio') {
+          // Keep ?tab=content_studio&sub=… for Marketing Intel (Organic | Ads).
+          // Stripping the query here snapped every sub-tab click back to Overview.
+        } else if (tabValue === 'call_library') {
+          // Keep ?sub=… for Sales Data (Sales Dashboard | Call Library) and the &call=… preselect.
         } else {
           lastConsumedDeepLinkRef.current = null;
           router.replace('/', undefined, { shallow: true });
