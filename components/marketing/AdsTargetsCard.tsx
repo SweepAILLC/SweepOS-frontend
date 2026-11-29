@@ -6,10 +6,10 @@ import { AdsDashboard, AdsTargetSource, apiClient } from '@/lib/api';
 import { formatApiError } from '@/lib/apiError';
 
 /**
- * Ads tab → Targets. "Follow Scale Planner" (on by default) derives target cost per
+ * Ads tab → Targets. "Follow break-even" (on by default) derives target cost per
  * result and minimum ROAS from the business numbers: a booked call's worth ÷ break-even
- * ROAS, and break-even ROAS itself. Off: the typed values, with the planner's figures
- * shown beside them and an Apply button.
+ * ROAS, and break-even ROAS itself. Off: the typed values, with the suggested figures
+ * shown beside them and an Apply button. Business numbers are edited in a funnel's Snapshots.
  */
 
 function usd(dollars?: number | null, currency?: string | null): string {
@@ -26,7 +26,7 @@ function usd(dollars?: number | null, currency?: string | null): string {
 }
 
 const SOURCE_LABEL: Record<AdsTargetSource, string> = {
-  planner: 'From Scale Planner',
+  planner: 'From your break-even',
   manual: 'Manual',
   business_numbers: 'Your typed cost per call',
 };
@@ -82,7 +82,7 @@ export default function AdsTargetsCard({
   };
 
   const plannerReady = sug != null && (sug.target_cost_per_booking != null || sug.min_roas != null);
-  const openPlanner = () => void router.push({ pathname: '/', query: { tab: 'funnels', funnelView: 'planner' } });
+  const openPlanner = () => void router.push({ pathname: '/', query: { tab: 'funnels' } });
 
   return (
     <section className="glass-card rounded-xl p-4 border border-gray-200/50 dark:border-gray-700/50 space-y-3">
@@ -94,7 +94,7 @@ export default function AdsTargetsCard({
           </p>
         </div>
         <label className="inline-flex items-center gap-2 text-xs font-medium text-gray-700 dark:text-gray-200 cursor-pointer select-none">
-          <span>Follow Scale Planner</span>
+          <span>Follow break-even</span>
           <button
             type="button"
             role="switch"
@@ -152,10 +152,10 @@ export default function AdsTargetsCard({
           </dl>
           {!plannerReady ? (
             <p className="text-xs text-amber-700 dark:text-amber-300">
-              The planner can&apos;t work these out yet: it needs your business numbers and a few weeks of booked
+              These can&apos;t be worked out yet: they need your business numbers and a few weeks of booked
               calls.{' '}
               <button type="button" onClick={openPlanner} className="underline font-medium">
-                Open Scale Planner
+                Open a funnel&apos;s Snapshots
               </button>
             </p>
           ) : (
@@ -202,7 +202,7 @@ export default function AdsTargetsCard({
           {plannerReady ? (
             <div className="flex flex-wrap items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
               <span>
-                Scale Planner suggests{' '}
+                Break-even suggests{' '}
                 <span className="font-semibold tabular-nums">
                   {sug?.target_cost_per_booking != null ? usd(sug.target_cost_per_booking, currency) : '—'}
                 </span>{' '}

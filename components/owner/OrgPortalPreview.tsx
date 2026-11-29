@@ -3,13 +3,11 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { ConsultingTier } from '@/types/admin';
 import OrgPortalPanel from '@/components/portal/OrgPortalPanel';
-import ScalePlannerPanel from '@/components/funnels/ScalePlannerPanel';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 
 /**
  * Owner org view: a system owner sees an org's portal the way that org sees it —
- * its shared pads, SOP library with its locks, tools, notices — plus the org's
- * Scale Planner. Full-screen over the owner dashboard; Escape or "Exit" returns.
+ * its shared pads, SOP library with its locks, tools, notices. Full-screen over the owner dashboard; Escape or "Exit" returns.
  * Shared-pad edits are live (same as editing from the owner dashboard).
  */
 export default function OrgPortalPreview({
@@ -25,7 +23,6 @@ export default function OrgPortalPreview({
   bookingUrl: string | null;
   onClose: () => void;
 }) {
-  const [view, setView] = useState<'portal' | 'planner'>('portal');
   const bannerRef = useRef<HTMLDivElement>(null);
   const [bannerHeight, setBannerHeight] = useState(0);
 
@@ -65,29 +62,6 @@ export default function OrgPortalPreview({
           What this org sees in its portal. Shared-space edits are live.
         </span>
         <div className="ml-auto flex items-center gap-2">
-          <div className="inline-flex rounded-lg border border-amber-400/40 bg-white/60 dark:bg-white/5 p-0.5" role="tablist">
-            {(
-              [
-                ['portal', 'Portal'],
-                ['planner', 'Scale Planner'],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={view === id}
-                onClick={() => setView(id)}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium ${
-                  view === id
-                    ? 'bg-amber-500/20 text-amber-900 dark:text-amber-100'
-                    : 'text-amber-800 dark:text-amber-200 hover:bg-amber-500/10'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
           <button
             type="button"
             onClick={onClose}
@@ -98,19 +72,13 @@ export default function OrgPortalPreview({
         </div>
       </div>
       <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-4">
-        {view === 'portal' ? (
-          <OrgPortalPanel
-            organizationName={organizationName}
-            consultingTier={consultingTier}
-            bookingUrl={bookingUrl}
-            isActive
-            previewOrgId={orgId}
-          />
-        ) : (
-          <div className="max-w-7xl mx-auto">
-            <ScalePlannerPanel asOrgId={orgId} />
-          </div>
-        )}
+        <OrgPortalPanel
+          organizationName={organizationName}
+          consultingTier={consultingTier}
+          bookingUrl={bookingUrl}
+          isActive
+          previewOrgId={orgId}
+        />
       </div>
     </div>
   );

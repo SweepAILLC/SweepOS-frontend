@@ -1,5 +1,5 @@
 /**
- * Scale Planner math — mirrors backend app/services/scale_planner.py so sliders
+ * Snapshot planner math (break-even, spend vs profit, goal path) — mirrors backend app/services/scale_planner.py so sliders
  * update live. Keep the two in step.
  *
  * profit(S)       = (S * ROAS + recurring) * (1 - v) - S - F
@@ -52,26 +52,151 @@ export function gapZone(roas: number | null, breakeven: number | null): { gapPct
   return { gapPct: Math.round(gap * 1000) / 10, zone };
 }
 
+/** Months of fixed + living costs to keep in reserve, by risk tolerance (backend FLOOR_MONTHS). */
+export const FLOOR_MONTHS = { conservative: 9, balanced: 6, aggressive: 3 } as const;
+
+/** Largest month-over-month spend step to suggest, by risk tolerance (backend MAX_STEP). */
+export const MAX_STEP = { conservative: 1.5, balanced: 2, aggressive: 4 } as const;
+
+export type SpendAction = 'cut' | 'hold' | 'scale' | 'unknown';
+
+export interface SpendAdvice {
+  action: SpendAction;
+  /** Short instruction for the badge: "Cut spend", "Keep spend", "Scale spend". */
+  label: string;
+  /** The one thing to do, with the number. */
+  headline: string;
+  /** Why, and what moves you to the next step. */
+  steps: string[];
+}
+
+function perDay(n: number): string {
+  return `${usd0(n)}/day`;
+}
+
+/**
+ * Plain-language spend advice. Same thresholds as the backend's verdict
+ * (scale_planner.readiness): return under break-even + 10% or under 3 months of cash
+ * means cut; under the cash floor for the risk level or under break-even + 50% means
+ * keep; otherwise scale.
+ */
+export function spendAdvice(p: {
+  monthlySpend: number;
+  roas: number | null;
+  breakeven: number | null;
+  runwayMonths: number | null;
+  cushion: number | null;
+  monthlyBurn: number;
+  risk?: keyof typeof FLOOR_MONTHS;
+  /** Suggested daily spend when cutting or scaling (backend's, or the plan's profit peak). */
+  targetDaily: number | null;
+  /** Actuals: a 0x return usually means sales aren't tracked to the ads. */
+  actuals?: boolean;
+}): SpendAdvice {
+  const risk = p.risk ?? 'balanced';
+  const floor = FLOOR_MONTHS[risk] ?? 6;
+  const now = p.monthlySpend / 30;
+  const { roas, breakeven: be, runwayMonths: rw, cushion, monthlyBurn: burn } = p;
+  if (!(p.monthlySpend > 0) || roas == null || be == null || !(be > 0)) {
+    return {
+      action: 'unknown',
+      label: 'Need more data',
+      headline: p.actuals
+        ? 'Log your ad spend and the cash it brings in for 4 weeks to get advice.'
+        : 'Fill in daily ad spend, CPC and the funnel rates to get advice.',
+      steps: [],
+    };
+  }
+  const gap = (roas - be) / be;
+  const back = `Every $1 in ads brings back $${roas.toFixed(2)}. You need $${be.toFixed(2)} to break even.`;
+  const saveTo = (months: number) => (cushion != null ? Math.max(0, months * burn - cushion) : null);
+
+  if (gap < 0.1) {
+    const target = p.targetDaily != null && p.targetDaily < now ? p.targetDaily : now / 2;
+    if (p.actuals && roas === 0) {
+      return {
+        action: 'cut',
+        label: 'Cut spend',
+        headline: `Cut spend to ${perDay(target)} until sales from these ads show up here.`,
+        steps: [
+          `You spend ${usd0(p.monthlySpend)} a month on ads and $0 in sales is tagged to them.`,
+          "If ad leads are buying, fix tracking or tag those buyers to this funnel. If not, the ads aren't working yet.",
+        ],
+      };
+    }
+    const moreCash = Math.max(0, 1.1 * be * p.monthlySpend - roas * p.monthlySpend);
+    return {
+      action: 'cut',
+      label: 'Cut spend',
+      headline: `Cut spend to ${perDay(target)}.`,
+      steps: [
+        back,
+        `To keep spending ${perDay(now)}, bring in ${usd0(moreCash)} more a month: raise your close rate or price, or cut costs.`,
+      ],
+    };
+  }
+  if (rw != null && rw < 3) {
+    return {
+      action: 'cut',
+      label: 'Cut spend',
+      headline: `Cut spend and save cash. You only have ${rw.toFixed(1)} months of costs in the bank.`,
+      steps: [`Save ${usd0(saveTo(3))} more to reach 3 months, and ${usd0(saveTo(floor))} more before you scale.`],
+    };
+  }
+  if (rw != null && rw < floor) {
+    return {
+      action: 'hold',
+      label: 'Keep spend',
+      headline: `Keep spend at ${perDay(now)}. Save ${usd0(saveTo(floor))} more before you scale.`,
+      steps: [back, `You have ${rw.toFixed(1)} months of costs saved. ${floor} months is the safe minimum at your risk level.`],
+    };
+  }
+  if (gap < 0.5) {
+    return {
+      action: 'hold',
+      label: 'Keep spend',
+      headline: `Keep spend at ${perDay(now)}. Get each $1 to bring back $${(1.5 * be).toFixed(2)} before you scale.`,
+      steps: [back, 'Raise your close rate, show rate or price to get there.'],
+    };
+  }
+  const cap = now * (MAX_STEP[risk] ?? 2);
+  const target = p.targetDaily != null ? Math.min(p.targetDaily, cap) : cap;
+  if (!(target > now * 1.05)) {
+    return {
+      action: 'hold',
+      label: 'Keep spend',
+      headline: `Keep spend at ${perDay(now)}. Spending more here wouldn't add profit.`,
+      steps: [back],
+    };
+  }
+  const steps = [
+    back,
+    `Raise it over a week. If your cost per booked call climbs as fast as spend, go back to ${perDay(now)}.`,
+  ];
+  if (rw == null) steps.push('Add your cash reserves under "Your business" so this can be checked against a bad month.');
+  return { action: 'scale', label: 'Scale spend', headline: `Raise spend to ${perDay(target)}.`, steps };
+}
+
 export const ZONE_STYLE: Record<GapZone, { label: string; cls: string; hint: string }> = {
   losing: {
-    label: 'Below break-even',
+    label: 'Losing money',
     cls: 'bg-red-500/15 text-red-700 dark:text-red-300 border-red-400/40',
-    hint: 'Every month at this ROAS loses money. Cut spend or costs.',
+    hint: 'Cut spend, or raise close rate or price.',
   },
   danger: {
-    label: 'Danger',
+    label: 'Barely breaking even',
     cls: 'bg-amber-500/15 text-amber-800 dark:text-amber-200 border-amber-400/40',
-    hint: 'Within 10% of break-even. One bad week takes you under.',
+    hint: 'One bad week loses money. Cut spend until it improves.',
   },
   hold: {
-    label: 'Hold',
+    label: 'Profitable',
     cls: 'bg-sky-500/15 text-sky-800 dark:text-sky-200 border-sky-400/40',
-    hint: 'Profitable with some room. Hold spend and improve efficiency.',
+    hint: 'Keep spend steady and improve the funnel before scaling.',
   },
   push: {
-    label: 'Room to push',
+    label: 'Ready to scale',
     cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-400/40',
-    hint: 'Over 50% above break-even. A wide margin to scale into.',
+    hint: 'Plenty of margin. You can raise spend.',
   },
 };
 

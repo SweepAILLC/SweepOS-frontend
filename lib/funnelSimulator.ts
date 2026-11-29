@@ -5,6 +5,8 @@ import type {
   PaidVslInputs,
   PaidVslOutputs,
   SimulatorInputs,
+  SimulatorMode,
+  SnapshotPlannerInputs,
 } from '@/types/funnelSimulator';
 
 function num(v: number | null | undefined): number | null {
@@ -236,11 +238,50 @@ export function parseNumInput(raw: string): number | null {
 }
 
 /** Rebuild a saved snapshot's inputs over the defaults (older rows may miss fields). */
+export function defaultPlannerInputs(): SnapshotPlannerInputs {
+  return {
+    fixedMonthly: null,
+    fixedSharePct: null,
+    variablePct: null,
+    worstRoas: null,
+    decay: null,
+    goalProfit: null,
+    goalMonths: 6,
+    growthPct: 30,
+  };
+}
+
+/**
+ * Snapshots saved before the planner merge kept their own cost lines. Map them onto the
+ * planner's two numbers: % of revenue lines → variable %, flat lines → fixed costs.
+ */
+export function legacyPlannerCosts(paid: PaidVslInputs): Pick<SnapshotPlannerInputs, 'fixedMonthly' | 'variablePct'> {
+  const pcts = [paid.salesTeamPct, paid.operatorPct, paid.processorPct].filter(
+    (v): v is number => v != null && Number.isFinite(v)
+  );
+  const flats = [paid.tech, paid.extras].filter((v): v is number => v != null && Number.isFinite(v));
+  return {
+    variablePct: pcts.length ? Math.round(pcts.reduce((a, b) => a + b, 0) * 10) / 10 : null,
+    fixedMonthly: flats.length ? flats.reduce((a, b) => a + b, 0) : null,
+  };
+}
+
 export function scenarioInputs(row: FunnelSimulatorScenario): SimulatorInputs {
   const next = defaultSimulatorInputs();
   if (row.inputs?.paid) next.paid = { ...next.paid, ...row.inputs.paid };
   if (row.inputs?.organic) next.organic = { ...next.organic, ...row.inputs.organic };
+  if (row.inputs?.planner) next.planner = { ...defaultPlannerInputs(), ...row.inputs.planner };
   return next;
+}
+
+/** Does a saved snapshot belong to this funnel? Organic has one shared scope. */
+export function scenarioInScope(
+  row: FunnelSimulatorScenario,
+  scope: { mode: SimulatorMode; funnelId: string | null }
+): boolean {
+  if (row.mode !== scope.mode) return false;
+  if (scope.mode === 'organic_dm') return true;
+  return (row.funnel_id || null) === (scope.funnelId || null);
 }
 
 /**
