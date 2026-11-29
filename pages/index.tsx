@@ -14,7 +14,7 @@ import RestrictedTabView from '@/components/ui/RestrictedTabView';
 import SettingsPanel from '@/components/ui/SettingsPanel';
 import IntelligencePanel from '@/components/ui/IntelligencePanel';
 import ContentStudioPanel from '@/components/ui/ContentStudioPanel';
-import CallLibraryPanel from '@/components/ui/CallLibraryPanel';
+import SalesDataPanel, { parseSalesDataSub } from '@/components/ui/SalesDataPanel';
 import ResourcesPanel from '@/components/ui/ResourcesPanel';
 import AutomationsTab from '@/components/automations/AutomationsTab';
 import OrgPortalPanel from '@/components/portal/OrgPortalPanel';
@@ -38,6 +38,7 @@ export default function Dashboard() {
   const router = useRouter();
   const { setLoading: setGlobalLoading } = useLoading();
   const { mainPaddingClass, callLibraryPaddingClass, mobileTopPaddingClass } = useSidebar();
+  const salesDataSub = parseSalesDataSub(router.query.sub);
   
   // Tab ids are centralized in lib/tabs.ts (Navbar imports the same type).
   type DashboardTabId = TabId;
@@ -406,6 +407,8 @@ export default function Dashboard() {
         } else if (tabValue === 'content_studio') {
           // Keep ?tab=content_studio&sub=… for Marketing Intel (Organic | Ads).
           // Stripping the query here snapped every sub-tab click back to Overview.
+        } else if (tabValue === 'call_library') {
+          // Keep ?sub=… for Sales Data (Sales Dashboard | Call Library) and the &call=… preselect.
         } else {
           lastConsumedDeepLinkRef.current = null;
           router.replace('/', undefined, { shallow: true });
@@ -584,7 +587,7 @@ export default function Dashboard() {
 
       <div
         className={`min-w-0 w-full min-h-[100dvh] transition-[padding] duration-300 ease-out ${mobileTopPaddingClass} ${
-          activeTab === 'call_library' ? callLibraryPaddingClass : mainPaddingClass
+          activeTab === 'call_library' && salesDataSub === 'library' ? callLibraryPaddingClass : mainPaddingClass
         }`}
       >
         <main
@@ -645,7 +648,7 @@ export default function Dashboard() {
 
         {activeTab === 'call_library' && (
           hasTabAccess('call_library') ? (
-            <CallLibraryPanel />
+            <SalesDataPanel sub={salesDataSub} />
           ) : (
             <RestrictedTabView tabName="call_library" />
           )

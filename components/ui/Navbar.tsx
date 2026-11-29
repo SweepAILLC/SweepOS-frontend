@@ -1,6 +1,7 @@
 import { useState, useEffect, type ReactNode } from 'react';
 import { useRouter } from 'next/router';
 import type { TabId } from '@/lib/tabs';
+import { parseSalesDataSub, type SalesDataSub } from '@/components/ui/SalesDataPanel';
 import {
   canAccessBottomNavTab,
   canAccessTab,
@@ -68,6 +69,28 @@ function parseMarketingSub(raw: string | string[] | undefined): MarketingSub {
   const v = Array.isArray(raw) ? raw[0] : raw;
   return v === 'ads' || v === 'content_engine' ? v : 'organic';
 }
+
+// Sales Data (?tab=call_library) works the same way: ?sub=dashboard | library.
+const SALES_SUBS: { id: SalesDataSub; label: string; icon: ReactNode }[] = [
+  {
+    id: 'dashboard',
+    label: 'Sales Dashboard',
+    icon: (
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden className="w-4 h-4 flex-shrink-0">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+      </svg>
+    ),
+  },
+  {
+    id: 'library',
+    label: 'Call Library',
+    icon: (
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden className="w-4 h-4 flex-shrink-0">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+      </svg>
+    ),
+  },
+];
 
 function NavIcon({ children }: { children: ReactNode }) {
   return (
@@ -139,11 +162,14 @@ export default function Navbar({
   const [mounted, setMounted] = useState(false);
   const router = useRouter();
   const marketingSub = parseMarketingSub(router.query.sub);
+  const salesSub = parseSalesDataSub(router.query.sub);
   const [marketingOpen, setMarketingOpen] = useState(activeTab === 'content_studio');
+  const [salesOpen, setSalesOpen] = useState(activeTab === 'call_library');
 
-  // Open while Marketing Intel is the active tab; collapse as soon as another tab is chosen.
+  // A group is open while its tab is active; it collapses as soon as another tab is chosen.
   useEffect(() => {
     setMarketingOpen(activeTab === 'content_studio');
+    setSalesOpen(activeTab === 'call_library');
   }, [activeTab]);
   const {
     collapsed,
@@ -259,31 +285,39 @@ export default function Navbar({
     );
   };
 
-  const goMarketingSub = (sub: MarketingSub) => {
-    void router.replace({ pathname: '/', query: { tab: 'content_studio', sub } }, undefined, { shallow: true });
+  const goSub = (tab: TabId, sub: string) => {
+    void router.replace({ pathname: '/', query: { tab, sub } }, undefined, { shallow: true });
     closeMobileNav();
   };
 
-  const marketingGroup = () => {
-    const tab: TabId = 'content_studio';
+  // Sidebar group: the parent toggles an indented list of sub-views; each is ?tab=<tab>&sub=<id>.
+  const navGroup = <S extends string>(cfg: {
+    tab: TabId;
+    label: string;
+    groupId: string;
+    subs: { id: S; label: string; icon: ReactNode }[];
+    currentSub: S;
+    open: boolean;
+    setOpen: (fn: (o: boolean) => boolean) => void;
+  }) => {
+    const { tab, label, groupId, subs, currentSub } = cfg;
     const unlocked = isTabUnlocked(tab);
     const inSection = activeTab === tab;
-    const label = 'Marketing Intel';
     const title = unlocked ? label : `${label} (locked — upgrade via consultant)`;
-    const open = unlocked && marketingOpen;
+    const open = unlocked && cfg.open;
     return (
       <div key={tab}>
         <button
           type="button"
           data-tour={`nav-${tab}`}
-          onClick={() => (unlocked ? setMarketingOpen((o) => !o) : handleTabChange(tab))}
+          onClick={() => (unlocked ? cfg.setOpen((o) => !o) : handleTabChange(tab))}
           className={`relative ${navBtnBase} ${btnLayout} ${inSection ? 'text-gray-900 dark:text-gray-100' : navBtnInactive} ${
             unlocked ? '' : 'opacity-80'
           }`}
           title={title}
           aria-label={title}
           aria-expanded={unlocked ? open : undefined}
-          aria-controls="nav-marketing-intel-group"
+          aria-controls={groupId}
         >
           <NavIcon>{TAB_ICONS[tab]}</NavIcon>
           <span className={iconOnly ? 'sr-only' : 'truncate flex-1'}>{label}</span>
@@ -301,7 +335,7 @@ export default function Navbar({
           ) : null}
         </button>
         <div
-          id="nav-marketing-intel-group"
+          id={groupId}
           className={`grid transition-[grid-template-rows] duration-200 ease-out ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
         >
           <div className="overflow-hidden">
@@ -310,15 +344,15 @@ export default function Navbar({
                 iconOnly ? '' : 'ml-5 pl-2 border-l border-gray-300/60 dark:border-white/15'
               }`}
             >
-              {MARKETING_SUBS.map((item) => {
-                const active = inSection && marketingSub === item.id;
+              {subs.map((item) => {
+                const active = inSection && currentSub === item.id;
                 return (
                   <button
                     key={item.id}
                     type="button"
                     tabIndex={open ? 0 : -1}
-                    data-tour={`nav-content_studio-${item.id}`}
-                    onClick={() => goMarketingSub(item.id)}
+                    data-tour={`nav-${tab}-${item.id}`}
+                    onClick={() => goSub(tab, item.id)}
                     className={`w-full flex items-center gap-2 rounded-lg text-sm transition-colors ${
                       iconOnly ? 'justify-center px-2 py-2' : 'px-2.5 py-1.5'
                     } ${active ? `${navBtnActive} font-semibold` : `${navBtnInactive} font-medium`}`}
@@ -445,8 +479,26 @@ export default function Navbar({
         {shouldShowTab('terminal') && tabBtn('terminal', 'Terminal')}
         {shouldShowTab('pipeline') && tabBtn('pipeline', 'Pipeline')}
         {shouldShowTab('funnels') && tabBtn('funnels', 'Funnels')}
-        {shouldShowTab('content_studio') && marketingGroup()}
-        {shouldShowTab('call_library') && tabBtn('call_library', 'Call Library')}
+        {shouldShowTab('content_studio') &&
+          navGroup({
+            tab: 'content_studio',
+            label: 'Marketing Intel',
+            groupId: 'nav-marketing-intel-group',
+            subs: MARKETING_SUBS,
+            currentSub: marketingSub,
+            open: marketingOpen,
+            setOpen: setMarketingOpen,
+          })}
+        {shouldShowTab('call_library') &&
+          navGroup({
+            tab: 'call_library',
+            label: 'Sales Data',
+            groupId: 'nav-sales-data-group',
+            subs: SALES_SUBS,
+            currentSub: salesSub,
+            open: salesOpen,
+            setOpen: setSalesOpen,
+          })}
         {shouldShowTab('automations') &&
           iconBtn('automations', 'Automations', TAB_ICONS.automations!, {
             title: 'Automated email playbooks & worker health',

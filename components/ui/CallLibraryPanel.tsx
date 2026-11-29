@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import { useCallback, useEffect, useState } from 'react';
 import { apiClient, CallLibraryItem } from '@/lib/api';
 import { formatApiError } from '@/lib/apiError';
@@ -182,7 +183,11 @@ export default function CallLibraryPanel() {
   const [error, setError] = useState<string | null>(null);
   const [refreshNote, setRefreshNote] = useState<string | null>(null);
   const [data, setData] = useState<{ items: CallLibraryItem[]; total: number } | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const router = useRouter();
+  // ?call=<id> (Sales Dashboard links) preselects that call when it's in the loaded page.
+  const [selectedId, setSelectedId] = useState<string | null>(() =>
+    typeof router.query.call === 'string' && router.query.call ? router.query.call : null
+  );
   const [refreshPulse, setRefreshPulse] = useState(0);
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const [postSyncPollUntilMs, setPostSyncPollUntilMs] = useState<number | null>(null);
@@ -358,6 +363,7 @@ export default function CallLibraryPanel() {
       <div className="max-w-6xl mx-auto w-full">
         <div className="flex items-start justify-between gap-4 mb-6">
           <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Sales Data</p>
             <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Call Library</h2>
             <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
               AI coaching reports from synced Fathom calls—context, strengths, weaknesses, and scores. Sync meetings

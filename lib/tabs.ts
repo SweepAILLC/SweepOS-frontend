@@ -40,7 +40,7 @@ export const TAB_DISPLAY_NAMES: Record<string, string> = {
   finances: 'Finances',
   funnels: 'Funnels',
   content_studio: 'Marketing Intel',
-  call_library: 'Call Library',
+  call_library: 'Sales Data',
   kpi_command_center: 'Team KPIs',
   resources: 'Resources',
   integrations: 'Integrations',

@@ -797,6 +797,88 @@ export interface CallLibraryListResponse {
   total: number;
 }
 
+export interface SalesDashboardCallRef {
+  call_id: string;
+  call_title: string | null;
+  meeting_at: string | null;
+}
+
+export interface SalesDashboardObjection {
+  key: string;
+  label: string;
+  count: number;
+  handled_well: number;
+  on_closed_calls: number;
+  classification: { fear: number; logistics: number; mixed: number };
+  examples: (SalesDashboardCallRef & { quote: string | null; summary: string; handled_well: boolean })[];
+}
+
+export interface SalesDashboardWeakness {
+  key: string;
+  label: string;
+  count: number;
+  call_count: number;
+  examples: (SalesDashboardCallRef & {
+    title: string;
+    detail: string;
+    quote: string | null;
+    timestamp: string | null;
+  })[];
+}
+
+export type SalesDashboardStage = 'discovery' | 'pitch' | 'objections';
+
+/** One closer's scorecard on the Sales Dashboard (`reps[]`). */
+export interface SalesDashboardRep {
+  name: string;
+  /** Calls whose audit named no closer. */
+  unassigned: boolean;
+  sales_calls: number;
+  closed: number;
+  close_rate: number | null;
+  avg_call_score: number | null;
+  stage_scores: Record<SalesDashboardStage, number | null>;
+  weakest_stage: string | null;
+  top_hang_up: string | null;
+  objections_raised: number;
+  objections_handled_well: number;
+  total_issues: number;
+  issues_per_call: number | null;
+  top_weakness: { label: string; count: number } | null;
+  top_objection: { label: string; count: number } | null;
+  recent_calls: (SalesDashboardCallRef & { deal_closed: boolean; call_score: number | null })[];
+}
+
+/** GET /call-library/sales-dashboard — roll-up of completed sales-call audits. */
+export interface SalesDashboardResponse {
+  window_days: number | null;
+  salesperson: string | null;
+  salespeople: string[];
+  /** Every closer in the date range, regardless of the closer filter. */
+  reps: SalesDashboardRep[];
+  totals: {
+    sales_calls: number;
+    closed: number;
+    not_closed: number;
+    close_rate: number | null;
+    avg_call_score: number | null;
+    objections_raised: number;
+    objections_handled_well: number;
+    objections_unhandled: number;
+    weaknesses_flagged: number;
+    total_issues: number;
+  };
+  stage_scores: { stage: SalesDashboardStage; label: string; avg_score: number | null }[];
+  hang_ups: {
+    not_closed_calls: number;
+    calls_with_unhandled_objection: number;
+    by_stage: { stage: SalesDashboardStage; label: string; count: number }[];
+    missed_steps: { step: string; count: number }[];
+  };
+  objections: SalesDashboardObjection[];
+  weaknesses: SalesDashboardWeakness[];
+}
+
 /** Row from GET /integrations/calendar/synced-bookings (DB-backed check-ins). */
 export interface CalendarSyncedBookingRow {
   id: string;
@@ -3837,6 +3919,11 @@ class ApiClient {
       timeout: 25000,
     });
     return response.data as CallLibraryListResponse;
+  }
+
+  async getSalesDashboard(params?: { days?: number; start?: string; end?: string; salesperson?: string }): Promise<SalesDashboardResponse> {
+    const response = await this.client.get('/call-library/sales-dashboard', { params, timeout: 25000 });
+    return response.data as SalesDashboardResponse;
   }
 
   async patchCallLibraryReport(reportId: string, callTitle: string): Promise<{ ok: boolean; id: string }> {

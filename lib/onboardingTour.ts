@@ -44,9 +44,9 @@ const STEP_DEFS: TourStepDef[] = [
   },
   {
     tab: 'call_library',
-    title: 'Call Library',
+    title: 'Sales Data',
     description:
-      'Every sales call, transcribed and analyzed for objections, wins, and next steps.',
+      'Your most common objections and closer weaknesses, plus every sales call transcribed and analyzed.',
   },
   {
     tab: 'automations',
