@@ -13,6 +13,7 @@ import {
 import BrevoIntegrationCard from '@/components/ui/BrevoIntegrationCard';
 import DiscordIntegrationCard from '@/components/ui/DiscordIntegrationCard';
 import GhlIntegrationCard from '@/components/ui/GhlIntegrationCard';
+import FathomConnectionsCard from '@/components/ui/FathomConnectionsCard';
 import FunnelWebhookIntegrationCard from '@/components/ui/FunnelWebhookIntegrationCard';
 import ToggleSwitch from '@/components/ui/ToggleSwitch';
 import { useLoading } from '@/contexts/LoadingContext';
@@ -1004,6 +1005,8 @@ export default function IntegrationsPanel() {
       )}
 
       <div className="grid w-full grid-cols-2 gap-3 sm:gap-3 md:grid-cols-4 md:gap-4" data-tour="integration-grid">
+        {canManageIntegrations && (
+        <>
         <button type="button" onClick={() => setModal('brevo')} className={tileBtn} data-tour="integration-brevo">
           <div className="flex h-full min-h-0 flex-col">
             <BrandTileImage src="/brevo.png" alt="Brevo" />
@@ -1020,6 +1023,8 @@ export default function IntegrationsPanel() {
             </p>
           </div>
         </button>
+        </>
+        )}
 
         <button type="button" onClick={() => setModal('fathom')} className={tileBtn} data-tour="integration-fathom">
           <div className="flex h-full min-h-0 flex-col">
@@ -1050,6 +1055,8 @@ export default function IntegrationsPanel() {
           </div>
         </button>
 
+        {canManageIntegrations && (
+        <>
         <button type="button" onClick={() => setModal('stripe')} className={tileBtn} data-tour="integration-stripe">
           <div className="flex h-full min-h-0 flex-col">
             <BrandTileImage src="/stripe.png" alt="Stripe" />
@@ -1206,6 +1213,8 @@ export default function IntegrationsPanel() {
             </p>
           </div>
         </button>
+        </>
+        )}
 
         <button type="button" onClick={() => setModal('ghl')} className={tileBtn} data-tour="integration-ghl">
           <div className="flex h-full min-h-0 flex-col">
@@ -1226,6 +1235,8 @@ export default function IntegrationsPanel() {
           </div>
         </button>
 
+        {canManageIntegrations && (
+        <>
         <button type="button" onClick={() => setModal('funnel_webhook')} className={tileBtn}>
           <div className="flex h-full min-h-0 flex-col">
             <WebhookTileMark />
@@ -1244,6 +1255,8 @@ export default function IntegrationsPanel() {
             </p>
           </div>
         </button>
+        </>
+        )}
       </div>
 
       {modal === 'discord' && (
@@ -1351,6 +1364,8 @@ export default function IntegrationsPanel() {
             <p className={mutedClass}>
               Call recordings, transcripts, and Call Library. Only admins and owners can change the API key.
             </p>
+            <FathomConnectionsCard canManage={canManageIntegrations} onChange={refreshFathomStatus} />
+            {canManageIntegrations && (
             <form onSubmit={handleFathomSubmit} className="space-y-4">
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-zinc-800 dark:text-zinc-200">Fathom API key</label>
@@ -1388,6 +1403,7 @@ export default function IntegrationsPanel() {
                 </button>
               )}
             </form>
+            )}
           </div>
         </SquareModalShell>
       )}
