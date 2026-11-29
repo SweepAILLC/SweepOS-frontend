@@ -38,6 +38,10 @@ const ALERT_LABEL: Record<string, string> = {
   scale_test_passed: 'Scale test passed',
   roas_below_breakeven: 'ROAS below break-even',
   roas_below_floor: 'ROAS under minimum',
+  cpm_high: 'CPM high vs account',
+  ctr_low: 'Link CTR low',
+  cpr_above_target: 'Cost per result over target',
+  cpl_above_target: 'Cost per lead over target',
 };
 
 function money(cents?: number | null, currency?: string | null): string {
