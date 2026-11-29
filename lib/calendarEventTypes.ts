@@ -22,7 +22,7 @@ export function formatEventTypeDuration(minutes: number | undefined): string {
 export function calComEventTypesToNodes(types: CalComEventType[]): CalendarEventTypeNode[] {
   return types.map((et) => ({
     id: String(et.id),
-    label: et.title || et.slug || `Event ${et.id}`,
+    label: `${et.title || et.slug || `Event ${et.id}`}${et.teamName ? ` · ${et.teamName}` : ''}`,
     durationMinutes: et.length ?? et.lengthInMinutes,
     shareUrl: et.bookingUrl,
     slug: et.slug,
