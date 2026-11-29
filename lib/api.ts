@@ -133,6 +133,18 @@ async function withRetry<T>(fn: () => Promise<T>, maxAttempts = 2, delayMs = 150
   throw new Error('withRetry: unreachable');
 }
 
+export interface FathomConnection {
+  id: string;
+  user_id: string;
+  user_email?: string | null;
+  label?: string | null;
+  webhook_active: boolean;
+  last_error?: string | null;
+  last_call_at?: string | null;
+  calls_ingested: number;
+  is_mine: boolean;
+}
+
 export interface FathomStatusResponse {
   configured: boolean;
   webhook_active: boolean;
@@ -1807,6 +1819,21 @@ class ApiClient {
       timeout: 60000,
     });
     return response.data;
+  }
+
+  /** Per-closer Fathom accounts: members see their own, admins see the whole org. */
+  async listFathomConnections(): Promise<FathomConnection[]> {
+    const response = await this.client.get('/integrations/fathom/connections');
+    return response.data;
+  }
+
+  async saveMyFathomConnection(body: { api_key: string; label?: string }): Promise<FathomConnection> {
+    const response = await this.client.put('/integrations/fathom/connections/me', body, { timeout: 60000 });
+    return response.data;
+  }
+
+  async deleteFathomConnection(id: string): Promise<void> {
+    await this.client.delete(`/integrations/fathom/connections/${id}`);
   }
 
   async getFathomStatus(): Promise<FathomStatusResponse> {
