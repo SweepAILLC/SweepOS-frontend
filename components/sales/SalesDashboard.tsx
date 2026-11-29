@@ -10,6 +10,7 @@ import {
 } from '@/lib/api';
 import { formatApiError } from '@/lib/apiError';
 import { useDateRange } from '@/contexts/DateRangeContext';
+import RepScorecards from '@/components/sales/RepScorecards';
 
 const card = 'rounded-xl border border-gray-200 dark:border-gray-700/70 bg-white/80 dark:bg-gray-900/40 p-4';
 
@@ -246,6 +247,16 @@ export default function SalesDashboard() {
               sub={`${t.objections_handled_well} of ${t.objections_raised} raised · counts only when the deal closed on that call`}
             />
           </div>
+
+          {data.reps.length ? (
+            <div className={card}>
+              <SectionTitle
+                title="Closer scorecards"
+                hint="Each closer's average scores (0-100) and results for this date range. Click a closer to see their own report."
+              />
+              <RepScorecards reps={data.reps} selected={salesperson} onSelect={setSalesperson} />
+            </div>
+          ) : null}
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <section className={card}>
