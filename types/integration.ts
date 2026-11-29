@@ -95,6 +95,9 @@ export interface CalComBooking {
 export interface CalComEventType {
   id: number;
   title: string;
+  teamId?: number | null; // set for team (collective / round-robin / managed) event types
+  teamName?: string | null;
+  schedulingType?: string | null;
   slug: string;
   description?: string;
   length: number; // Duration in minutes (mapped from lengthInMinutes)
