@@ -3327,6 +3327,7 @@ class ApiClient {
 
   async updateFunnel(funnelId: string, data: any) {
     const response = await this.client.patch(`/funnels/${funnelId}`, data);
+    cache.deleteByPrefix(CACHE_KEYS.FUNNELS);
     return response.data;
   }
 

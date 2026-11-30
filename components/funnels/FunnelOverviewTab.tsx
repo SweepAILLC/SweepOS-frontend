@@ -7,12 +7,56 @@ import { apiClient } from '@/lib/api';
 interface FunnelOverviewTabProps {
   funnel: FunnelWithSteps;
   onReload: () => void;
+  /** Called with the new name after a successful rename, so lists outside this tab can update. */
+  onRenamed?: (name: string) => void;
+}
+
+/** FastAPI error detail as one readable line (422s carry a list of {msg}). */
+function errorDetail(err: any, fallback: string): string {
+  const detail = err?.response?.data?.detail;
+  if (typeof detail === 'string') return detail;
+  if (Array.isArray(detail) && detail[0]?.msg) return String(detail[0].msg).replace(/^Value error, /, '');
+  return fallback;
 }
 
 const ENV_OPTIONS = ['production', 'staging', 'development'];
 
-export default function FunnelOverviewTab({ funnel, onReload }: FunnelOverviewTabProps) {
+export default function FunnelOverviewTab({ funnel, onReload, onRenamed }: FunnelOverviewTabProps) {
   const [copied, setCopied] = useState(false);
+  const [editingName, setEditingName] = useState(false);
+  const [nameInput, setNameInput] = useState(funnel.name);
+  const [savingName, setSavingName] = useState(false);
+  const [nameError, setNameError] = useState<string | null>(null);
+
+  const startEditingName = () => {
+    setNameInput(funnel.name);
+    setNameError(null);
+    setEditingName(true);
+  };
+
+  const saveName = async () => {
+    const name = nameInput.trim();
+    if (!name) {
+      setNameError("Name can't be empty");
+      return;
+    }
+    if (name === funnel.name) {
+      setEditingName(false);
+      return;
+    }
+    setSavingName(true);
+    setNameError(null);
+    try {
+      await apiClient.updateFunnel(funnel.id, { name });
+      setEditingName(false);
+      onRenamed?.(name);
+      onReload();
+    } catch (err: any) {
+      setNameError(errorDetail(err, 'Failed to rename funnel'));
+    } finally {
+      setSavingName(false);
+    }
+  };
   const [editingSettings, setEditingSettings] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
   const [settingsError, setSettingsError] = useState<string | null>(null);
@@ -48,7 +92,7 @@ export default function FunnelOverviewTab({ funnel, onReload }: FunnelOverviewTa
       setEditingSettings(false);
       onReload();
     } catch (err: any) {
-      setSettingsError(err?.message || 'Failed to update funnel settings');
+      setSettingsError(errorDetail(err, 'Failed to update funnel settings'));
     } finally {
       setSavingSettings(false);
     }
@@ -57,6 +101,63 @@ export default function FunnelOverviewTab({ funnel, onReload }: FunnelOverviewTa
   return (
     <div className="space-y-6">
       <GhlFunnelSettings funnel={funnel} onReload={onReload} />
+
+      {/* Name — renaming is safe any time: events, leads and snapshots key on the funnel id. */}
+      <div className="glass-card p-6">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Name</h3>
+          {!editingName && (
+            <button onClick={startEditingName} className="glass-button px-3 py-1.5 rounded text-sm">
+              Rename
+            </button>
+          )}
+        </div>
+        {editingName ? (
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void saveName();
+            }}
+          >
+            <input
+              type="text"
+              value={nameInput}
+              onChange={(e) => setNameInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.stopPropagation();
+                  setEditingName(false);
+                }
+              }}
+              maxLength={200}
+              autoFocus
+              aria-label="Funnel name"
+              className="w-full px-3 py-2 border border-gray-300 dark:border-white/15 bg-white dark:bg-white/5 rounded-md text-gray-900 dark:text-gray-100"
+            />
+            {nameError && <p className="text-sm text-red-600 dark:text-red-400">{nameError}</p>}
+            <div className="flex gap-2">
+              <button
+                type="submit"
+                disabled={savingName || !nameInput.trim()}
+                className="glass-button neon-glow px-4 py-2 rounded text-sm disabled:opacity-50"
+              >
+                {savingName ? 'Saving…' : 'Save'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditingName(false)}
+                disabled={savingName}
+                className="glass-button px-4 py-2 rounded text-sm"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        ) : (
+          <p className="text-sm text-gray-900 dark:text-gray-100">{funnel.name}</p>
+        )}
+      </div>
 
       {/* Funnel ID Copy Widget */}
       <div className="glass-card p-6">
