@@ -158,7 +158,15 @@ function DashboardModal({
   );
 }
 
-function SettingsModal({ funnelId, onClose }: { funnelId: string; onClose: () => void }) {
+function SettingsModal({
+  funnelId,
+  onClose,
+  onRenamed,
+}: {
+  funnelId: string;
+  onClose: () => void;
+  onRenamed: (name: string) => void;
+}) {
   const [funnel, setFunnel] = useState<FunnelWithSteps | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -180,7 +188,7 @@ function SettingsModal({ funnelId, onClose }: { funnelId: string; onClose: () =>
       {error ? <p className="text-sm text-red-600 dark:text-red-400">{error}</p> : null}
       {funnel ? (
         <>
-          <FunnelOverviewTab funnel={funnel} onReload={() => void load()} />
+          <FunnelOverviewTab funnel={funnel} onReload={() => void load()} onRenamed={onRenamed} />
           <FunnelStepsTab funnel={funnel} onReload={() => void load()} />
         </>
       ) : !error ? (
@@ -901,7 +909,13 @@ export default function FunnelDashboard({
         </>
       )}
 
-      {settingsOpen && funnelId ? <SettingsModal funnelId={funnelId} onClose={() => setSettingsOpen(false)} /> : null}
+      {settingsOpen && funnelId ? (
+        <SettingsModal
+          funnelId={funnelId}
+          onClose={() => setSettingsOpen(false)}
+          onRenamed={(name) => setFunnels((prev) => prev.map((f) => (f.id === funnelId ? { ...f, name } : f)))}
+        />
+      ) : null}
       {targetsOpen && !hasSnapshots ? <TargetsModal onClose={() => setTargetsOpen(false)} /> : null}
     </div>
   );
