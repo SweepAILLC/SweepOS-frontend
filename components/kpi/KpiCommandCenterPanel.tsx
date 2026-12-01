@@ -19,6 +19,7 @@ import KpiBenchmarkSettings from './KpiBenchmarkSettings';
 import KpiFlagsBanner from './KpiFlagsBanner';
 import KpiCsvImportModal from './KpiCsvImportModal';
 import KpiRepPerformancePanel from './KpiRepPerformancePanel';
+import KpiRateTiles from './KpiRateTiles';
 import MonthNavigator from './MonthNavigator';
 import TeamOverviewView, { type TeamAttentionItem } from '@/components/team/TeamOverviewView';
 import type { TeamMember } from '@/types/team';
@@ -426,6 +427,11 @@ export default function KpiCommandCenterPanel({
           </div>
         </div>
       </div>
+
+      {isOrganic && (
+        // Range-level rates, shaded by the same benchmark tiers as the calendar's Color by.
+        <KpiRateTiles entries={entries} thresholds={thresholds} start={rangeStart} end={rangeEnd} />
+      )}
 
       {/* Consolidated toolbar — month + calendar/grid live here. */}
       <div className="glass-card rounded-xl border border-white/10 px-3 py-2.5 flex flex-wrap items-center gap-2">
