@@ -73,7 +73,7 @@ export default function CloseloopIntegrationCard({
   const handleDisconnect = async () => {
     if (
       !confirm(
-        'Disconnect Closeloop? Days already imported keep their Closeloop numbers; from now on setters log DM activity in their EODs again.'
+        'Disconnect Closeloop? Days already imported keep their Closeloop numbers; from now on setters log inbound DM activity in their EODs again.'
       )
     )
       return;
@@ -118,8 +118,8 @@ export default function CloseloopIntegrationCard({
         <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Closeloop</h3>
         <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
           Pull your Closeloop AI setter&apos;s numbers into Sweep every 6 hours. While connected, Closeloop replaces
-          setter EOD logs for DM activity: leads, conversations, invites and DM bookings fill your KPIs and the
-          organic funnel automatically.
+          setter EOD logs for inbound DM activity: leads, conversations, invites and DM bookings fill your KPIs and
+          the organic funnel automatically. Outbound outreach, follow-ups and outbound bookings stay manual.
         </p>
       </div>
 
@@ -155,7 +155,8 @@ export default function CloseloopIntegrationCard({
             <p>Leads → Respondents (Total Leads, Convo→Book, organic opt-ins)</p>
             <p>Conversations → Conversations nurtured · Invited → Calls pitched · Booked → Inbound bookings</p>
             <p className="text-gray-500 dark:text-gray-400">
-              Calendar calls, closes and cash still come from your calendar and payment integrations.
+              Outbound outreach, follow-ups and outbound bookings are still logged by setters. Calendar calls, closes
+              and cash still come from your calendar and payment integrations.
             </p>
           </div>
 
@@ -196,8 +197,8 @@ export default function CloseloopIntegrationCard({
             />
           </label>
           <p className="text-xs text-gray-500 dark:text-gray-400">
-            Connecting imports up to a year of Closeloop history and overwrites the DM fields on days Closeloop has
-            data. Setters no longer need to log DM activity in their EODs.
+            Connecting imports up to a year of Closeloop history and overwrites the inbound DM fields on days
+            Closeloop has data. Setters keep logging outbound work in their EODs.
           </p>
           {connectError ? <p className="text-sm text-red-600 dark:text-red-400">{connectError}</p> : null}
           {notice ? <p className="text-xs text-gray-500 dark:text-gray-400">{notice}</p> : null}

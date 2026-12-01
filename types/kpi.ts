@@ -231,18 +231,18 @@ export interface KpiRepOptionsResponse {
   closeloop_connected?: boolean;
 }
 
-/** Setter DM fields the Closeloop sync owns on a dm_source='closeloop' day. */
+/**
+ * Inbound DM fields the Closeloop sync owns on a dm_source='closeloop' day.
+ * Outbound (outreach, follow-ups, outbound bookings) stays manual.
+ */
 export const CLOSELOOP_OWNED_FIELDS: readonly string[] = [
   'inboxes_checked',
-  'outreach_sent',
   'respondents',
   'inbound_icp_leads',
-  'followups_sent',
   'new_conversations',
   'conversations_nurtured',
   'calls_pitched',
   'inbound_bookings',
-  'outbound_bookings',
 ];
 
 export function isCloseloopLocked(entry: { dm_source?: string | null } | undefined, field: string): boolean {

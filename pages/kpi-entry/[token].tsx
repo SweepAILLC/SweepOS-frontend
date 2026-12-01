@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { apiClient } from '@/lib/api';
 import { formatApiError } from '@/lib/apiError';
 import type { KpiDailyEntry, KpiEntryUpdatePayload, KpiRepOption } from '@/types/kpi';
+import { CLOSELOOP_OWNED_FIELDS } from '@/types/kpi';
 import KpiSetterBookedClientsModal from '@/components/kpi/KpiSetterBookedClientsModal';
 
 function ymd(d: Date): string {
@@ -521,11 +522,14 @@ function KpiEntryFormClient() {
 
           {closeloopConnected ? (
             <p className="md:col-span-2 rounded-md border border-cyan-400/30 bg-cyan-500/10 px-3 py-2 text-xs text-cyan-200">
-              DM activity (outreach, replies, conversations, pitches, bookings) is tracked automatically by
-              Closeloop. No need to log it here.
+              Inbound DM activity (replies, conversations, pitches, inbound bookings) is tracked automatically by
+              Closeloop. Keep logging your outbound work below.
             </p>
           ) : null}
-          {(closeloopConnected ? [] : ADDITIVE_FIELDS).map((f) => (
+          {(closeloopConnected
+            ? ADDITIVE_FIELDS.filter((f) => !CLOSELOOP_OWNED_FIELDS.includes(f.key))
+            : ADDITIVE_FIELDS
+          ).map((f) => (
             <label key={f.key} className="text-sm">
               {f.label}
               <span className="ml-1 text-[11px] text-gray-500">
