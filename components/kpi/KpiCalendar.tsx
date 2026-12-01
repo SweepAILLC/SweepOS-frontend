@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KpiDailyEntry, KpiEntryUpdatePayload, KpiRepOption, MetricThreshold } from '@/types/kpi';
+import { totalBookings } from '@/types/kpi';
 import { apiClient } from '@/lib/api';
 import {
   formatKpiValue,
@@ -425,13 +426,14 @@ export default function KpiCalendar({
   }, [year, month, compare, prevMonth, onVisibleRangeChange, range]);
 
   const selected = selectedDate ? entryByDate.get(selectedDate) : undefined;
-  // Closeloop owns this day's DM fields: shown, not editable (the API ignores them too).
-  const dmLocked = selected?.dm_source === 'closeloop';
   const [form, setForm] = useState<KpiEntryUpdatePayload>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reps, setReps] = useState<KpiRepOption[]>([]);
   const [modalRepId, setModalRepId] = useState('');
+  // Org-level DM fields on a Closeloop day are synced (the API ignores edits to them);
+  // a rep's own row stays editable and adds on top.
+  const dmLocked = selected?.dm_source === 'closeloop' && !(scopedRepId || modalRepId);
   const [showContributors, setShowContributors] = useState(false);
   const formLoadGen = useRef(0);
 
@@ -487,6 +489,19 @@ export default function KpiCalendar({
     setForm((prev) => ({
       ...prev,
       [key]: raw === '' ? null : Number(raw),
+    }));
+  };
+
+  // One Bookings number: stored as inbound_bookings. On the org day, keep the team's
+  // outbound part as outbound so orgOnlyPayload strips it instead of double-counting.
+  const setBookings = (raw: string) => {
+    const total = raw === '' ? null : Number(raw);
+    const rid = scopedRepId || modalRepId || null;
+    const teamOut = rid ? 0 : (selected?.team_eod_totals?.outbound_bookings ?? 0);
+    setForm((prev) => ({
+      ...prev,
+      inbound_bookings: total == null ? null : Math.max(0, total - teamOut),
+      outbound_bookings: teamOut > 0 ? teamOut : null,
     }));
   };
 
@@ -609,7 +624,8 @@ export default function KpiCalendar({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
               {dmLocked ? (
                 <div className="col-span-full rounded-md border border-cyan-400/30 bg-cyan-500/10 px-2.5 py-1.5 text-[11px] text-cyan-800 dark:text-cyan-200">
-                  DM activity for this day comes from Closeloop (synced every 6 hours) and can&apos;t be edited here.
+                  Leads, conversations, pitches, follow-ups and bookings for this day are synced from Closeloop
+                  (every 6 hours). Setters&apos; EODs add on top — pick a rep above to edit their part.
                 </div>
               ) : null}
               {!scopedRepId && !modalRepId && selected?.team_eod_totals && Object.keys(selected.team_eod_totals).length ? (
@@ -663,7 +679,6 @@ export default function KpiCalendar({
                     type="number"
                     value={(form.inboxes_checked as number | null) ?? ''}
                     onChange={(e) => setNum('inboxes_checked', e.target.value)}
-                    disabled={dmLocked}
                     className="mt-1 w-full rounded solid-input px-2 py-1"
                   />
                 </label>
@@ -674,7 +689,6 @@ export default function KpiCalendar({
                   type="number"
                   value={(form.outreach_sent as number | null) ?? ''}
                   onChange={(e) => setNum('outreach_sent', e.target.value)}
-                    disabled={dmLocked}
                   className="mt-1 w-full rounded solid-input px-2 py-1"
                 />
               </label>
@@ -739,22 +753,15 @@ export default function KpiCalendar({
                 />
               </label>
               <label className="text-gray-600 dark:text-gray-300">
-                Inbound bookings
+                Bookings
                 <input
                   type="number"
-                  value={(form.inbound_bookings as number | null) ?? ''}
-                  onChange={(e) => setNum('inbound_bookings', e.target.value)}
-                    disabled={dmLocked}
-                  className="mt-1 w-full rounded solid-input px-2 py-1"
-                />
-              </label>
-              <label className="text-gray-600 dark:text-gray-300">
-                Outbound bookings
-                <input
-                  type="number"
-                  value={(form.outbound_bookings as number | null) ?? ''}
-                  onChange={(e) => setNum('outbound_bookings', e.target.value)}
-                    disabled={dmLocked}
+                  value={totalBookings({
+                    inbound_bookings: form.inbound_bookings as number | null | undefined,
+                    outbound_bookings: form.outbound_bookings as number | null | undefined,
+                  }) ?? ''}
+                  onChange={(e) => setBookings(e.target.value)}
+                  disabled={dmLocked}
                   className="mt-1 w-full rounded solid-input px-2 py-1"
                 />
               </label>
@@ -807,14 +814,14 @@ export default function KpiCalendar({
               ((selected.inbound_bookings ?? 0) + (selected.outbound_bookings ?? 0) > 0 ||
                 (selected.calls_booked ?? 0) > 0) && (
                 <p className="mt-2 text-[11px] text-gray-500">
-                  Bookings split {(selected.inbound_bookings ?? 0) + (selected.outbound_bookings ?? 0)}
+                  Bookings {(selected.inbound_bookings ?? 0) + (selected.outbound_bookings ?? 0)}
                   {' · '}
                   Calls booked {selected.calls_booked ?? 0}
                   {(selected.inbound_bookings ?? 0) + (selected.outbound_bookings ?? 0) !==
                     (selected.calls_booked ?? 0) && (
                     <span className="text-amber-600 dark:text-amber-400">
                       {' '}
-                      — split should match automated calls booked when calendar is connected
+                      — should match automated calls booked when calendar is connected
                     </span>
                   )}
                 </p>

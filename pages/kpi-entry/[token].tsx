@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { apiClient } from '@/lib/api';
 import { formatApiError } from '@/lib/apiError';
 import type { KpiDailyEntry, KpiEntryUpdatePayload, KpiRepOption } from '@/types/kpi';
-import { CLOSELOOP_OWNED_FIELDS } from '@/types/kpi';
 import KpiSetterBookedClientsModal from '@/components/kpi/KpiSetterBookedClientsModal';
 
 function ymd(d: Date): string {
@@ -30,8 +29,8 @@ const ADDITIVE_FIELDS: AdditiveField[] = [
   { key: 'new_conversations', label: 'New convos' },
   { key: 'conversations_nurtured', label: 'Convos nurtured' },
   { key: 'calls_pitched', label: 'Pitches' },
-  { key: 'inbound_bookings', label: 'Inbound bookings' },
-  { key: 'outbound_bookings', label: 'Outbound bookings' },
+  // One Bookings number (stored as inbound_bookings; legacy outbound summed in for display).
+  { key: 'inbound_bookings', label: 'Bookings' },
   { key: 'offers_made', label: 'Offers made' },
   { key: 'revenue', label: 'Revenue', kind: 'currency' },
 ];
@@ -240,8 +239,7 @@ function KpiEntryFormClient() {
     setForm((prev) => ({ ...prev, [key]: raw === '' ? null : Number(raw) }));
   };
 
-  const bookingSum =
-    (Number(form.inbound_bookings) || 0) + (Number(form.outbound_bookings) || 0);
+  const bookingSum = Number(form.inbound_bookings) || 0;
   const loggedBooked = logged?.calls_booked ?? 0;
   const loggedSplit =
     (logged?.inbound_bookings ?? 0) + (logged?.outbound_bookings ?? 0);
@@ -428,14 +426,13 @@ function KpiEntryFormClient() {
                 {loggedValue(logged, 'calls_pitched')}
               </p>
               <p>
-                Bookings in {loggedValue(logged, 'inbound_bookings')} + out{' '}
-                {loggedValue(logged, 'outbound_bookings')}
+                Bookings {loggedSplit}
                 {' · '}
                 Calls booked (auto/total) {loggedBooked}
                 {loggedSplit !== loggedBooked && loggedSplit > 0 && (
                   <span className="text-amber-400">
                     {' '}
-                    (split {loggedSplit} — should match calendar total when connected)
+                    (bookings {loggedSplit} — should match calendar total when connected)
                   </span>
                 )}
                 {loggedBooked > 0 && repUserId && (
@@ -522,18 +519,15 @@ function KpiEntryFormClient() {
 
           {closeloopConnected ? (
             <p className="md:col-span-2 rounded-md border border-cyan-400/30 bg-cyan-500/10 px-3 py-2 text-xs text-cyan-200">
-              Inbound DM activity (replies, conversations, pitches, inbound bookings) is tracked automatically by
-              Closeloop. Keep logging your outbound work below.
+              Closeloop syncs the AI setter&apos;s leads, conversations, pitches, follow-ups and bookings
+              automatically. Log only your own manual work below; it adds on top of Closeloop&apos;s numbers.
             </p>
           ) : null}
-          {(closeloopConnected
-            ? ADDITIVE_FIELDS.filter((f) => !CLOSELOOP_OWNED_FIELDS.includes(f.key))
-            : ADDITIVE_FIELDS
-          ).map((f) => (
+          {ADDITIVE_FIELDS.map((f) => (
             <label key={f.key} className="text-sm">
               {f.label}
               <span className="ml-1 text-[11px] text-gray-500">
-                (add · logged {loggedValue(logged, f.key)})
+                (add · logged {f.key === 'inbound_bookings' ? loggedSplit : loggedValue(logged, f.key)})
               </span>
               <input
                 type="number"
@@ -546,9 +540,9 @@ function KpiEntryFormClient() {
             </label>
           ))}
 
-          {(form.inbound_bookings != null || form.outbound_bookings != null) && (
+          {form.inbound_bookings != null && (
             <p className="md:col-span-2 text-xs text-gray-500">
-              This submit adds {bookingSum} booking{bookingSum === 1 ? '' : 's'} (in + out). Combined day
+              This submit adds {bookingSum} booking{bookingSum === 1 ? '' : 's'}. Day
               total should match automated calls booked when calendar sync is on.
             </p>
           )}

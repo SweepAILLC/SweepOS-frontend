@@ -232,18 +232,26 @@ export interface KpiRepOptionsResponse {
 }
 
 /**
- * Inbound DM fields the Closeloop sync owns on a dm_source='closeloop' day.
- * Outbound (outreach, follow-ups, outbound bookings) stays manual.
+ * Org-level fields the Closeloop sync writes on a dm_source='closeloop' day. Only the
+ * org-level part is Closeloop's: setters' EODs still add on top. Outreach sent,
+ * inboxes checked and offers made stay fully manual.
  */
 export const CLOSELOOP_OWNED_FIELDS: readonly string[] = [
-  'inboxes_checked',
   'respondents',
-  'inbound_icp_leads',
-  'new_conversations',
   'conversations_nurtured',
   'calls_pitched',
+  'followups_sent',
   'inbound_bookings',
+  'outbound_bookings',
+  'new_conversations',
+  'inbound_icp_leads',
 ];
+
+/** Bookings are shown and edited as one number (stored inbound + legacy outbound). */
+export function totalBookings(e: { inbound_bookings?: number | null; outbound_bookings?: number | null } | undefined | null): number | null {
+  if (!e || (e.inbound_bookings == null && e.outbound_bookings == null)) return null;
+  return (e.inbound_bookings ?? 0) + (e.outbound_bookings ?? 0);
+}
 
 export function isCloseloopLocked(entry: { dm_source?: string | null } | undefined, field: string): boolean {
   return entry?.dm_source === 'closeloop' && CLOSELOOP_OWNED_FIELDS.includes(field);
