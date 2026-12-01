@@ -425,6 +425,8 @@ export default function KpiCalendar({
   }, [year, month, compare, prevMonth, onVisibleRangeChange, range]);
 
   const selected = selectedDate ? entryByDate.get(selectedDate) : undefined;
+  // Closeloop owns this day's DM fields: shown, not editable (the API ignores them too).
+  const dmLocked = selected?.dm_source === 'closeloop';
   const [form, setForm] = useState<KpiEntryUpdatePayload>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -605,6 +607,11 @@ export default function KpiCalendar({
               </label>
             )}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+              {dmLocked ? (
+                <div className="col-span-full rounded-md border border-cyan-400/30 bg-cyan-500/10 px-2.5 py-1.5 text-[11px] text-cyan-800 dark:text-cyan-200">
+                  DM activity for this day comes from Closeloop (synced every 6 hours) and can&apos;t be edited here.
+                </div>
+              ) : null}
               {!scopedRepId && !modalRepId && selected?.team_eod_totals && Object.keys(selected.team_eod_totals).length ? (
                 <div className="col-span-full rounded-md border border-indigo-400/30 bg-indigo-500/10 px-2.5 py-1.5 text-[11px] text-indigo-800 dark:text-indigo-200">
                   Includes team EODs:{' '}
@@ -656,6 +663,7 @@ export default function KpiCalendar({
                     type="number"
                     value={(form.inboxes_checked as number | null) ?? ''}
                     onChange={(e) => setNum('inboxes_checked', e.target.value)}
+                    disabled={dmLocked}
                     className="mt-1 w-full rounded solid-input px-2 py-1"
                   />
                 </label>
@@ -666,6 +674,7 @@ export default function KpiCalendar({
                   type="number"
                   value={(form.outreach_sent as number | null) ?? ''}
                   onChange={(e) => setNum('outreach_sent', e.target.value)}
+                    disabled={dmLocked}
                   className="mt-1 w-full rounded solid-input px-2 py-1"
                 />
               </label>
@@ -675,6 +684,7 @@ export default function KpiCalendar({
                   type="number"
                   value={(form.respondents as number | null) ?? ''}
                   onChange={(e) => setNum('respondents', e.target.value)}
+                    disabled={dmLocked}
                   className="mt-1 w-full rounded solid-input px-2 py-1"
                 />
               </label>
@@ -684,6 +694,7 @@ export default function KpiCalendar({
                   type="number"
                   value={(form.inbound_icp_leads as number | null) ?? ''}
                   onChange={(e) => setNum('inbound_icp_leads', e.target.value)}
+                    disabled={dmLocked}
                   className="mt-1 w-full rounded solid-input px-2 py-1"
                 />
               </label>
@@ -693,6 +704,7 @@ export default function KpiCalendar({
                   type="number"
                   value={(form.followups_sent as number | null) ?? ''}
                   onChange={(e) => setNum('followups_sent', e.target.value)}
+                    disabled={dmLocked}
                   className="mt-1 w-full rounded solid-input px-2 py-1"
                 />
               </label>
@@ -702,6 +714,7 @@ export default function KpiCalendar({
                   type="number"
                   value={(form.new_conversations as number | null) ?? ''}
                   onChange={(e) => setNum('new_conversations', e.target.value)}
+                    disabled={dmLocked}
                   className="mt-1 w-full rounded solid-input px-2 py-1"
                 />
               </label>
@@ -711,6 +724,7 @@ export default function KpiCalendar({
                   type="number"
                   value={(form.conversations_nurtured as number | null) ?? ''}
                   onChange={(e) => setNum('conversations_nurtured', e.target.value)}
+                    disabled={dmLocked}
                   className="mt-1 w-full rounded solid-input px-2 py-1"
                 />
               </label>
@@ -720,6 +734,7 @@ export default function KpiCalendar({
                   type="number"
                   value={(form.calls_pitched as number | null) ?? ''}
                   onChange={(e) => setNum('calls_pitched', e.target.value)}
+                    disabled={dmLocked}
                   className="mt-1 w-full rounded solid-input px-2 py-1"
                 />
               </label>
@@ -729,6 +744,7 @@ export default function KpiCalendar({
                   type="number"
                   value={(form.inbound_bookings as number | null) ?? ''}
                   onChange={(e) => setNum('inbound_bookings', e.target.value)}
+                    disabled={dmLocked}
                   className="mt-1 w-full rounded solid-input px-2 py-1"
                 />
               </label>
@@ -738,6 +754,7 @@ export default function KpiCalendar({
                   type="number"
                   value={(form.outbound_bookings as number | null) ?? ''}
                   onChange={(e) => setNum('outbound_bookings', e.target.value)}
+                    disabled={dmLocked}
                   className="mt-1 w-full rounded solid-input px-2 py-1"
                 />
               </label>

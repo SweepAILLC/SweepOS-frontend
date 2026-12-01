@@ -13,13 +13,21 @@ import {
 import BrevoIntegrationCard from '@/components/ui/BrevoIntegrationCard';
 import DiscordIntegrationCard from '@/components/ui/DiscordIntegrationCard';
 import GhlIntegrationCard from '@/components/ui/GhlIntegrationCard';
+import CloseloopIntegrationCard from '@/components/ui/CloseloopIntegrationCard';
 import FathomConnectionsCard from '@/components/ui/FathomConnectionsCard';
 import FunnelWebhookIntegrationCard from '@/components/ui/FunnelWebhookIntegrationCard';
 import ToggleSwitch from '@/components/ui/ToggleSwitch';
 import { useLoading } from '@/contexts/LoadingContext';
 import { canManageOrgIntegrations } from '@/lib/tabAccess';
 import { formatApiError } from '@/lib/apiError';
-import type { BrevoStatus, CalComStatus, CalendlyStatus, DiscordStatus, GhlStatus } from '@/types/integration';
+import type {
+  BrevoStatus,
+  CalComStatus,
+  CalendlyStatus,
+  CloseloopStatus,
+  DiscordStatus,
+  GhlStatus,
+} from '@/types/integration';
 
 type IntegrationModal =
   | 'brevo'
@@ -34,6 +42,7 @@ type IntegrationModal =
   | 'meta_ads'
   | 'discord'
   | 'ghl'
+  | 'closeloop'
   | 'funnel_webhook'
   | null;
 
@@ -272,6 +281,7 @@ export default function IntegrationsPanel() {
   const [brevoSummary, setBrevoSummary] = useState<BrevoStatus | null>(null);
   const [discordSummary, setDiscordSummary] = useState<DiscordStatus | null>(null);
   const [ghlSummary, setGhlSummary] = useState<GhlStatus | null>(null);
+  const [closeloopSummary, setCloseloopSummary] = useState<CloseloopStatus | null>(null);
   const [stripeConnected, setStripeConnected] = useState(false);
   const [stripeAccountId, setStripeAccountId] = useState<string | null>(null);
   const [stripeStatus, setStripeStatus] = useState<StripeConnectionStatus | null>(null);
@@ -447,6 +457,14 @@ export default function IntegrationsPanel() {
     }
   };
 
+  const refreshCloseloopSummary = useCallback(async () => {
+    try {
+      setCloseloopSummary(await apiClient.getCloseloopStatus());
+    } catch {
+      setCloseloopSummary(null);
+    }
+  }, []);
+
   const refreshGhlSummary = useCallback(async () => {
     try {
       const data = await apiClient.getGhlStatus();
@@ -499,13 +517,14 @@ export default function IntegrationsPanel() {
     try {
       setLoading(true);
       setError(null);
-      const [settings, user, brevo, fStatus, discord, ghl] = await Promise.all([
+      const [settings, user, brevo, fStatus, discord, ghl, closeloop] = await Promise.all([
         apiClient.getUserSettings(),
         apiClient.getCurrentUser(),
         apiClient.getBrevoStatus().catch(() => null),
         apiClient.getFathomStatus().catch(() => null),
         apiClient.getDiscordStatus().catch(() => null),
         apiClient.getGhlStatus().catch(() => null),
+        apiClient.getCloseloopStatus().catch(() => null),
       ]);
       {
         const loadedKey = typeof settings?.fathom_api_key === 'string' ? settings.fathom_api_key : '';
@@ -521,6 +540,7 @@ export default function IntegrationsPanel() {
       setBrevoSummary(brevo);
       setDiscordSummary(discord);
       setGhlSummary(ghl);
+      setCloseloopSummary(closeloop);
       setFathomStatus(fStatus);
       await refreshIntegrationSummaries();
     } catch (err: unknown) {
@@ -966,6 +986,7 @@ export default function IntegrationsPanel() {
   const brevoConnected = brevoSummary?.connected === true;
   const discordConnected = discordSummary?.connected === true;
   const ghlConnected = ghlSummary?.connected === true;
+  const closeloopConnected = closeloopSummary?.connected === true;
   const fathomConfigured = fathomApiKey.trim().length > 0 || fathomStatus?.configured === true;
   const fathomWebhookActive =
     !fathomWebhookRegistering &&
@@ -1235,6 +1256,25 @@ export default function IntegrationsPanel() {
           </div>
         </button>
 
+        <button type="button" onClick={() => setModal('closeloop')} className={tileBtn} data-tour="integration-closeloop">
+          <div className="flex h-full min-h-0 flex-col">
+            <BrandTileImage src="/closeloop.png" alt="Closeloop" />
+            <div className="mt-2 min-w-0 flex-1">
+              <p className="text-sm font-semibold leading-tight text-gray-900 dark:text-gray-100">Closeloop</p>
+              <p className="text-[10px] leading-snug text-gray-600 dark:text-gray-400 mt-0.5 line-clamp-2">
+                AI DM setter stats → KPIs
+              </p>
+            </div>
+            <p
+              className={`mt-auto text-[10px] font-semibold uppercase tracking-wide ${
+                closeloopConnected ? 'text-emerald-700 dark:text-emerald-400' : 'text-zinc-500 dark:text-zinc-400'
+              }`}
+            >
+              {closeloopConnected ? 'Connected' : 'Not connected'}
+            </p>
+          </div>
+        </button>
+
         {canManageIntegrations && (
         <>
         <button type="button" onClick={() => setModal('funnel_webhook')} className={tileBtn}>
@@ -1286,6 +1326,18 @@ export default function IntegrationsPanel() {
         <SquareModalShell title="GHL" onClose={() => setModal(null)}>
           <div className="flex min-h-0 flex-col space-y-5">
             <GhlIntegrationCard canManage={canManageIntegrations} embedded onConnectionChange={refreshGhlSummary} />
+          </div>
+        </SquareModalShell>
+      )}
+
+      {modal === 'closeloop' && (
+        <SquareModalShell title="Closeloop" onClose={() => setModal(null)}>
+          <div className="flex min-h-0 flex-col space-y-5">
+            <CloseloopIntegrationCard
+              canManage={canManageIntegrations}
+              embedded
+              onConnectionChange={refreshCloseloopSummary}
+            />
           </div>
         </SquareModalShell>
       )}

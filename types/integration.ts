@@ -466,6 +466,18 @@ export interface GhlStatus {
   missing_scopes?: string[];
 }
 
+/** GET /integrations/closeloop/status (connect returns the same shape). */
+export interface CloseloopStatus {
+  connected: boolean;
+  host?: string | null;
+  last_sync_at?: string | null;
+  /** Last successful sync is older than 2x the 6 h interval. */
+  stale?: boolean;
+  message?: string | null;
+  /** Returned by connect only: all-time leads on the dashboard. */
+  lifetime_leads?: number | null;
+}
+
 /** A GHL form or survey (GET /integrations/ghl/forms). */
 export interface GhlFormOption {
   id: string;

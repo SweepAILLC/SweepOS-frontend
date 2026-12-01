@@ -15,6 +15,8 @@ export interface KpiDailyEntry {
    * daily ledger). Values shown are totals; editors change only the org-only part.
    */
   team_eod_totals?: Record<string, number>;
+  /** 'closeloop' = Closeloop owns this day's setter DM fields (read-only). */
+  dm_source?: string | null;
   total_followers: number | null;
   new_followers: number | null;
   content_posted: boolean | null;
@@ -225,6 +227,26 @@ export interface KpiRepOptionsResponse {
   reps: KpiRepOption[];
   /** Org has sales reps: the EOD form lists only them and picking one is required. */
   require_rep?: boolean;
+  /** Closeloop feeds the org's DM numbers: the EOD form hides setter DM fields. */
+  closeloop_connected?: boolean;
+}
+
+/** Setter DM fields the Closeloop sync owns on a dm_source='closeloop' day. */
+export const CLOSELOOP_OWNED_FIELDS: readonly string[] = [
+  'inboxes_checked',
+  'outreach_sent',
+  'respondents',
+  'inbound_icp_leads',
+  'followups_sent',
+  'new_conversations',
+  'conversations_nurtured',
+  'calls_pitched',
+  'inbound_bookings',
+  'outbound_bookings',
+];
+
+export function isCloseloopLocked(entry: { dm_source?: string | null } | undefined, field: string): boolean {
+  return entry?.dm_source === 'closeloop' && CLOSELOOP_OWNED_FIELDS.includes(field);
 }
 
 /** One period's totals for one rep — mirrors backend KpiRepPerformanceMetrics. */

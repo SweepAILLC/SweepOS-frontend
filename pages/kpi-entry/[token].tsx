@@ -147,6 +147,8 @@ function KpiEntryFormClient() {
   const [repUserId, setRepUserIdState] = useState<string>('');
   // With sales reps set up, every EOD must be attributed (the API rejects unattributed ones).
   const [requireRep, setRequireRep] = useState(false);
+  // Closeloop feeds DM activity: setters don't log those fields here.
+  const [closeloopConnected, setCloseloopConnected] = useState(false);
   const repStorageKey = token ? `sweep.eod.rep.${token}` : null;
   const setRepUserId = (id: string) => {
     setRepUserIdState(id);
@@ -185,6 +187,7 @@ function KpiEntryFormClient() {
         if (cancelled) return;
         setReps(res.reps);
         setRequireRep(Boolean(res.require_rep));
+        setCloseloopConnected(Boolean(res.closeloop_connected));
         // Remember who's on this device so a setter doesn't re-pick every day.
         try {
           const saved = window.localStorage.getItem(`sweep.eod.rep.${token}`) || '';
@@ -516,7 +519,13 @@ function KpiEntryFormClient() {
             />
           </label>
 
-          {ADDITIVE_FIELDS.map((f) => (
+          {closeloopConnected ? (
+            <p className="md:col-span-2 rounded-md border border-cyan-400/30 bg-cyan-500/10 px-3 py-2 text-xs text-cyan-200">
+              DM activity (outreach, replies, conversations, pitches, bookings) is tracked automatically by
+              Closeloop. No need to log it here.
+            </p>
+          ) : null}
+          {(closeloopConnected ? [] : ADDITIVE_FIELDS).map((f) => (
             <label key={f.key} className="text-sm">
               {f.label}
               <span className="ml-1 text-[11px] text-gray-500">

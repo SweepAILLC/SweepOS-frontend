@@ -2458,6 +2458,28 @@ class ApiClient {
     return response.data;
   }
 
+  // Closeloop (AI DM setter) — dashboard URL, no key; feeds KPI DM fields
+  async connectCloseloop(dashboardUrl: string) {
+    const response = await this.client.post('/integrations/closeloop/connect', {
+      dashboard_url: dashboardUrl,
+    });
+    return response.data as import('@/types/integration').CloseloopStatus;
+  }
+
+  async getCloseloopStatus() {
+    const response = await this.client.get('/integrations/closeloop/status');
+    return response.data as import('@/types/integration').CloseloopStatus;
+  }
+
+  async syncCloseloop() {
+    const response = await this.client.post('/integrations/closeloop/sync');
+    return response.data as { started: boolean; message?: string | null };
+  }
+
+  async disconnectCloseloop() {
+    await this.client.delete('/integrations/closeloop/disconnect');
+  }
+
   // GHL (GoHighLevel) — private integration token, not OAuth
   async connectGhl(apiKey: string, locationId: string) {
     const response = await this.client.post('/integrations/ghl/connect', {

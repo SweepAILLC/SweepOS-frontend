@@ -5,6 +5,7 @@ import type {
   KpiMonthlyRollup,
   MetricThreshold,
 } from '@/types/kpi';
+import { isCloseloopLocked } from '@/types/kpi';
 import { apiClient } from '@/lib/api';
 import { TERMINAL_CHART_REFRESH_EVENT } from '@/lib/cache';
 import { debounce } from '@/lib/debounce';
@@ -318,6 +319,7 @@ export default function KpiGrid({
   const startEdit = (date: string, col: ColDef, current: unknown) => {
     // Percentage / ratio (calculated) columns stay locked; AUTO fields are editable overrides.
     if (!col.editable || teamPart(date, col.key) > 0) return;
+    if (isCloseloopLocked(entryByDate.get(date), col.key)) return;
     setEditing({ date, key: col.key });
     if (col.kind === 'bool') {
       setDraft(current ? 'true' : 'false');
@@ -477,7 +479,8 @@ export default function KpiGrid({
                           )
                         : null;
                       const teamLocked = teamPart(d, col.key) > 0;
-                      const isEditableCell = col.editable && !teamLocked;
+                      const closeloopLocked = isCloseloopLocked(entryByDate.get(d), col.key);
+                      const isEditableCell = col.editable && !teamLocked && !closeloopLocked;
                       const cellClass = `px-2 py-1.5 whitespace-nowrap ${kpiTierCellClass(shade)} ${
                         isEditableCell ? 'cursor-pointer' : 'text-gray-500 dark:text-gray-400'
                       } ${col.key === 'entry_date' ? stickyDateColClass('font-medium text-gray-800 dark:text-gray-100 group-hover/row:bg-gray-100 dark:group-hover/row:bg-gray-900') : ''}`;
@@ -533,7 +536,9 @@ export default function KpiGrid({
                           className={cellClass}
                           onClick={() => startEdit(d, col, raw)}
                           title={
-                            teamLocked
+                            closeloopLocked
+                              ? 'From Closeloop — synced every 6 hours'
+                              : teamLocked
                               ? `Includes ${teamPart(d, col.key)} from team EODs — edit the org-only part from the calendar`
                               : col.dataSource === 'calculated'
                               ? 'Calculated from other columns'
