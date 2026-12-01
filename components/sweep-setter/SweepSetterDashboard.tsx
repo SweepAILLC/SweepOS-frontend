@@ -1,0 +1,246 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
+import { apiClient } from '@/lib/api';
+import type { SweepSetterDashboard as Dashboard, SweepSetterStatus } from '@/types/sweepSetter';
+
+const RANGES = [
+  { days: 30, label: '30d' },
+  { days: 90, label: '90d' },
+  { days: 180, label: '6m' },
+  { days: 365, label: '12m' },
+];
+
+const STAGE_COLORS: Record<string, string> = {
+  invited: '#0ea5e9',
+  booked: '#a855f7',
+  showed_up: '#14b8a6',
+  closed: '#22c55e',
+};
+
+const LINE = '#8b5cf6';
+const AXIS_TICK = { fontSize: 11, fill: '#9ca3af' };
+
+function pct(n: number, d: number): string {
+  if (!d) return '0%';
+  return `${Math.round((n / d) * 100)}%`;
+}
+
+function fmtDay(iso: string): string {
+  const d = new Date(`${iso}T00:00:00`);
+  return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}
+
+export default function SweepSetterDashboard({ status }: { status: SweepSetterStatus }) {
+  const [days, setDays] = useState(90);
+  const [data, setData] = useState<Dashboard | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [linkBusy, setLinkBusy] = useState(false);
+  const [linkError, setLinkError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    apiClient
+      .getSweepSetterDashboard(days)
+      .then((d) => {
+        if (!cancelled) setData(d);
+      })
+      .catch((e: { response?: { data?: { detail?: string } } }) => {
+        if (!cancelled) setError(e?.response?.data?.detail || 'Could not load SWEEP Setter stats.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [days]);
+
+  const ticks = useMemo(() => {
+    const s = data?.series ?? [];
+    if (s.length < 3) return s.map((p) => p.date);
+    return [s[0].date, s[Math.floor(s.length / 2)].date, s[s.length - 1].date];
+  }, [data]);
+
+  const openSetupLink = async () => {
+    setLinkBusy(true);
+    setLinkError(null);
+    try {
+      const { url } = await apiClient.createSweepSetterSetupLink();
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } catch {
+      setLinkError('Could not create a sign-in link. Try again in a minute.');
+    } finally {
+      setLinkBusy(false);
+    }
+  };
+
+  const total = data?.total_leads ?? 0;
+  const stages = data?.stages ?? [];
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">SWEEP Setter</h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            Your AI setter&apos;s leads and pipeline{status.host ? ` · ${status.host}` : ''}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="inline-flex rounded-lg border border-white/10 bg-white/5 p-0.5" role="group" aria-label="Date range">
+            {RANGES.map((r) => (
+              <button
+                key={r.days}
+                type="button"
+                onClick={() => setDays(r.days)}
+                aria-pressed={days === r.days}
+                className={`px-2.5 py-1 text-xs rounded-md transition-colors ${
+                  days === r.days ? 'bg-violet-600 text-white' : 'text-gray-600 dark:text-gray-300 hover:bg-white/10'
+                }`}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+          {status.can_manage ? (
+            <button
+              type="button"
+              onClick={openSetupLink}
+              disabled={linkBusy}
+              className="px-3 py-1.5 text-xs font-medium rounded-lg bg-white/10 hover:bg-white/15 text-gray-800 dark:text-gray-100 border border-white/10 disabled:opacity-50"
+              title="Open your setter dashboard to connect Instagram and your calendar, and train your voice"
+            >
+              {linkBusy ? 'Opening…' : 'Open setter settings'}
+            </button>
+          ) : null}
+        </div>
+      </div>
+
+      {linkError ? <p className="text-xs text-red-500">{linkError}</p> : null}
+
+      {status.status === 'paused' ? (
+        <div className="glass-card rounded-xl border border-amber-400/40 p-3 text-sm text-amber-800 dark:text-amber-200">
+          Your setter is paused because the last payment did not go through. It replies again as soon as a payment
+          succeeds.
+        </div>
+      ) : null}
+
+      {error ? (
+        <div className="glass-card rounded-xl border border-red-400/40 p-4 text-sm text-red-700 dark:text-red-300">
+          {error}
+        </div>
+      ) : null}
+
+      <section className="glass-card rounded-xl border border-white/10 p-5">
+        <div className="flex items-baseline gap-2">
+          <span className="text-4xl font-bold tabular-nums text-gray-900 dark:text-gray-100">
+            {loading && !data ? '—' : total.toLocaleString()}
+          </span>
+          <span className="text-sm text-gray-500 dark:text-gray-400">Total Leads</span>
+        </div>
+        <div className="h-48 mt-3">
+          {data && data.series.length ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={data.series} margin={{ top: 8, right: 4, left: 4, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="sweepSetterLeads" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={LINE} stopOpacity={0.35} />
+                    <stop offset="100%" stopColor={LINE} stopOpacity={0.12} />
+                  </linearGradient>
+                </defs>
+                <XAxis
+                  dataKey="date"
+                  ticks={ticks}
+                  tickFormatter={fmtDay}
+                  tick={AXIS_TICK}
+                  axisLine={false}
+                  tickLine={false}
+                  interval="preserveStartEnd"
+                />
+                <Tooltip
+                  labelFormatter={(v) => fmtDay(String(v))}
+                  formatter={(v) => [Number(v).toLocaleString(), 'Leads']}
+                  contentStyle={{
+                    background: '#111827',
+                    border: '1px solid rgba(255,255,255,0.1)',
+                    borderRadius: 8,
+                    fontSize: 12,
+                  }}
+                  labelStyle={{ color: '#e5e7eb' }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="leads"
+                  stroke={LINE}
+                  strokeWidth={2}
+                  fill="url(#sweepSetterLeads)"
+                  isAnimationActive={false}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="h-full flex items-center justify-center text-sm text-gray-500">
+              {loading ? 'Loading…' : 'No leads in this range yet.'}
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="glass-card rounded-xl border border-white/10 p-5">
+        <div className="flex items-center justify-between gap-2 mb-4">
+          <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Pipeline</h2>
+          <span className="text-[11px] text-gray-500 dark:text-gray-400">% = conversion from previous stage</span>
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-5">
+          {stages.map((s, i) => {
+            const prev = i === 0 ? total : stages[i - 1].count;
+            const ofLeads = total ? Math.min(100, (s.count / total) * 100) : 0;
+            const color = STAGE_COLORS[s.key] ?? LINE;
+            return (
+              <div
+                key={s.key}
+                className={`px-4 border-white/10 ${i % 2 === 1 ? 'border-l' : ''} ${i === 2 ? 'lg:border-l' : ''}`}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 rounded-sm" style={{ background: color }} aria-hidden />
+                  <span className="text-xs font-medium text-gray-600 dark:text-gray-300">{s.label}</span>
+                </div>
+                <p className="mt-1 text-3xl font-bold tabular-nums text-gray-900 dark:text-gray-100">
+                  {s.count.toLocaleString()}
+                </p>
+                <p className="mt-0.5 text-xs tabular-nums text-gray-500 dark:text-gray-400">
+                  <span className="text-gray-700 dark:text-gray-200">→ {pct(s.count, prev)}</span> ·{' '}
+                  {pct(s.count, total)} of leads
+                </p>
+                <div className="mt-2 h-1 rounded-full bg-white/10 overflow-hidden">
+                  <div className="h-full rounded-full" style={{ width: `${ofLeads}%`, background: color }} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {data ? (
+        <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {[
+            { label: 'Conversations', value: data.conversations.toLocaleString() },
+            { label: 'AI active', value: data.ai_active.toLocaleString() },
+            { label: 'Handed off to you', value: data.handed_off.toLocaleString() },
+            { label: 'Lead quality', value: data.lead_quality == null ? '—' : data.lead_quality.toFixed(1) },
+          ].map((t) => (
+            <div key={t.label} className="glass-card rounded-xl border border-white/10 p-3">
+              <p className="text-xs text-gray-500 dark:text-gray-400">{t.label}</p>
+              <p className="mt-1 text-xl font-semibold tabular-nums text-gray-900 dark:text-gray-100">{t.value}</p>
+            </div>
+          ))}
+        </section>
+      ) : null}
+    </div>
+  );
+}

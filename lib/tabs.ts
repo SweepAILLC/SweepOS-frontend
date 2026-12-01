@@ -12,6 +12,7 @@ export type TabId =
   | 'owner'
   | 'calcom'
   | 'intelligence'
+  | 'sweep_setter'
   | 'automations'
   | 'settings'
   | 'org_portal';
@@ -29,6 +30,7 @@ export const VALID_TAB_IDS: TabId[] = [
   'owner',
   'calcom',
   'intelligence',
+  'sweep_setter',
   'automations',
   'settings',
   'org_portal',
@@ -47,6 +49,7 @@ export const TAB_DISPLAY_NAMES: Record<string, string> = {
   owner: 'Owner',
   calcom: 'Calendar',
   intelligence: 'Intelligence',
+  sweep_setter: 'SWEEP Setter',
   automations: 'Automations',
   settings: 'Settings',
   org_portal: 'Org Portal',

@@ -2458,6 +2458,22 @@ class ApiClient {
     return response.data;
   }
 
+  // SWEEP Setter (white-labelled Closeloop, bought via Stripe buy button)
+  async getSweepSetterStatus() {
+    const response = await this.client.get('/sweep-setter/status');
+    return response.data as import('@/types/sweepSetter').SweepSetterStatus;
+  }
+
+  async getSweepSetterDashboard(days: number) {
+    const response = await this.client.get('/sweep-setter/dashboard', { params: { days } });
+    return response.data as import('@/types/sweepSetter').SweepSetterDashboard;
+  }
+
+  async createSweepSetterSetupLink() {
+    const response = await this.client.post('/sweep-setter/setup-link');
+    return response.data as { url: string };
+  }
+
   // Closeloop (AI DM setter) — dashboard URL, no key; feeds KPI DM fields
   async connectCloseloop(dashboardUrl: string) {
     const response = await this.client.post('/integrations/closeloop/connect', {

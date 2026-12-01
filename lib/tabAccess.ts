@@ -24,6 +24,7 @@ export const MAIN_NAV_TAB_IDS: TabId[] = [
   'content_studio',
   'call_library',
   'kpi_command_center',
+  'sweep_setter',
   'automations',
   'resources',
 ];
@@ -43,6 +44,7 @@ export const ALWAYS_ON_TAB_IDS: TabId[] = [
   'funnels',
   'call_library',
   'intelligence',
+  'sweep_setter',
 ];
 
 /** Permission key for locking one SOP category for an org (matches SOP_LOCK_PREFIX on the backend). */
@@ -122,6 +124,7 @@ export function defaultTabPermissions(): Record<string, boolean> {
     content_studio: true,
     call_library: true,
     kpi_command_center: true,
+    sweep_setter: true,
     automations: true,
     resources: true,
     intelligence: true,
