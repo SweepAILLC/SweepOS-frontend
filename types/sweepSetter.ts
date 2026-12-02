@@ -8,12 +8,23 @@ export interface SweepSetterStatus {
   client_reference_id: string;
   customer_email: string | null;
   can_manage: boolean;
+  /** Sweep platform owner: may view the dashboard without buying. */
+  can_preview: boolean;
 }
 
 export interface SweepSetterStage {
   key: 'invited' | 'booked' | 'showed_up' | 'closed';
   label: string;
   count: number;
+}
+
+export interface SweepSetterAiUsage {
+  calls: number;
+  input_tokens: number;
+  output_tokens: number;
+  cache_write_tokens: number;
+  cache_read_tokens: number;
+  estimated_cost_usd: number | null;
 }
 
 export interface SweepSetterDashboard {
@@ -26,4 +37,7 @@ export interface SweepSetterDashboard {
   ai_active: number;
   conversations: number;
   handed_off: number;
+  ai_usage: SweepSetterAiUsage | null;
+  /** partner = this org's setter; closeloop / sample = owner preview. */
+  source: 'partner' | 'closeloop' | 'sample';
 }

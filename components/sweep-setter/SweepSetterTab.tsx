@@ -41,6 +41,8 @@ function Failed({ error }: { error: string | null }) {
 export default function SweepSetterTab() {
   const [status, setStatus] = useState<SweepSetterStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Owner preview: start on the dashboard, toggle to the sales page and back.
+  const [ownerView, setOwnerView] = useState<'dashboard' | 'offer'>('dashboard');
 
   const load = useCallback(async () => {
     try {
@@ -86,5 +88,13 @@ export default function SweepSetterTab() {
   }
   if (status.status === 'provisioning') return <Provisioning host={status.host} />;
   if (status.status === 'failed') return <Failed error={status.last_error} />;
-  return <SweepSetterOffer status={status} />;
+  if (status.can_preview && ownerView === 'dashboard') {
+    return <SweepSetterDashboard status={status} onViewOffer={() => setOwnerView('offer')} />;
+  }
+  return (
+    <SweepSetterOffer
+      status={status}
+      onViewDashboard={status.can_preview ? () => setOwnerView('dashboard') : undefined}
+    />
+  );
 }

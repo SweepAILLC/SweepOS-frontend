@@ -27,12 +27,26 @@ function pct(n: number, d: number): string {
   return `${Math.round((n / d) * 100)}%`;
 }
 
+const compact = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 });
+
+function fmtUsd(v: number | null): string {
+  if (v == null) return '—';
+  return v.toLocaleString(undefined, { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
 function fmtDay(iso: string): string {
   const d = new Date(`${iso}T00:00:00`);
   return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 }
 
-export default function SweepSetterDashboard({ status }: { status: SweepSetterStatus }) {
+export default function SweepSetterDashboard({
+  status,
+  onViewOffer,
+}: {
+  status: SweepSetterStatus;
+  /** Owner preview only: switch to the sales page. */
+  onViewOffer?: () => void;
+}) {
   const [days, setDays] = useState(90);
   const [data, setData] = useState<Dashboard | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -107,7 +121,16 @@ export default function SweepSetterDashboard({ status }: { status: SweepSetterSt
               </button>
             ))}
           </div>
-          {status.can_manage ? (
+          {onViewOffer ? (
+            <button
+              type="button"
+              onClick={onViewOffer}
+              className="px-3 py-1.5 text-xs font-medium rounded-lg bg-white/10 hover:bg-white/15 text-gray-800 dark:text-gray-100 border border-white/10"
+            >
+              View sales page
+            </button>
+          ) : null}
+          {status.can_manage && (status.status === 'live' || status.status === 'paused') ? (
             <button
               type="button"
               onClick={openSetupLink}
@@ -122,6 +145,15 @@ export default function SweepSetterDashboard({ status }: { status: SweepSetterSt
       </div>
 
       {linkError ? <p className="text-xs text-red-500">{linkError}</p> : null}
+
+      {data && data.source !== 'partner' ? (
+        <div className="glass-card rounded-xl border border-violet-500/30 p-3 text-sm text-violet-800 dark:text-violet-200">
+          Owner preview.{' '}
+          {data.source === 'sample'
+            ? 'This organization has nothing connected, so these are sample numbers.'
+            : 'Numbers come from this organization\u2019s own Closeloop dashboard; AI usage and closes need a SWEEP Setter.'}
+        </div>
+      ) : null}
 
       {status.status === 'paused' ? (
         <div className="glass-card rounded-xl border border-amber-400/40 p-3 text-sm text-amber-800 dark:text-amber-200">
@@ -239,6 +271,42 @@ export default function SweepSetterDashboard({ status }: { status: SweepSetterSt
               <p className="mt-1 text-xl font-semibold tabular-nums text-gray-900 dark:text-gray-100">{t.value}</p>
             </div>
           ))}
+        </section>
+      ) : null}
+
+      {data?.ai_usage ? (
+        <section className="glass-card rounded-xl border border-white/10 p-5">
+          <div className="flex items-center justify-between gap-2 mb-4">
+            <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">AI usage</h2>
+            <span className="text-[11px] text-gray-500 dark:text-gray-400">Selected range · cost is an estimate</span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+            {[
+              { label: 'Estimated cost', value: fmtUsd(data.ai_usage.estimated_cost_usd), strong: true },
+              { label: 'AI calls', value: data.ai_usage.calls.toLocaleString() },
+              { label: 'Input tokens', value: compact.format(data.ai_usage.input_tokens) },
+              { label: 'Output tokens', value: compact.format(data.ai_usage.output_tokens) },
+              { label: 'Cache reads', value: compact.format(data.ai_usage.cache_read_tokens) },
+              { label: 'Cache writes', value: compact.format(data.ai_usage.cache_write_tokens) },
+            ].map((t) => (
+              <div key={t.label}>
+                <p className="text-xs text-gray-500 dark:text-gray-400">{t.label}</p>
+                <p
+                  className={`mt-1 tabular-nums text-gray-900 dark:text-gray-100 ${
+                    t.strong ? 'text-2xl font-bold' : 'text-lg font-semibold'
+                  }`}
+                >
+                  {t.value}
+                </p>
+              </div>
+            ))}
+          </div>
+          {data.ai_usage.calls > 0 && data.ai_usage.estimated_cost_usd != null ? (
+            <p className="mt-3 text-[11px] text-gray-500 dark:text-gray-400 tabular-nums">
+              ≈ {fmtUsd(data.ai_usage.estimated_cost_usd / data.ai_usage.calls)} per AI call
+              {data.total_leads ? ` · ${fmtUsd(data.ai_usage.estimated_cost_usd / data.total_leads)} per lead` : ''}
+            </p>
+          ) : null}
         </section>
       ) : null}
     </div>
