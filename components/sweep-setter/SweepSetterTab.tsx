@@ -92,7 +92,7 @@ function SweepSetterTabInner() {
   if (!status) {
     return <div className="text-sm text-gray-500 p-4">Loading…</div>;
   }
-  if (status.status === 'live' || status.status === 'paused') {
+  if (status.status === 'live' || status.status === 'paused' || status.closeloop_connected) {
     return <SweepSetterDashboard status={status} />;
   }
   if (status.status === 'provisioning') return <Provisioning host={status.host} />;

@@ -186,13 +186,15 @@ export default function SweepSetterDashboard({
 
       {linkError ? <p className="text-xs text-red-500">{linkError}</p> : null}
 
-      {data && data.source !== 'partner' ? (
+      {data?.source === 'sample' ? (
         <div className="glass-card rounded-xl border border-violet-500/30 p-3 text-sm text-violet-800 dark:text-violet-200">
-          Owner preview.{' '}
-          {data.source === 'sample'
-            ? 'This organization has nothing connected, so these are sample numbers.'
-            : 'Numbers come from this organization\u2019s own Closeloop dashboard; AI usage and closes need a SWEEP Setter.'}
+          Owner preview. This organization has nothing connected, so these are sample numbers.
         </div>
+      ) : data?.source === 'closeloop' ? (
+        <p className="text-xs text-gray-500 dark:text-gray-400">
+          From your Closeloop integration (Settings → Integrations). Closes and AI usage aren&apos;t included in
+          Closeloop&apos;s public stats.
+        </p>
       ) : null}
 
       {status.status === 'paused' ? (

@@ -12,6 +12,8 @@ export interface SweepSetterStatus {
   can_preview: boolean;
   /** The setter's own conversation dashboard (sign-in there). */
   dashboard_url: string | null;
+  /** Closeloop connected under Integrations: show its dashboard, never the sales page. */
+  closeloop_connected: boolean;
 }
 
 export interface SweepSetterStage {
