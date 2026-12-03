@@ -2,15 +2,10 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
+import PageDateRange from '@/components/ui/PageDateRange';
+import { useDateRange } from '@/contexts/DateRangeContext';
 import { apiClient } from '@/lib/api';
 import type { SweepSetterDashboard as Dashboard, SweepSetterStatus } from '@/types/sweepSetter';
-
-const RANGES = [
-  { days: 30, label: '30d' },
-  { days: 90, label: '90d' },
-  { days: 180, label: '6m' },
-  { days: 365, label: '12m' },
-];
 
 const STAGE_COLORS: Record<string, string> = {
   invited: '#0ea5e9',
@@ -47,7 +42,9 @@ export default function SweepSetterDashboard({
   /** Owner preview only: switch to the sales page. */
   onViewOffer?: () => void;
 }) {
-  const [days, setDays] = useState(90);
+  // The tab's shared date range (header picker); all-time is off, the API caps at 366 days.
+  const { params } = useDateRange();
+  const { start, end } = params;
   const [data, setData] = useState<Dashboard | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -59,7 +56,7 @@ export default function SweepSetterDashboard({
     setLoading(true);
     setError(null);
     apiClient
-      .getSweepSetterDashboard(days)
+      .getSweepSetterDashboard({ start, end })
       .then((d) => {
         if (!cancelled) setData(d);
       })
@@ -72,7 +69,7 @@ export default function SweepSetterDashboard({
     return () => {
       cancelled = true;
     };
-  }, [days]);
+  }, [start, end]);
 
   const ticks = useMemo(() => {
     const s = data?.series ?? [];
@@ -105,22 +102,7 @@ export default function SweepSetterDashboard({
             Your AI setter&apos;s leads and pipeline{status.host ? ` · ${status.host}` : ''}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-lg border border-white/10 bg-white/5 p-0.5" role="group" aria-label="Date range">
-            {RANGES.map((r) => (
-              <button
-                key={r.days}
-                type="button"
-                onClick={() => setDays(r.days)}
-                aria-pressed={days === r.days}
-                className={`px-2.5 py-1 text-xs rounded-md transition-colors ${
-                  days === r.days ? 'bg-violet-600 text-white' : 'text-gray-600 dark:text-gray-300 hover:bg-white/10'
-                }`}
-              >
-                {r.label}
-              </button>
-            ))}
-          </div>
+        <div className="flex flex-wrap items-start justify-end gap-2">
           {onViewOffer ? (
             <button
               type="button"
@@ -141,6 +123,7 @@ export default function SweepSetterDashboard({
               {linkBusy ? 'Opening…' : 'Open setter settings'}
             </button>
           ) : null}
+          <PageDateRange allowAllTime={false} />
         </div>
       </div>
 

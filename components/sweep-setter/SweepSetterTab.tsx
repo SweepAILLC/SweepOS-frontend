@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { DateRangeProvider } from '@/contexts/DateRangeContext';
 import { apiClient } from '@/lib/api';
 import type { SweepSetterStatus } from '@/types/sweepSetter';
 import SweepSetterDashboard from './SweepSetterDashboard';
@@ -39,6 +40,14 @@ function Failed({ error }: { error: string | null }) {
 }
 
 export default function SweepSetterTab() {
+  return (
+    <DateRangeProvider storageKey="sweep-setter" defaultPreset="last_90" defaultCompare={null}>
+      <SweepSetterTabInner />
+    </DateRangeProvider>
+  );
+}
+
+function SweepSetterTabInner() {
   const [status, setStatus] = useState<SweepSetterStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Owner preview: start on the dashboard, toggle to the sales page and back.

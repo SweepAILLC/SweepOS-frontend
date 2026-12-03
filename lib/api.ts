@@ -2464,8 +2464,8 @@ class ApiClient {
     return response.data as import('@/types/sweepSetter').SweepSetterStatus;
   }
 
-  async getSweepSetterDashboard(days: number) {
-    const response = await this.client.get('/sweep-setter/dashboard', { params: { days } });
+  async getSweepSetterDashboard(params: { start?: string; end: string }) {
+    const response = await this.client.get('/sweep-setter/dashboard', { params });
     return response.data as import('@/types/sweepSetter').SweepSetterDashboard;
   }
 
