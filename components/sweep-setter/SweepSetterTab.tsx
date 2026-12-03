@@ -92,18 +92,16 @@ function SweepSetterTabInner() {
   if (!status) {
     return <div className="text-sm text-gray-500 p-4">Loading…</div>;
   }
+  // Owners can always flip to the sales page and back, whatever the org's state.
+  if (status.can_preview && ownerView === 'offer') {
+    return <SweepSetterOffer status={status} onViewDashboard={() => setOwnerView('dashboard')} />;
+  }
+  const toOffer = status.can_preview ? () => setOwnerView('offer') : undefined;
   if (status.status === 'live' || status.status === 'paused' || status.closeloop_connected) {
-    return <SweepSetterDashboard status={status} />;
+    return <SweepSetterDashboard status={status} onViewOffer={toOffer} />;
   }
   if (status.status === 'provisioning') return <Provisioning host={status.host} />;
   if (status.status === 'failed') return <Failed error={status.last_error} />;
-  if (status.can_preview && ownerView === 'dashboard') {
-    return <SweepSetterDashboard status={status} onViewOffer={() => setOwnerView('offer')} />;
-  }
-  return (
-    <SweepSetterOffer
-      status={status}
-      onViewDashboard={status.can_preview ? () => setOwnerView('dashboard') : undefined}
-    />
-  );
+  if (status.can_preview) return <SweepSetterDashboard status={status} onViewOffer={toOffer} />;
+  return <SweepSetterOffer status={status} />;
 }

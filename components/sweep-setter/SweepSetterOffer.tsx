@@ -244,7 +244,11 @@ export default function SweepSetterOffer({
             </ul>
 
             <div className="border-t border-white/10 pt-5">
-              {status.can_manage ? (
+              {status.status === 'live' || status.status === 'paused' || status.status === 'provisioning' ? (
+                <p className="text-sm text-gray-600 dark:text-gray-400 text-center">
+                  This organization already has SWEEP Setter.
+                </p>
+              ) : status.can_manage ? (
                 <div className="flex flex-col items-center gap-2">
                   <stripe-buy-button
                     buy-button-id={BUY_BUTTON_ID}
