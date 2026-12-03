@@ -105,7 +105,7 @@ function MonthGrid({
   for (let d = 1; d <= days; d += 1) cells.push(addDays(first, d - 1));
 
   return (
-    <div className="w-full sm:w-[16.5rem]">
+    <div className="w-full">
       <div className="grid grid-cols-7 text-center text-[11px] font-medium text-gray-500 dark:text-gray-400 mb-1">
         {WEEKDAYS.map((w) => (
           <div key={w} className="py-1">
@@ -232,7 +232,9 @@ export default function DateRangePicker({
     if (!r) return;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const width = Math.min(vw - 16, 760);
+    // Presets (13rem) + padding + arrows + two 16.5rem months ≈ 860px. Narrower viewports
+    // shrink the months (they are fluid, capped at 16.5rem) or drop to one month below md.
+    const width = Math.min(vw - 16, 880);
     const left = vw < 640 ? 8 : Math.max(8, Math.min(r.right - width, vw - width - 8));
     const below = vh - r.bottom - 16;
     const top = below >= 360 || below >= r.top ? r.bottom + 6 : Math.max(8, r.top - 6 - Math.min(620, r.top - 14));
@@ -412,12 +414,12 @@ export default function DateRangePicker({
                   >
                     ‹
                   </button>
-                  <div className="flex-1 flex flex-col sm:flex-row gap-5 justify-center">
-                    <div className="space-y-2 hidden sm:block">
+                  <div className="flex-1 min-w-0 flex flex-col sm:flex-row gap-5 justify-center">
+                    <div className="space-y-2 hidden md:block flex-1 min-w-0 max-w-[16.5rem]">
                       <MonthHeader year={view.year} month={view.month} minYear={ty - 10} maxYear={ty} onSet={(y, m) => setView({ year: y, month: m })} />
                       <MonthGrid year={view.year} month={view.month} today={today} draft={draft} anchor={anchor} hover={hover} target={target} onPick={pickDay} onHover={setHover} />
                     </div>
-                    <div className="space-y-2">
+                    <div className="space-y-2 flex-1 min-w-0 sm:max-w-[16.5rem]">
                       <MonthHeader
                         year={rightMonth.year}
                         month={rightMonth.month}
