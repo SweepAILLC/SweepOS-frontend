@@ -192,12 +192,32 @@ function SetterGraphic() {
 export default function SweepSetterOffer({
   status,
   onViewDashboard,
+  onStartDemo,
 }: {
   status: SweepSetterStatus;
   /** Owner preview only: switch back to the dashboard. */
   onViewDashboard?: () => void;
+  /** Owner only: run the real onboarding without paying. */
+  onStartDemo?: () => Promise<void>;
 }) {
   useStripeBuyButtonScript();
+  const [demoBusy, setDemoBusy] = useState(false);
+  const [demoError, setDemoError] = useState<string | null>(null);
+  const owned = status.status === 'live' || status.status === 'paused' || status.status === 'provisioning';
+
+  const startDemo = async () => {
+    if (!onStartDemo) return;
+    setDemoBusy(true);
+    setDemoError(null);
+    try {
+      await onStartDemo();
+    } catch (e: unknown) {
+      const detail = (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      setDemoError(detail || 'Could not start the demo setter.');
+    } finally {
+      setDemoBusy(false);
+    }
+  };
 
   return (
     <div className="min-h-[calc(100vh-1.5rem)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
@@ -244,7 +264,7 @@ export default function SweepSetterOffer({
             </ul>
 
             <div className="border-t border-white/10 pt-5">
-              {status.status === 'live' || status.status === 'paused' || status.status === 'provisioning' ? (
+              {owned ? (
                 <p className="text-sm text-gray-600 dark:text-gray-400 text-center">
                   This organization already has SWEEP Setter.
                 </p>
@@ -265,6 +285,23 @@ export default function SweepSetterOffer({
                   Ask an admin or owner of your organization to start SWEEP Setter.
                 </p>
               )}
+
+              {onStartDemo && !owned ? (
+                <div className="mt-4 pt-4 border-t border-dashed border-violet-500/30 text-center space-y-1.5">
+                  <button
+                    type="button"
+                    onClick={() => void startDemo()}
+                    disabled={demoBusy}
+                    className="text-xs font-semibold text-violet-600 dark:text-violet-300 hover:underline disabled:opacity-50"
+                  >
+                    {demoBusy ? 'Starting…' : 'Owner: start onboarding without payment →'}
+                  </button>
+                  <p className="text-[10px] text-gray-500 dark:text-gray-400">
+                    Creates a real setter for this organization. Reset it from the tab when you&apos;re done.
+                  </p>
+                  {demoError ? <p className="text-[11px] text-red-600 dark:text-red-400">{demoError}</p> : null}
+                </div>
+              ) : null}
             </div>
           </div>
         </div>

@@ -14,6 +14,8 @@ export interface SweepSetterStatus {
   dashboard_url: string | null;
   /** Closeloop connected under Integrations: show its dashboard, never the sales page. */
   closeloop_connected: boolean;
+  /** Started by a platform owner without payment; owners can reset it. */
+  demo: boolean;
 }
 
 export interface SweepSetterStage {

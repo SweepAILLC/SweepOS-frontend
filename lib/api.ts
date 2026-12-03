@@ -2479,6 +2479,18 @@ class ApiClient {
     return response.data as { url: string };
   }
 
+  /** Platform owner: real onboarding (partner client) without a Stripe purchase. */
+  async startSweepSetterDemo() {
+    const response = await this.client.post('/sweep-setter/demo/start');
+    return response.data as { status: string | null };
+  }
+
+  /** Platform owner: delete an unpaid (demo) setter and its partner client. */
+  async resetSweepSetterDemo() {
+    const response = await this.client.post('/sweep-setter/demo/reset');
+    return response.data as { status: string | null };
+  }
+
   // Closeloop (AI DM setter) — dashboard URL, no key; feeds KPI DM fields
   async connectCloseloop(dashboardUrl: string) {
     const response = await this.client.post('/integrations/closeloop/connect', {

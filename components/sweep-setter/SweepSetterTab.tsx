@@ -39,6 +39,50 @@ function Failed({ error }: { error: string | null }) {
   );
 }
 
+/** Owner-only strip above a setter started without payment, with a two-click reset. */
+function DemoBar({ onReset }: { onReset: () => Promise<void> }) {
+  const [armed, setArmed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const reset = async () => {
+    if (!armed) {
+      setArmed(true);
+      return;
+    }
+    setBusy(true);
+    setErr(null);
+    try {
+      await onReset();
+    } catch {
+      setErr('Reset failed. Try again.');
+      setArmed(false);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-violet-500/40 bg-violet-500/5 px-4 py-2 text-xs text-gray-700 dark:text-gray-300">
+      <span>Owner demo: this setter was started without payment.</span>
+      <span className="flex items-center gap-3">
+        {err ? <span className="text-red-600 dark:text-red-400">{err}</span> : null}
+        {armed && !busy ? (
+          <button type="button" onClick={() => setArmed(false)} className="hover:underline">
+            Keep it
+          </button>
+        ) : null}
+        <button
+          type="button"
+          onClick={() => void reset()}
+          disabled={busy}
+          className="font-semibold text-red-600 dark:text-red-400 hover:underline disabled:opacity-50"
+        >
+          {busy ? 'Resetting…' : armed ? 'Delete setter and reset' : 'Reset demo'}
+        </button>
+      </span>
+    </div>
+  );
+}
+
 export default function SweepSetterTab() {
   return (
     <DateRangeProvider storageKey="sweep-setter" defaultPreset="last_90" defaultCompare={null}>
@@ -79,6 +123,18 @@ function SweepSetterTabInner() {
     return () => window.clearInterval(id);
   }, [waiting, load]);
 
+  const startDemo = useCallback(async () => {
+    await apiClient.startSweepSetterDemo();
+    setOwnerView('dashboard');
+    await load();
+  }, [load]);
+
+  const resetDemo = useCallback(async () => {
+    await apiClient.resetSweepSetterDemo();
+    setOwnerView('offer');
+    await load();
+  }, [load]);
+
   if (error && !status) {
     return (
       <div className="glass-card rounded-xl border border-red-400/40 p-4 text-sm text-red-700 dark:text-red-300">
@@ -92,16 +148,30 @@ function SweepSetterTabInner() {
   if (!status) {
     return <div className="text-sm text-gray-500 p-4">Loading…</div>;
   }
-  // Owners can always flip to the sales page and back, whatever the org's state.
-  if (status.can_preview && ownerView === 'offer') {
-    return <SweepSetterOffer status={status} onViewDashboard={() => setOwnerView('dashboard')} />;
+  const body = route(status);
+  return status.can_preview && status.demo ? (
+    <div>
+      <DemoBar onReset={resetDemo} />
+      {body}
+    </div>
+  ) : (
+    body
+  );
+
+  function route(st: SweepSetterStatus) {
+    // Owners can always flip to the sales page and back, whatever the org's state.
+    if (st.can_preview && ownerView === 'offer') {
+      return (
+        <SweepSetterOffer status={st} onViewDashboard={() => setOwnerView('dashboard')} onStartDemo={startDemo} />
+      );
+    }
+    const toOffer = st.can_preview ? () => setOwnerView('offer') : undefined;
+    if (st.status === 'live' || st.status === 'paused' || st.closeloop_connected) {
+      return <SweepSetterDashboard status={st} onViewOffer={toOffer} />;
+    }
+    if (st.status === 'provisioning') return <Provisioning host={st.host} />;
+    if (st.status === 'failed') return <Failed error={st.last_error} />;
+    if (st.can_preview) return <SweepSetterDashboard status={st} onViewOffer={toOffer} />;
+    return <SweepSetterOffer status={st} />;
   }
-  const toOffer = status.can_preview ? () => setOwnerView('offer') : undefined;
-  if (status.status === 'live' || status.status === 'paused' || status.closeloop_connected) {
-    return <SweepSetterDashboard status={status} onViewOffer={toOffer} />;
-  }
-  if (status.status === 'provisioning') return <Provisioning host={status.host} />;
-  if (status.status === 'failed') return <Failed error={status.last_error} />;
-  if (status.can_preview) return <SweepSetterDashboard status={status} onViewOffer={toOffer} />;
-  return <SweepSetterOffer status={status} />;
 }
