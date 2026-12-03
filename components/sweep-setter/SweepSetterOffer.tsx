@@ -45,7 +45,8 @@ const DEMO: Msg[] = [
   { from: 'event', text: 'Call booked · Tue 1:00 PM' },
 ];
 
-function DemoConversation() {
+/** The demo DM thread inside an iPhone-shaped frame. */
+function PhoneDemo() {
   const [shown, setShown] = useState(1);
   const [run, setRun] = useState(0);
   const scroller = useRef<HTMLDivElement>(null);
@@ -61,45 +62,90 @@ function DemoConversation() {
   }, [shown]);
 
   const done = shown >= DEMO.length;
+  const typing = !done && DEMO[shown].from === 'setter';
 
   return (
-    <div className="glass-card rounded-2xl border border-white/10 overflow-hidden text-left">
-      <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-white/10">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="h-6 w-6 rounded-full bg-gradient-to-br from-violet-500 to-sky-500 flex-shrink-0" aria-hidden />
-          <span className="text-xs text-gray-500 dark:text-gray-400 truncate">Instagram DM · replying as you</span>
-        </div>
-        <button
-          type="button"
-          onClick={() => setRun((r) => r + 1)}
-          disabled={!done}
-          className="text-[11px] text-violet-600 dark:text-violet-300 hover:underline disabled:opacity-0"
-        >
-          Replay
-        </button>
-      </div>
-      <div ref={scroller} className="h-52 overflow-y-auto px-3 py-3 space-y-2" aria-live="polite">
-        {DEMO.slice(0, shown).map((m, i) =>
-          m.from === 'event' ? (
-            <div key={i} className="flex justify-center pt-1">
-              <span className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
-                ✓ {m.text}
+    <div className="relative mx-auto w-[17rem] shrink-0">
+      <div className="absolute -inset-6 rounded-[3.5rem] bg-gradient-to-br from-violet-500/25 to-sky-500/20 blur-2xl" aria-hidden />
+      {/* Frame: titanium edge + black bezel */}
+      <div className="relative rounded-[3rem] p-[3px] bg-gradient-to-b from-gray-500 via-gray-700 to-gray-500 shadow-2xl">
+        <div className="rounded-[2.85rem] bg-black p-[9px]">
+          <div className="relative flex flex-col h-[34rem] rounded-[2.35rem] overflow-hidden bg-white dark:bg-[#0b0b0f] text-left">
+            {/* Status bar + Dynamic Island */}
+            <div className="relative flex items-center justify-between px-6 pt-3 pb-1 text-[11px] font-semibold text-gray-900 dark:text-gray-100">
+              <span>9:41</span>
+              <span className="absolute left-1/2 top-2 -translate-x-1/2 h-[22px] w-[84px] rounded-full bg-black" aria-hidden />
+              <span className="flex items-center gap-1" aria-hidden>
+                <svg className="h-2.5 w-4" viewBox="0 0 16 10" fill="currentColor">
+                  <rect x="0" y="6" width="3" height="4" rx="0.5" />
+                  <rect x="4.3" y="4" width="3" height="6" rx="0.5" />
+                  <rect x="8.6" y="2" width="3" height="8" rx="0.5" />
+                  <rect x="12.9" y="0" width="3" height="10" rx="0.5" />
+                </svg>
+                <span className="relative h-2.5 w-5 rounded-[3px] border border-current">
+                  <span className="absolute inset-[1.5px] right-[5px] rounded-[1px] bg-current" />
+                </span>
               </span>
             </div>
-          ) : (
-            <div key={i} className={`flex ${m.from === 'setter' ? 'justify-end' : 'justify-start'}`}>
-              <p
-                className={`max-w-[80%] text-[13px] leading-snug px-3 py-1.5 rounded-2xl ${
-                  m.from === 'setter'
-                    ? 'bg-violet-600 text-white rounded-br-md'
-                    : 'bg-gray-200 dark:bg-white/10 text-gray-900 dark:text-gray-100 rounded-bl-md'
-                }`}
-              >
-                {m.text}
-              </p>
+            {/* DM header */}
+            <div className="flex items-center gap-2 px-3 py-2 border-b border-gray-200 dark:border-white/10">
+              <span className="text-lg leading-none text-gray-700 dark:text-gray-300" aria-hidden>‹</span>
+              <span className="h-7 w-7 rounded-full bg-gradient-to-br from-violet-500 to-sky-500" aria-hidden />
+              <div className="min-w-0">
+                <p className="text-[12px] font-semibold text-gray-900 dark:text-gray-100 truncate">jess.fit</p>
+                <p className="text-[10px] text-gray-500 dark:text-gray-400 truncate">SWEEP Setter replying as you</p>
+              </div>
             </div>
-          ),
-        )}
+            {/* Thread */}
+            <div ref={scroller} className="flex-1 overflow-y-auto px-3 py-3 space-y-2" aria-live="polite">
+              {DEMO.slice(0, shown).map((m, i) =>
+                m.from === 'event' ? (
+                  <div key={i} className="flex justify-center pt-1">
+                    <span className="text-[10px] font-medium px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
+                      ✓ {m.text}
+                    </span>
+                  </div>
+                ) : (
+                  <div key={i} className={`flex ${m.from === 'setter' ? 'justify-end' : 'justify-start'}`}>
+                    <p
+                      className={`max-w-[82%] text-[12.5px] leading-snug px-3 py-1.5 rounded-[18px] ${
+                        m.from === 'setter'
+                          ? 'bg-gradient-to-br from-violet-600 to-indigo-600 text-white rounded-br-md'
+                          : 'bg-gray-200 dark:bg-white/10 text-gray-900 dark:text-gray-100 rounded-bl-md'
+                      }`}
+                    >
+                      {m.text}
+                    </p>
+                  </div>
+                ),
+              )}
+              {typing ? (
+                <div className="flex justify-end">
+                  <span className="flex gap-1 px-3 py-2 rounded-[18px] bg-violet-600/15" aria-label="typing">
+                    {[0, 150, 300].map((d) => (
+                      <span key={d} className="h-1.5 w-1.5 rounded-full bg-violet-500 animate-bounce" style={{ animationDelay: `${d}ms` }} />
+                    ))}
+                  </span>
+                </div>
+              ) : null}
+            </div>
+            {/* Composer + home indicator */}
+            <div className="px-3 pb-2 pt-1">
+              <div className="flex items-center justify-between rounded-full border border-gray-300 dark:border-white/15 px-3 py-1.5">
+                <span className="text-[11px] text-gray-400">Message…</span>
+                <button
+                  type="button"
+                  onClick={() => setRun((r) => r + 1)}
+                  disabled={!done}
+                  className="text-[11px] font-semibold text-violet-600 dark:text-violet-300 disabled:opacity-0"
+                >
+                  Replay
+                </button>
+              </div>
+              <div className="mx-auto mt-2 h-1 w-24 rounded-full bg-gray-900/80 dark:bg-white/70" aria-hidden />
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -155,7 +201,7 @@ export default function SweepSetterOffer({
 
   return (
     <div className="min-h-[calc(100vh-1.5rem)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-6 text-center">
+      <div className="max-w-4xl w-full space-y-10">
         {onViewDashboard ? (
           <div className="flex justify-end">
             <button
@@ -168,7 +214,7 @@ export default function SweepSetterOffer({
           </div>
         ) : null}
 
-        <div>
+        <div className="text-center">
           <SetterGraphic />
           <h2 className="mt-6 text-3xl font-extrabold text-gray-900 dark:text-gray-100">SWEEP Setter</h2>
           <p className="mt-2 text-sm text-gray-600 dark:text-gray-400 digitized-text">
@@ -176,44 +222,46 @@ export default function SweepSetterOffer({
           </p>
         </div>
 
-        <DemoConversation />
+        <div className="flex flex-col md:flex-row items-center justify-center gap-10">
+          <PhoneDemo />
 
-        <div className="glass-card neon-glow p-6 space-y-5">
-          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-left">
-            {FEATURES.map((f) => (
-              <li key={f} className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
-                <svg
-                  className="h-4 w-4 mt-0.5 flex-shrink-0 text-emerald-500"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  aria-hidden
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-                </svg>
-                {f}
-              </li>
-            ))}
-          </ul>
+          <div className="glass-card neon-glow p-6 space-y-5 w-full max-w-sm">
+            <ul className="space-y-2.5 text-left">
+              {FEATURES.map((f) => (
+                <li key={f} className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
+                  <svg
+                    className="h-4 w-4 mt-0.5 flex-shrink-0 text-emerald-500"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    aria-hidden
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                  </svg>
+                  {f}
+                </li>
+              ))}
+            </ul>
 
-          <div className="border-t border-white/10 pt-5">
-            {status.can_manage ? (
-              <div className="flex flex-col items-center gap-2">
-                <stripe-buy-button
-                  buy-button-id={BUY_BUTTON_ID}
-                  publishable-key={BUY_BUTTON_PK}
-                  client-reference-id={status.client_reference_id}
-                  customer-email={status.customer_email || undefined}
-                />
-                <p className="text-[11px] text-gray-500 dark:text-gray-400">
-                  Live about 15 minutes after checkout. Cancel any time.
+            <div className="border-t border-white/10 pt-5">
+              {status.can_manage ? (
+                <div className="flex flex-col items-center gap-2">
+                  <stripe-buy-button
+                    buy-button-id={BUY_BUTTON_ID}
+                    publishable-key={BUY_BUTTON_PK}
+                    client-reference-id={status.client_reference_id}
+                    customer-email={status.customer_email || undefined}
+                  />
+                  <p className="text-[11px] text-gray-500 dark:text-gray-400 text-center">
+                    Live about 15 minutes after checkout. Cancel any time.
+                  </p>
+                </div>
+              ) : (
+                <p className="text-sm text-gray-600 dark:text-gray-400 text-center">
+                  Ask an admin or owner of your organization to start SWEEP Setter.
                 </p>
-              </div>
-            ) : (
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Ask an admin or owner of your organization to start SWEEP Setter.
-              </p>
-            )}
+              )}
+            </div>
           </div>
         </div>
       </div>

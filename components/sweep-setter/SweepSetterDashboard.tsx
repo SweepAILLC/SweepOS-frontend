@@ -29,6 +29,14 @@ function fmtUsd(v: number | null): string {
   return v.toLocaleString(undefined, { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+function ExternalIcon() {
+  return (
+    <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 4h6v6M10 14L20 4M19 13v6a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1h6" />
+    </svg>
+  );
+}
+
 function fmtDay(iso: string): string {
   const d = new Date(`${iso}T00:00:00`);
   return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
@@ -77,18 +85,44 @@ export default function SweepSetterDashboard({
     return [s[0].date, s[Math.floor(s.length / 2)].date, s[s.length - 1].date];
   }, [data]);
 
-  const openSetupLink = async () => {
+  const isLive = status.status === 'live' || status.status === 'paused';
+  // Admins/owners of a live setter get a one-click (2-minute) sign-in; everyone else
+  // opens the dashboard URL and signs in there.
+  const oneClick = status.can_manage && isLive;
+
+  /** Open the tab synchronously (popup blockers), then point it at a freshly minted link. */
+  const openMinted = async (mint: () => Promise<{ url: string }>, fallback: string | null, failMsg: string) => {
+    const win = window.open('about:blank', '_blank');
+    if (win) win.opener = null;
     setLinkBusy(true);
     setLinkError(null);
     try {
-      const { url } = await apiClient.createSweepSetterSetupLink();
-      window.open(url, '_blank', 'noopener,noreferrer');
+      const { url } = await mint();
+      if (win) win.location.href = url;
+      else window.open(url, '_blank', 'noopener,noreferrer');
     } catch {
-      setLinkError('Could not create a sign-in link. Try again in a minute.');
+      if (fallback && win) win.location.href = fallback;
+      else {
+        win?.close();
+        setLinkError(failMsg);
+      }
     } finally {
       setLinkBusy(false);
     }
   };
+
+  const openConversations = () =>
+    openMinted(
+      () => apiClient.createSweepSetterLoginLink(),
+      status.dashboard_url,
+      'Could not open your conversations. Try again in a minute.',
+    );
+  const openSetupLink = () =>
+    openMinted(
+      () => apiClient.createSweepSetterSetupLink(),
+      null,
+      'Could not create a setup link. Try again in a minute.',
+    );
 
   const total = data?.total_leads ?? 0;
   const stages = data?.stages ?? [];
@@ -112,16 +146,39 @@ export default function SweepSetterDashboard({
               View sales page
             </button>
           ) : null}
-          {status.can_manage && (status.status === 'live' || status.status === 'paused') ? (
+          {oneClick ? (
             <button
               type="button"
               onClick={openSetupLink}
               disabled={linkBusy}
-              className="px-3 py-1.5 text-xs font-medium rounded-lg bg-white/10 hover:bg-white/15 text-gray-800 dark:text-gray-100 border border-white/10 disabled:opacity-50"
-              title="Open your setter dashboard to connect Instagram and your calendar, and train your voice"
+              className="px-3 py-1.5 text-xs font-medium rounded-lg text-gray-600 dark:text-gray-300 hover:bg-white/10 disabled:opacity-50"
+              title="A 7-day sign-in link: connect Instagram and your calendar, train your voice"
             >
-              {linkBusy ? 'Opening…' : 'Open setter settings'}
+              Setup link
             </button>
+          ) : null}
+          {oneClick ? (
+            <button
+              type="button"
+              onClick={openConversations}
+              disabled={linkBusy}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-violet-600 hover:bg-violet-500 text-white disabled:opacity-50"
+              title="Open your setter's conversation dashboard"
+            >
+              {linkBusy ? 'Opening…' : 'Open conversations'}
+              <ExternalIcon />
+            </button>
+          ) : status.dashboard_url ? (
+            <a
+              href={status.dashboard_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-violet-600 hover:bg-violet-500 text-white"
+              title="Open the conversation dashboard (sign in there)"
+            >
+              Open conversations
+              <ExternalIcon />
+            </a>
           ) : null}
           <PageDateRange allowAllTime={false} />
         </div>

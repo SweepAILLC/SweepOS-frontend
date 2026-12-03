@@ -2469,6 +2469,11 @@ class ApiClient {
     return response.data as import('@/types/sweepSetter').SweepSetterDashboard;
   }
 
+  async createSweepSetterLoginLink() {
+    const response = await this.client.post('/sweep-setter/login-link');
+    return response.data as { url: string };
+  }
+
   async createSweepSetterSetupLink() {
     const response = await this.client.post('/sweep-setter/setup-link');
     return response.data as { url: string };

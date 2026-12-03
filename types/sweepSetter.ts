@@ -10,6 +10,8 @@ export interface SweepSetterStatus {
   can_manage: boolean;
   /** Sweep platform owner: may view the dashboard without buying. */
   can_preview: boolean;
+  /** The setter's own conversation dashboard (sign-in there). */
+  dashboard_url: string | null;
 }
 
 export interface SweepSetterStage {

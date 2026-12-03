@@ -19,7 +19,7 @@ function Provisioning({ host }: { host: string | null }) {
       </div>
       <p className="text-sm text-gray-600 dark:text-gray-300">
         Payment received. Your setter{host ? ` at ${host}` : ''} is being set up and is usually live within about 15
-        minutes. This page updates on its own; once it&apos;s live, use Open setter settings to connect Instagram and
+        minutes. This page updates on its own; once it&apos;s live, use Setup link to connect Instagram and
         your calendar.
       </p>
     </div>
