@@ -10,7 +10,7 @@ import SweepSetterOffer from './SweepSetterOffer';
 // While provisioning (~15 min) re-check this often; the backend throttles partner calls.
 const PROVISIONING_POLL_MS = 15000;
 
-function Provisioning({ host }: { host: string | null }) {
+function Provisioning({ host, demo }: { host: string | null; demo: boolean }) {
   return (
     <div className="glass-card rounded-2xl border border-violet-500/30 p-6 max-w-xl space-y-3">
       <div className="flex items-center gap-3">
@@ -18,7 +18,7 @@ function Provisioning({ host }: { host: string | null }) {
         <h1 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Building your SWEEP Setter</h1>
       </div>
       <p className="text-sm text-gray-600 dark:text-gray-300">
-        Payment received. Your setter{host ? ` at ${host}` : ''} is being set up and is usually live within about 15
+        {demo ? 'Demo started.' : 'Payment received.'} Your setter{host ? ` at ${host}` : ''} is being set up and is usually live within about 15
         minutes. This page updates on its own; once it&apos;s live, use Setup link to connect Instagram and
         your calendar.
       </p>
@@ -26,13 +26,14 @@ function Provisioning({ host }: { host: string | null }) {
   );
 }
 
-function Failed({ error }: { error: string | null }) {
+function Failed({ error, demo }: { error: string | null; demo: boolean }) {
   return (
     <div className="glass-card rounded-2xl border border-red-400/40 p-6 max-w-xl space-y-2">
       <h1 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Setup hit a problem</h1>
       <p className="text-sm text-gray-600 dark:text-gray-300">
-        Your payment went through, but your setter could not be created yet. It retries automatically; if this
-        message stays, contact Sweep support and we&apos;ll finish it by hand.
+        {demo
+          ? 'The demo setter could not be created yet. It retries automatically; fix the error below, or reset the demo.'
+          : 'Your payment went through, but your setter could not be created yet. It retries automatically; if this message stays, contact Sweep support and we\u2019ll finish it by hand.'}
       </p>
       {error ? <p className="text-xs text-gray-500 dark:text-gray-400 break-words">{error}</p> : null}
     </div>
@@ -169,8 +170,8 @@ function SweepSetterTabInner() {
     if (st.status === 'live' || st.status === 'paused' || st.closeloop_connected) {
       return <SweepSetterDashboard status={st} onViewOffer={toOffer} />;
     }
-    if (st.status === 'provisioning') return <Provisioning host={st.host} />;
-    if (st.status === 'failed') return <Failed error={st.last_error} />;
+    if (st.status === 'provisioning') return <Provisioning host={st.host} demo={st.demo} />;
+    if (st.status === 'failed') return <Failed error={st.last_error} demo={st.demo} />;
     if (st.can_preview) return <SweepSetterDashboard status={st} onViewOffer={toOffer} />;
     return <SweepSetterOffer status={st} />;
   }
