@@ -103,10 +103,10 @@ export default function SweepSetterComingSoon({ onViewSales }: { onViewSales?: (
             Beta · in development
           </span>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-gray-100">
-            You know what an AI setter is.
+            We&apos;ve got something cooking...
             <br />
             <span className="bg-gradient-to-r from-violet-600 to-sky-500 bg-clip-text text-transparent">
-              This one lives inside Sweep.
+              Stay tuned for more
             </span>
           </h2>
           <p className="mx-auto max-w-xl text-sm text-gray-600 dark:text-gray-400 digitized-text">
