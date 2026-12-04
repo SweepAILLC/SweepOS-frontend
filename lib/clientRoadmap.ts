@@ -299,3 +299,96 @@ export const RATE_LABELS: Record<RateKey, string> = {
   convoToBookPct: 'Conversation → book',
   bookCallPct: 'Lead → book (paid)',
 };
+
+// ----- inline-edit helpers ------------------------------------------------------
+export const dollarsInput = (cents: number | null | undefined) => (cents ? String(Math.round(cents / 100)) : '');
+
+export function toCents(v: string): number {
+  const n = Number(v.replace(/[$,\s]/g, ''));
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : 0;
+}
+
+function isoAddDays(iso: string, days: number): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
+function isoAddMonths(iso: string, months: number): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1 + months, d)).toISOString().slice(0, 10);
+}
+
+/**
+ * An empty 6-month frame (no goals, no tasks) so the roadmap dashboard always renders,
+ * even before the coach has created or published a plan.
+ */
+export function placeholderRoadmapView(months = 6, now = new Date()): RoadmapView {
+  const today = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())).toISOString().slice(0, 10);
+  const dow = new Date(`${today}T00:00:00Z`).getUTCDay();
+  const start = isoAddDays(today, -((dow + 6) % 7)); // Monday of this week
+  const monthRows: RoadmapMonth[] = Array.from({ length: months }, (_, i) => ({
+    month_index: i + 1,
+    start: isoAddMonths(start, i),
+    end: isoAddDays(isoAddMonths(start, i + 1), -1),
+    state: i === 0 ? 'current' : 'upcoming',
+    phase_name: '',
+    focus: '',
+    revenue_goal_cents: 0,
+    rate_overrides: {},
+    intangible_goals: [],
+  }));
+  const end = monthRows[monthRows.length - 1].end;
+  const weeks: RoadmapWeekSummary[] = [];
+  const perMonth: Record<number, number> = {};
+  for (let w = start; w <= end; w = isoAddDays(w, 7)) {
+    const mi = monthRows.find((m) => w >= m.start && w <= m.end)?.month_index ?? months;
+    perMonth[mi] = (perMonth[mi] || 0) + 1;
+    weeks.push({ week_start: w, week_end: isoAddDays(w, 6), month_index: mi, week_in_month: perMonth[mi], tasks_total: 0, tasks_done: 0, completed: false });
+  }
+  return {
+    roadmap: {
+      id: '',
+      title: 'Client Roadmap',
+      status: 'draft',
+      start_date: start,
+      end_date: end,
+      duration_months: months,
+      baseline_monthly_revenue_cents: 0,
+      target_monthly_revenue_cents: 0,
+      aov_cents: 0,
+      funnel_mode: 'organic_dm',
+      rates: {},
+      template_key: null,
+      published_at: null,
+      updated_at: today,
+    },
+    today,
+    header: {
+      target_monthly_revenue_cents: 0,
+      current_monthly_revenue_cents: 0,
+      required_inputs: { new_clients: null, qualified_opportunities: null, calls_booked: null },
+    },
+    pacing: { status: 'not_started', basis: null, ratio: null, reason: 'Your plan has not been set yet.' },
+    months: monthRows,
+    weeks,
+    current_week_start: start,
+    week: {
+      week_start: start,
+      week_end: isoAddDays(start, 6),
+      month_index: 1,
+      week_in_month: 1,
+      focus: '',
+      pro_tip: '',
+      coach_note: '',
+      client_note: '',
+      target_overrides: {},
+      completed: false,
+      completed_at: null,
+      targets: {},
+      actuals: { revenue_cents: 0, closes: 0, calls_taken: 0, calls_booked: 0, qualified_opportunities: 0, conversations: 0 },
+      progress: { tasks_total: 0, tasks_done: 0 },
+      tasks: [],
+    },
+    kpi_trend: [],
+  };
+}
