@@ -422,6 +422,11 @@ export default function Navbar({
           ) : null}
         </span>
         <span className={iconOnly ? 'sr-only' : 'truncate flex-1'}>{label}</span>
+        {TAB_TAGS[tab] && !iconOnly ? (
+          <span className="flex-shrink-0 rounded-full border border-violet-500/40 bg-violet-500/10 px-1.5 py-px text-[9px] font-semibold uppercase tracking-wide text-violet-600 dark:text-violet-300">
+            {TAB_TAGS[tab]}
+          </span>
+        ) : null}
         {!unlocked && !iconOnly ? lockIcon : null}
         {!iconOnly && unlocked && (opts?.badge ?? 0) > 0 ? (
           <span className="ml-auto inline-flex items-center justify-center min-w-[1.25rem] h-5 rounded-full bg-amber-500 text-white text-[10px] font-bold px-1">
