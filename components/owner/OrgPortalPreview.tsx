@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { ConsultingTier } from '@/types/admin';
 import OrgPortalPanel from '@/components/portal/OrgPortalPanel';
+import PortalSopDrawer, { SOP_DRAWER_WIDTH_COLLAPSED, SOP_DRAWER_WIDTH_OPEN } from '@/components/portal/PortalSopDrawer';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 
 /**
@@ -25,6 +26,9 @@ export default function OrgPortalPreview({
 }) {
   const bannerRef = useRef<HTMLDivElement>(null);
   const [bannerHeight, setBannerHeight] = useState(0);
+  // SOP library stays in its right-hand rail, same as the org's own portal.
+  const [sopOpen, setSopOpen] = useState(false);
+  const [sopTargetId, setSopTargetId] = useState<string | null>(null);
 
   // The SOP drawer is position:fixed; push it below the banner so it can't cover Exit.
   useEffect(() => {
@@ -71,15 +75,32 @@ export default function OrgPortalPreview({
           </button>
         </div>
       </div>
-      <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-4">
+      <div
+        className="flex-1 overflow-y-auto pl-3 sm:pl-6 py-4 transition-[padding] duration-300 ease-out"
+        style={{ paddingRight: sopOpen ? SOP_DRAWER_WIDTH_OPEN : SOP_DRAWER_WIDTH_COLLAPSED }}
+      >
         <OrgPortalPanel
           organizationName={organizationName}
           consultingTier={consultingTier}
           bookingUrl={bookingUrl}
           isActive
           previewOrgId={orgId}
+          onOpenSop={(resourceId) => {
+            setSopTargetId(resourceId);
+            setSopOpen(true);
+          }}
         />
       </div>
+      <PortalSopDrawer
+        isActive
+        asOrgId={orgId}
+        open={sopOpen}
+        onOpenChange={(next) => {
+          setSopOpen(next);
+          if (!next) setSopTargetId(null);
+        }}
+        openResourceId={sopTargetId}
+      />
     </div>
   );
 }
