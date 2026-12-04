@@ -199,6 +199,8 @@ export async function upsertRoadmap(
   body: Partial<{
     title: string;
     start_date: string;
+    /** Program end (any day). Saved to the org's program dates on the client card. */
+    end_date: string;
     duration_months: number;
     baseline_monthly_revenue_cents: number;
     target_monthly_revenue_cents: number;
@@ -294,12 +296,12 @@ export function toCents(v: string): number {
   return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : 0;
 }
 
-function isoAddDays(iso: string, days: number): string {
+export function isoAddDays(iso: string, days: number): string {
   const [y, m, d] = iso.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
 
-function isoAddMonths(iso: string, months: number): string {
+export function isoAddMonths(iso: string, months: number): string {
   const [y, m, d] = iso.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1 + months, d)).toISOString().slice(0, 10);
 }

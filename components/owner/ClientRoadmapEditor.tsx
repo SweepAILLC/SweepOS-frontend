@@ -5,6 +5,8 @@ import ClientRoadmapView, { type RoadmapMetric } from '@/components/portal/roadm
 import {
   applyTemplate,
   dollarsInput,
+  isoAddDays,
+  isoAddMonths,
   listRoadmapTemplates,
   rampGoals,
   RATE_KEYS,
@@ -36,7 +38,7 @@ function errText(e: unknown): string {
 function SetupPanel({ orgId, data, templates, act, busy }: { orgId: string; data: RoadmapView; templates: Template[]; act: (fn: () => Promise<unknown>, ok: string) => Promise<void>; busy: boolean }) {
   const r = data.roadmap;
   const [startDate, setStartDate] = useState(r.start_date);
-  const [months, setMonths] = useState(r.duration_months);
+  const [endDate, setEndDate] = useState(r.end_date);
   const [baseline, setBaseline] = useState(dollarsInput(r.baseline_monthly_revenue_cents));
   const [aov, setAov] = useState(dollarsInput(r.aov_cents));
   const [rates, setRates] = useState<Partial<Record<RateKey, string>>>(
@@ -54,7 +56,7 @@ function SetupPanel({ orgId, data, templates, act, busy }: { orgId: string; data
       }
       await upsertRoadmap(orgId, {
         start_date: startDate,
-        duration_months: months,
+        end_date: endDate,
         baseline_monthly_revenue_cents: toCents(baseline),
         aov_cents: toCents(aov),
         rates: clean,
@@ -65,12 +67,12 @@ function SetupPanel({ orgId, data, templates, act, busy }: { orgId: string; data
     <div className="rounded-lg border border-gray-200 dark:border-white/10 bg-white/40 dark:bg-white/[0.03] p-3 space-y-3">
       <div className="grid gap-2 grid-cols-2 sm:grid-cols-4">
         <div>
-          <label className={labelCls}>Start date</label>
+          <label className={labelCls}>Program start</label>
           <input type="date" className={input} value={startDate} onChange={(e) => setStartDate(e.target.value)} />
         </div>
         <div>
-          <label className={labelCls}>Months</label>
-          <input type="number" min={1} max={12} className={input} value={months} onChange={(e) => setMonths(Math.min(12, Math.max(1, Number(e.target.value) || 6)))} />
+          <label className={labelCls} title="Move this to pause or extend the program. Same date as the client card.">Program end</label>
+          <input type="date" className={input} value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} />
         </div>
         <div>
           <label className={labelCls}>Starting $/mo</label>
@@ -92,8 +94,9 @@ function SetupPanel({ orgId, data, templates, act, busy }: { orgId: string; data
           ))}
         </div>
       </div>
+      <p className="text-[11px] text-gray-500">Program dates are the client card&apos;s dates. Move the end to pause or extend; months are added or dropped to match.</p>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" disabled={busy} onClick={() => void save()} className={btnPrimary}>
+        <button type="button" disabled={busy || !startDate || !endDate || endDate < startDate} onClick={() => void save()} className={btnPrimary}>
           Save setup
         </button>
         <span className="mx-1 h-4 w-px bg-gray-300 dark:bg-white/15" />
@@ -128,10 +131,13 @@ function SetupPanel({ orgId, data, templates, act, busy }: { orgId: string; data
 }
 
 /** Create a roadmap in one step: goal + start revenue + template, then ramp. */
-function CreateBar({ orgId, templates, act, busy }: { orgId: string; templates: Template[]; act: (fn: () => Promise<unknown>, ok: string) => Promise<void>; busy: boolean }) {
+type Program = { programStart?: string | null; programEnd?: string | null };
+
+function CreateBar({ orgId, templates, act, busy, programStart, programEnd }: { orgId: string; templates: Template[]; act: (fn: () => Promise<unknown>, ok: string) => Promise<void>; busy: boolean } & Program) {
   const [goal, setGoal] = useState('');
   const [baseline, setBaseline] = useState('');
-  const [start, setStart] = useState(() => new Date().toISOString().slice(0, 10));
+  const [start, setStart] = useState(() => programStart?.slice(0, 10) || new Date().toISOString().slice(0, 10));
+  const [end, setEnd] = useState(() => programEnd?.slice(0, 10) || isoAddDays(isoAddMonths(programStart?.slice(0, 10) || new Date().toISOString().slice(0, 10), 6), -1));
   const [templateKey, setTemplateKey] = useState('');
   useEffect(() => {
     if (!templateKey && templates[0]) setTemplateKey(templates[0].key);
@@ -143,7 +149,7 @@ function CreateBar({ orgId, templates, act, busy }: { orgId: string; templates: 
       onSubmit={(e) => {
         e.preventDefault();
         void act(async () => {
-          await upsertRoadmap(orgId, { start_date: start, target_monthly_revenue_cents: toCents(goal), baseline_monthly_revenue_cents: toCents(baseline) });
+          await upsertRoadmap(orgId, { start_date: start, end_date: end, target_monthly_revenue_cents: toCents(goal), baseline_monthly_revenue_cents: toCents(baseline) });
           if (templateKey) await applyTemplate(orgId, templateKey);
           await rampGoals(orgId);
         }, 'Roadmap created as a draft. Edit anything below, then publish.');
@@ -158,8 +164,12 @@ function CreateBar({ orgId, templates, act, busy }: { orgId: string; templates: 
         <input className={input} inputMode="numeric" value={baseline} onChange={(e) => setBaseline(e.target.value)} placeholder="8000" />
       </div>
       <div className="w-36">
-        <label className={labelCls}>Start</label>
+        <label className={labelCls}>Program start</label>
         <input type="date" className={input} value={start} onChange={(e) => setStart(e.target.value)} />
+      </div>
+      <div className="w-36">
+        <label className={labelCls}>Program end</label>
+        <input type="date" className={input} value={end} min={start} onChange={(e) => setEnd(e.target.value)} />
       </div>
       <div className="min-w-[10rem]">
         <label className={labelCls}>Template</label>
@@ -172,14 +182,14 @@ function CreateBar({ orgId, templates, act, busy }: { orgId: string; templates: 
           ))}
         </select>
       </div>
-      <button type="submit" disabled={busy || !goal.trim()} className={btnPrimary}>
+      <button type="submit" disabled={busy || !goal.trim() || !end || end < start} className={btnPrimary}>
         Create roadmap
       </button>
     </form>
   );
 }
 
-function Toolbar({ orgId, data, reload, templates }: { orgId: string; data: RoadmapView | null; reload: () => Promise<void>; templates: Template[] }) {
+function Toolbar({ orgId, data, reload, templates, programStart, programEnd }: { orgId: string; data: RoadmapView | null; reload: () => Promise<void>; templates: Template[] } & Program) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [setupOpen, setSetupOpen] = useState(false);
@@ -231,14 +241,14 @@ function Toolbar({ orgId, data, reload, templates }: { orgId: string; data: Road
         ) : null}
       </div>
       {msg ? <p className={`text-xs ${msg.ok ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-600 dark:text-red-300'}`}>{msg.text}</p> : null}
-      {!data ? <CreateBar orgId={orgId} templates={templates} act={act} busy={busy} /> : null}
+      {!data ? <CreateBar orgId={orgId} templates={templates} act={act} busy={busy} programStart={programStart} programEnd={programEnd} /> : null}
       {data && setupOpen ? <SetupPanel key={data.roadmap.updated_at} orgId={orgId} data={data} templates={templates} act={act} busy={busy} /> : null}
     </div>
   );
 }
 
 /** Coach-side roadmap for an org (owner org dashboard): the live dashboard, edited in place. */
-export default function ClientRoadmapEditor({ orgId, orgMetrics }: { orgId: string; orgMetrics?: RoadmapMetric[] }) {
+export default function ClientRoadmapEditor({ orgId, orgMetrics, programStart, programEnd }: { orgId: string; orgMetrics?: RoadmapMetric[] } & Program) {
   const [templates, setTemplates] = useState<Template[]>([]);
 
   useEffect(() => {
@@ -252,7 +262,7 @@ export default function ClientRoadmapEditor({ orgId, orgMetrics }: { orgId: stri
       orgId={orgId}
       editable
       orgMetrics={orgMetrics}
-      renderToolbar={({ data, reload }) => <Toolbar orgId={orgId} data={data} reload={reload} templates={templates} />}
+      renderToolbar={({ data, reload }) => <Toolbar orgId={orgId} data={data} reload={reload} templates={templates} programStart={programStart} programEnd={programEnd} />}
     />
   );
 }

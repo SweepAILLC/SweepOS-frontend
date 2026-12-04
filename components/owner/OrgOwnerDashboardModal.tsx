@@ -492,7 +492,12 @@ function OrgOwnerDashboardInner({
 
       <div className="space-y-5">
           {/* Roadmap is the org's main dashboard; org-level metrics live in its KPI column. */}
-          <ClientRoadmapEditor orgId={orgId} orgMetrics={orgMetrics} />
+          <ClientRoadmapEditor
+            orgId={orgId}
+            orgMetrics={orgMetrics}
+            programStart={dashboardData?.program_start_date}
+            programEnd={dashboardData?.program_end_date}
+          />
 
           <SharedTypingPad
             orgId={orgId}
