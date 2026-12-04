@@ -100,6 +100,11 @@ function NavIcon({ children }: { children: ReactNode }) {
   );
 }
 
+/** Small pill after a tab's label (expanded sidebar) or a dot on its icon (collapsed). */
+const TAB_TAGS: Partial<Record<TabId, string>> = {
+  sweep_setter: 'Beta',
+};
+
 const TAB_ICONS: Partial<Record<TabId, ReactNode>> = {
   terminal: (
     <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden className={iconClass}>
@@ -139,6 +144,11 @@ const TAB_ICONS: Partial<Record<TabId, ReactNode>> = {
   owner: (
     <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden className={iconClass}>
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+    </svg>
+  ),
+  sweep_setter: (
+    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden className={iconClass}>
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
     </svg>
   ),
   automations: (
@@ -277,6 +287,11 @@ export default function Navbar({
       >
         {icon ? <NavIcon>{icon}</NavIcon> : null}
         <span className={iconOnly ? 'sr-only' : 'truncate flex-1'}>{label}</span>
+        {TAB_TAGS[tab] && !iconOnly ? (
+          <span className="flex-shrink-0 rounded-full border border-violet-500/40 bg-violet-500/10 px-1.5 py-px text-[9px] font-semibold uppercase tracking-wide text-violet-600 dark:text-violet-300">
+            {TAB_TAGS[tab]}
+          </span>
+        ) : null}
         {!unlocked && !iconOnly ? lockIcon : null}
         {!unlocked && iconOnly ? (
           <span className="absolute right-0.5 top-0.5">{lockIcon}</span>
@@ -380,7 +395,7 @@ export default function Navbar({
   ) => {
     const active = activeTab === tab;
     const unlocked = isTabUnlocked(tab);
-    const baseTitle = opts?.title ?? label;
+    const baseTitle = `${opts?.title ?? label}${TAB_TAGS[tab] ? ` (${TAB_TAGS[tab]})` : ''}`;
     const title = unlocked ? baseTitle : `${baseTitle} (locked — upgrade via consultant)`;
     return (
       <button
@@ -397,6 +412,9 @@ export default function Navbar({
       >
         <span className="relative flex-shrink-0 w-5 h-5 flex items-center justify-center [&>svg]:w-5 [&>svg]:h-5">
           {icon}
+          {iconOnly && TAB_TAGS[tab] && !((opts?.badge ?? 0) > 0) ? (
+            <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-violet-500 ring-2 ring-white dark:ring-gray-900" aria-hidden />
+          ) : null}
           {iconOnly && (opts?.badge ?? 0) > 0 ? (
             <span className="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-[0.875rem] h-3.5 rounded-full bg-amber-500 text-white text-[8px] font-bold px-0.5">
               {(opts?.badge ?? 0) > 9 ? '9+' : opts?.badge}
@@ -404,6 +422,11 @@ export default function Navbar({
           ) : null}
         </span>
         <span className={iconOnly ? 'sr-only' : 'truncate flex-1'}>{label}</span>
+        {TAB_TAGS[tab] && !iconOnly ? (
+          <span className="flex-shrink-0 rounded-full border border-violet-500/40 bg-violet-500/10 px-1.5 py-px text-[9px] font-semibold uppercase tracking-wide text-violet-600 dark:text-violet-300">
+            {TAB_TAGS[tab]}
+          </span>
+        ) : null}
         {!unlocked && !iconOnly ? lockIcon : null}
         {!iconOnly && unlocked && (opts?.badge ?? 0) > 0 ? (
           <span className="ml-auto inline-flex items-center justify-center min-w-[1.25rem] h-5 rounded-full bg-amber-500 text-white text-[10px] font-bold px-1">
@@ -498,6 +521,10 @@ export default function Navbar({
             currentSub: salesSub,
             open: salesOpen,
             setOpen: setSalesOpen,
+          })}
+        {shouldShowTab('sweep_setter') &&
+          iconBtn('sweep_setter', 'SWEEP Setter', TAB_ICONS.sweep_setter!, {
+            title: 'AI DM setter: leads, bookings and pipeline',
           })}
         {shouldShowTab('automations') &&
           iconBtn('automations', 'Automations', TAB_ICONS.automations!, {

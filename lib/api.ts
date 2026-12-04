@@ -2458,6 +2458,61 @@ class ApiClient {
     return response.data;
   }
 
+  // SWEEP Setter (white-labelled Closeloop, bought via Stripe buy button)
+  async getSweepSetterStatus() {
+    const response = await this.client.get('/sweep-setter/status');
+    return response.data as import('@/types/sweepSetter').SweepSetterStatus;
+  }
+
+  async getSweepSetterDashboard(params: { start?: string; end: string }) {
+    const response = await this.client.get('/sweep-setter/dashboard', { params });
+    return response.data as import('@/types/sweepSetter').SweepSetterDashboard;
+  }
+
+  async createSweepSetterLoginLink() {
+    const response = await this.client.post('/sweep-setter/login-link');
+    return response.data as { url: string };
+  }
+
+  async createSweepSetterSetupLink() {
+    const response = await this.client.post('/sweep-setter/setup-link');
+    return response.data as { url: string };
+  }
+
+  /** Platform owner: real onboarding (partner client) without a Stripe purchase. */
+  async startSweepSetterDemo() {
+    const response = await this.client.post('/sweep-setter/demo/start');
+    return response.data as { status: string | null };
+  }
+
+  /** Platform owner: delete an unpaid (demo) setter and its partner client. */
+  async resetSweepSetterDemo() {
+    const response = await this.client.post('/sweep-setter/demo/reset');
+    return response.data as { status: string | null };
+  }
+
+  // Closeloop (AI DM setter) — dashboard URL, no key; feeds KPI DM fields
+  async connectCloseloop(dashboardUrl: string) {
+    const response = await this.client.post('/integrations/closeloop/connect', {
+      dashboard_url: dashboardUrl,
+    });
+    return response.data as import('@/types/integration').CloseloopStatus;
+  }
+
+  async getCloseloopStatus() {
+    const response = await this.client.get('/integrations/closeloop/status');
+    return response.data as import('@/types/integration').CloseloopStatus;
+  }
+
+  async syncCloseloop() {
+    const response = await this.client.post('/integrations/closeloop/sync');
+    return response.data as { started: boolean; message?: string | null };
+  }
+
+  async disconnectCloseloop() {
+    await this.client.delete('/integrations/closeloop/disconnect');
+  }
+
   // GHL (GoHighLevel) — private integration token, not OAuth
   async connectGhl(apiKey: string, locationId: string) {
     const response = await this.client.post('/integrations/ghl/connect', {

@@ -17,6 +17,7 @@ import ContentStudioPanel from '@/components/ui/ContentStudioPanel';
 import SalesDataPanel, { parseSalesDataSub } from '@/components/ui/SalesDataPanel';
 import ResourcesPanel from '@/components/ui/ResourcesPanel';
 import AutomationsTab from '@/components/automations/AutomationsTab';
+import SweepSetterTab from '@/components/sweep-setter/SweepSetterTab';
 import OrgPortalPanel from '@/components/portal/OrgPortalPanel';
 import type { ConsultingTier } from '@/types/admin';
 import {
@@ -690,6 +691,12 @@ export default function Dashboard() {
           ) : (
             <RestrictedTabView tabName="intelligence" />
           )
+        )}
+
+        {activeTab === 'sweep_setter' && (
+          <div className="w-full">
+            <SweepSetterTab />
+          </div>
         )}
 
         {activeTab === 'automations' && (

@@ -1,0 +1,191 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { DateRangeProvider } from '@/contexts/DateRangeContext';
+import { apiClient } from '@/lib/api';
+import type { SweepSetterStatus } from '@/types/sweepSetter';
+import SweepSetterComingSoon from './SweepSetterComingSoon';
+import SweepSetterDashboard from './SweepSetterDashboard';
+import SweepSetterOffer from './SweepSetterOffer';
+
+// Beta: the sales page stays behind the "in development" page until this is set.
+// Platform owners can still open the sales page (and the demo onboarding) from either view.
+const SALES_OPEN = process.env.NEXT_PUBLIC_SWEEP_SETTER_SALES_OPEN === 'true';
+
+// While provisioning (~15 min) re-check this often; the backend throttles partner calls.
+const PROVISIONING_POLL_MS = 15000;
+
+function Provisioning({ host, demo }: { host: string | null; demo: boolean }) {
+  return (
+    <div className="glass-card rounded-2xl border border-violet-500/30 p-6 max-w-xl space-y-3">
+      <div className="flex items-center gap-3">
+        <span className="h-3 w-3 rounded-full bg-violet-500 animate-pulse" aria-hidden />
+        <h1 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Building your SWEEP Setter</h1>
+      </div>
+      <p className="text-sm text-gray-600 dark:text-gray-300">
+        {demo ? 'Demo started.' : 'Payment received.'} Your setter{host ? ` at ${host}` : ''} is being set up and is usually live within about 15
+        minutes. This page updates on its own; once it&apos;s live, use Setup link to connect Instagram and
+        your calendar.
+      </p>
+    </div>
+  );
+}
+
+function Failed({ error, demo }: { error: string | null; demo: boolean }) {
+  return (
+    <div className="glass-card rounded-2xl border border-red-400/40 p-6 max-w-xl space-y-2">
+      <h1 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Setup hit a problem</h1>
+      <p className="text-sm text-gray-600 dark:text-gray-300">
+        {demo
+          ? 'The demo setter could not be created yet. It retries automatically; fix the error below, or reset the demo.'
+          : 'Your payment went through, but your setter could not be created yet. It retries automatically; if this message stays, contact Sweep support and we\u2019ll finish it by hand.'}
+      </p>
+      {error ? <p className="text-xs text-gray-500 dark:text-gray-400 break-words">{error}</p> : null}
+    </div>
+  );
+}
+
+/** Owner-only strip above a setter started without payment, with a two-click reset. */
+function DemoBar({ onReset }: { onReset: () => Promise<void> }) {
+  const [armed, setArmed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const reset = async () => {
+    if (!armed) {
+      setArmed(true);
+      return;
+    }
+    setBusy(true);
+    setErr(null);
+    try {
+      await onReset();
+    } catch {
+      setErr('Reset failed. Try again.');
+      setArmed(false);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-violet-500/40 bg-violet-500/5 px-4 py-2 text-xs text-gray-700 dark:text-gray-300">
+      <span>Owner demo: this setter was started without payment.</span>
+      <span className="flex items-center gap-3">
+        {err ? <span className="text-red-600 dark:text-red-400">{err}</span> : null}
+        {armed && !busy ? (
+          <button type="button" onClick={() => setArmed(false)} className="hover:underline">
+            Keep it
+          </button>
+        ) : null}
+        <button
+          type="button"
+          onClick={() => void reset()}
+          disabled={busy}
+          className="font-semibold text-red-600 dark:text-red-400 hover:underline disabled:opacity-50"
+        >
+          {busy ? 'Resetting…' : armed ? 'Delete setter and reset' : 'Reset demo'}
+        </button>
+      </span>
+    </div>
+  );
+}
+
+export default function SweepSetterTab() {
+  return (
+    <DateRangeProvider storageKey="sweep-setter" defaultPreset="last_90" defaultCompare={null}>
+      <SweepSetterTabInner />
+    </DateRangeProvider>
+  );
+}
+
+function SweepSetterTabInner() {
+  const [status, setStatus] = useState<SweepSetterStatus | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  // Owner preview: start on the dashboard, toggle to the sales page and back.
+  const [ownerView, setOwnerView] = useState<'dashboard' | 'offer' | 'soon'>('dashboard');
+
+  const load = useCallback(async () => {
+    try {
+      setStatus(await apiClient.getSweepSetterStatus());
+      setError(null);
+    } catch {
+      setError('Could not load SWEEP Setter.');
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+    // Returning from Stripe Checkout in another tab: pick up the new state.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void load();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [load]);
+
+  const waiting = status?.status === 'provisioning' || status?.status === 'failed';
+  useEffect(() => {
+    if (!waiting) return;
+    const id = window.setInterval(() => void load(), PROVISIONING_POLL_MS);
+    return () => window.clearInterval(id);
+  }, [waiting, load]);
+
+  const startDemo = useCallback(async () => {
+    await apiClient.startSweepSetterDemo();
+    setOwnerView('dashboard');
+    await load();
+  }, [load]);
+
+  const resetDemo = useCallback(async () => {
+    await apiClient.resetSweepSetterDemo();
+    setOwnerView('offer');
+    await load();
+  }, [load]);
+
+  if (error && !status) {
+    return (
+      <div className="glass-card rounded-xl border border-red-400/40 p-4 text-sm text-red-700 dark:text-red-300">
+        {error}{' '}
+        <button type="button" className="underline" onClick={() => void load()}>
+          Retry
+        </button>
+      </div>
+    );
+  }
+  if (!status) {
+    return <div className="text-sm text-gray-500 p-4">Loading…</div>;
+  }
+  const body = route(status);
+  return status.can_preview && status.demo ? (
+    <div>
+      <DemoBar onReset={resetDemo} />
+      {body}
+    </div>
+  ) : (
+    body
+  );
+
+  function route(st: SweepSetterStatus) {
+    // Owners can always flip to the sales page and back, whatever the org's state.
+    if (st.can_preview && ownerView === 'offer') {
+      return (
+        <SweepSetterOffer
+          status={st}
+          onViewDashboard={() => setOwnerView('dashboard')}
+          onViewComingSoon={SALES_OPEN ? undefined : () => setOwnerView('soon')}
+          onStartDemo={startDemo}
+        />
+      );
+    }
+    if (st.can_preview && ownerView === 'soon') {
+      return <SweepSetterComingSoon onViewSales={() => setOwnerView('offer')} />;
+    }
+    const toOffer = st.can_preview ? () => setOwnerView('offer') : undefined;
+    if (st.status === 'live' || st.status === 'paused' || st.closeloop_connected) {
+      return <SweepSetterDashboard status={st} onViewOffer={toOffer} />;
+    }
+    if (st.status === 'provisioning') return <Provisioning host={st.host} demo={st.demo} />;
+    if (st.status === 'failed') return <Failed error={st.last_error} demo={st.demo} />;
+    if (st.can_preview) return <SweepSetterDashboard status={st} onViewOffer={toOffer} />;
+    return SALES_OPEN ? <SweepSetterOffer status={st} /> : <SweepSetterComingSoon />;
+  }
+}

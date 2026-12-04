@@ -15,6 +15,8 @@ export interface KpiDailyEntry {
    * daily ledger). Values shown are totals; editors change only the org-only part.
    */
   team_eod_totals?: Record<string, number>;
+  /** 'closeloop' = Closeloop owns this day's setter DM fields (read-only). */
+  dm_source?: string | null;
   total_followers: number | null;
   new_followers: number | null;
   content_posted: boolean | null;
@@ -225,6 +227,34 @@ export interface KpiRepOptionsResponse {
   reps: KpiRepOption[];
   /** Org has sales reps: the EOD form lists only them and picking one is required. */
   require_rep?: boolean;
+  /** Closeloop feeds the org's DM numbers: the EOD form hides setter DM fields. */
+  closeloop_connected?: boolean;
+}
+
+/**
+ * Org-level fields the Closeloop sync writes on a dm_source='closeloop' day. Only the
+ * org-level part is Closeloop's: setters' EODs still add on top. Outreach sent,
+ * inboxes checked and offers made stay fully manual.
+ */
+export const CLOSELOOP_OWNED_FIELDS: readonly string[] = [
+  'respondents',
+  'conversations_nurtured',
+  'calls_pitched',
+  'followups_sent',
+  'inbound_bookings',
+  'outbound_bookings',
+  'new_conversations',
+  'inbound_icp_leads',
+];
+
+/** Bookings are shown and edited as one number (stored inbound + legacy outbound). */
+export function totalBookings(e: { inbound_bookings?: number | null; outbound_bookings?: number | null } | undefined | null): number | null {
+  if (!e || (e.inbound_bookings == null && e.outbound_bookings == null)) return null;
+  return (e.inbound_bookings ?? 0) + (e.outbound_bookings ?? 0);
+}
+
+export function isCloseloopLocked(entry: { dm_source?: string | null } | undefined, field: string): boolean {
+  return entry?.dm_source === 'closeloop' && CLOSELOOP_OWNED_FIELDS.includes(field);
 }
 
 /** One period's totals for one rep — mirrors backend KpiRepPerformanceMetrics. */

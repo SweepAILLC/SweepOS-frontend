@@ -5,6 +5,7 @@ import type {
   KpiMonthlyRollup,
   MetricThreshold,
 } from '@/types/kpi';
+import { isCloseloopLocked, totalBookings } from '@/types/kpi';
 import { apiClient } from '@/lib/api';
 import { TERMINAL_CHART_REFRESH_EVENT } from '@/lib/cache';
 import { debounce } from '@/lib/debounce';
@@ -56,8 +57,8 @@ const COLUMNS: ColDef[] = [
   { key: 'new_conversations', label: 'New Convos', kind: 'int', editable: true, dataSource: 'manual' },
   { key: 'conversations_nurtured', label: 'Convos Nurtured', kind: 'int', editable: true, dataSource: 'manual' },
   { key: 'calls_pitched', label: 'Pitches', kind: 'int', editable: true, dataSource: 'manual' },
-  { key: 'inbound_bookings', label: 'Inbound Bookings', kind: 'int', editable: true, dataSource: 'manual' },
-  { key: 'outbound_bookings', label: 'Outbound Bookings', kind: 'int', editable: true, dataSource: 'manual' },
+  // One Bookings number: stored in inbound_bookings (legacy outbound_bookings summed in).
+  { key: 'inbound_bookings', label: 'Bookings', kind: 'int', editable: true, dataSource: 'manual' },
   { key: 'calls_booked', label: 'Calls Booked', kind: 'int', editable: true, dataSource: 'manual' },
   {
     key: 'calls_booked_activity',
@@ -106,8 +107,7 @@ function rollupCell(r: KpiMonthlyRollup, key: string): string {
   if (key === 'new_conversations') return String(r.new_conversations ?? 0);
   if (key === 'conversations_nurtured') return String(r.conversations_nurtured ?? 0);
   if (key === 'calls_pitched') return String(r.calls_pitched);
-  if (key === 'inbound_bookings') return String(r.inbound_bookings ?? 0);
-  if (key === 'outbound_bookings') return String(r.outbound_bookings ?? 0);
+  if (key === 'inbound_bookings') return String((r.inbound_bookings ?? 0) + (r.outbound_bookings ?? 0));
   if (key === 'calls_booked') return String(r.calls_booked);
   if (key === 'calls_taken') return String(r.calls_taken);
   if (key === 'offers_made') return String(r.offers_made);
@@ -274,7 +274,10 @@ export default function KpiGrid({
       setSavingDate(entryDate);
       setSaveError(null);
       try {
-        const updated = await apiClient.upsertKpiEntry(entryDate, { [field]: value });
+        // Bookings are one number: writing it clears any legacy outbound part.
+        const payload =
+          field === 'inbound_bookings' ? { inbound_bookings: value, outbound_bookings: null } : { [field]: value };
+        const updated = await apiClient.upsertKpiEntry(entryDate, payload);
         const next = [...entries];
         const idx = next.findIndex((e) => e.entry_date === entryDate);
         if (idx >= 0) next[idx] = updated;
@@ -313,11 +316,16 @@ export default function KpiGrid({
 
   // One daily ledger: a total that includes team EODs can't be typed over here (it would
   // write team numbers into the org row) — edit the org-only part in the calendar.
-  const teamPart = (date: string, key: string): number => entryByDate.get(date)?.team_eod_totals?.[key] ?? 0;
+  const teamPart = (date: string, key: string): number => {
+    const team = entryByDate.get(date)?.team_eod_totals;
+    if (key === 'inbound_bookings') return (team?.inbound_bookings ?? 0) + (team?.outbound_bookings ?? 0);
+    return team?.[key] ?? 0;
+  };
 
   const startEdit = (date: string, col: ColDef, current: unknown) => {
     // Percentage / ratio (calculated) columns stay locked; AUTO fields are editable overrides.
     if (!col.editable || teamPart(date, col.key) > 0) return;
+    if (isCloseloopLocked(entryByDate.get(date), col.key)) return;
     setEditing({ date, key: col.key });
     if (col.kind === 'bool') {
       setDraft(current ? 'true' : 'false');
@@ -456,7 +464,9 @@ export default function KpiGrid({
                         col.key === 'entry_date'
                           ? d
                           : entry
-                            ? (entry as unknown as Record<string, unknown>)[col.key]
+                            ? col.key === 'inbound_bookings'
+                              ? totalBookings(entry)
+                              : (entry as unknown as Record<string, unknown>)[col.key]
                             : null;
                       // Auto fields default to 0 through today when unset
                       if (
@@ -477,7 +487,8 @@ export default function KpiGrid({
                           )
                         : null;
                       const teamLocked = teamPart(d, col.key) > 0;
-                      const isEditableCell = col.editable && !teamLocked;
+                      const closeloopLocked = isCloseloopLocked(entryByDate.get(d), col.key);
+                      const isEditableCell = col.editable && !teamLocked && !closeloopLocked;
                       const cellClass = `px-2 py-1.5 whitespace-nowrap ${kpiTierCellClass(shade)} ${
                         isEditableCell ? 'cursor-pointer' : 'text-gray-500 dark:text-gray-400'
                       } ${col.key === 'entry_date' ? stickyDateColClass('font-medium text-gray-800 dark:text-gray-100 group-hover/row:bg-gray-100 dark:group-hover/row:bg-gray-900') : ''}`;
@@ -533,7 +544,9 @@ export default function KpiGrid({
                           className={cellClass}
                           onClick={() => startEdit(d, col, raw)}
                           title={
-                            teamLocked
+                            closeloopLocked
+                              ? 'Synced from Closeloop every 6 hours; setters\' EODs add on top'
+                              : teamLocked
                               ? `Includes ${teamPart(d, col.key)} from team EODs — edit the org-only part from the calendar`
                               : col.dataSource === 'calculated'
                               ? 'Calculated from other columns'
