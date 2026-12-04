@@ -46,7 +46,7 @@ const DEMO: Msg[] = [
 ];
 
 /** The demo DM thread inside an iPhone-shaped frame. */
-function PhoneDemo() {
+export function PhoneDemo() {
   const [shown, setShown] = useState(1);
   const [run, setRun] = useState(0);
   const scroller = useRef<HTMLDivElement>(null);
@@ -192,11 +192,14 @@ function SetterGraphic() {
 export default function SweepSetterOffer({
   status,
   onViewDashboard,
+  onViewComingSoon,
   onStartDemo,
 }: {
   status: SweepSetterStatus;
   /** Owner preview only: switch back to the dashboard. */
   onViewDashboard?: () => void;
+  /** Owner only, while in beta: see the page members see instead of this one. */
+  onViewComingSoon?: () => void;
   /** Owner only: run the real onboarding without paying. */
   onStartDemo?: () => Promise<void>;
 }) {
@@ -223,7 +226,15 @@ export default function SweepSetterOffer({
     <div className="min-h-[calc(100vh-1.5rem)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl w-full space-y-10">
         {onViewDashboard ? (
-          <div className="flex justify-end">
+          <div className="flex flex-wrap items-center justify-end gap-4">
+            {onViewComingSoon ? (
+              <span className="mr-auto text-[11px] text-gray-500 dark:text-gray-400">
+                Owners only: members see the in-development page.{' '}
+                <button type="button" onClick={onViewComingSoon} className="text-violet-600 dark:text-violet-300 hover:underline">
+                  View it
+                </button>
+              </span>
+            ) : null}
             <button
               type="button"
               onClick={onViewDashboard}

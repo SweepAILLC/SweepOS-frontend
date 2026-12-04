@@ -100,6 +100,11 @@ function NavIcon({ children }: { children: ReactNode }) {
   );
 }
 
+/** Small pill after a tab's label (expanded sidebar) or a dot on its icon (collapsed). */
+const TAB_TAGS: Partial<Record<TabId, string>> = {
+  sweep_setter: 'Beta',
+};
+
 const TAB_ICONS: Partial<Record<TabId, ReactNode>> = {
   terminal: (
     <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden className={iconClass}>
@@ -282,6 +287,11 @@ export default function Navbar({
       >
         {icon ? <NavIcon>{icon}</NavIcon> : null}
         <span className={iconOnly ? 'sr-only' : 'truncate flex-1'}>{label}</span>
+        {TAB_TAGS[tab] && !iconOnly ? (
+          <span className="flex-shrink-0 rounded-full border border-violet-500/40 bg-violet-500/10 px-1.5 py-px text-[9px] font-semibold uppercase tracking-wide text-violet-600 dark:text-violet-300">
+            {TAB_TAGS[tab]}
+          </span>
+        ) : null}
         {!unlocked && !iconOnly ? lockIcon : null}
         {!unlocked && iconOnly ? (
           <span className="absolute right-0.5 top-0.5">{lockIcon}</span>
@@ -385,7 +395,7 @@ export default function Navbar({
   ) => {
     const active = activeTab === tab;
     const unlocked = isTabUnlocked(tab);
-    const baseTitle = opts?.title ?? label;
+    const baseTitle = `${opts?.title ?? label}${TAB_TAGS[tab] ? ` (${TAB_TAGS[tab]})` : ''}`;
     const title = unlocked ? baseTitle : `${baseTitle} (locked — upgrade via consultant)`;
     return (
       <button
@@ -402,6 +412,9 @@ export default function Navbar({
       >
         <span className="relative flex-shrink-0 w-5 h-5 flex items-center justify-center [&>svg]:w-5 [&>svg]:h-5">
           {icon}
+          {iconOnly && TAB_TAGS[tab] && !((opts?.badge ?? 0) > 0) ? (
+            <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-violet-500 ring-2 ring-white dark:ring-gray-900" aria-hidden />
+          ) : null}
           {iconOnly && (opts?.badge ?? 0) > 0 ? (
             <span className="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-[0.875rem] h-3.5 rounded-full bg-amber-500 text-white text-[8px] font-bold px-0.5">
               {(opts?.badge ?? 0) > 9 ? '9+' : opts?.badge}
