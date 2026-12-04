@@ -14,21 +14,10 @@ function authHeaders() {
 
 export type PaceStatus = 'ahead' | 'on_track' | 'behind' | 'not_started';
 export type FunnelMode = 'organic_dm' | 'paid_vsl';
-export type RateKey =
-  | 'closePct'
-  | 'showPct'
-  | 'qualifiedBookingsPct'
-  | 'pitchToBookPct'
-  | 'convoToBookPct'
-  | 'bookCallPct';
-export type TargetKey =
-  | 'revenue_cents'
-  | 'closes'
-  | 'calls_taken'
-  | 'calls_booked'
-  | 'qualified_opportunities'
-  | 'conversations'
-  | 'leads';
+/** One funnel-agnostic chain: leads → booked → showed → qualified → new clients. */
+export type RateKey = 'leadToBookPct' | 'showPct' | 'qualifiedPct' | 'closePct';
+export const RATE_KEYS: RateKey[] = ['leadToBookPct', 'showPct', 'qualifiedPct', 'closePct'];
+export type TargetKey = 'revenue_cents' | 'closes' | 'qualified' | 'calls_taken' | 'calls_booked' | 'leads';
 
 export interface IntangibleGoal {
   id: string;
@@ -74,7 +63,7 @@ export interface RoadmapTask {
 
 export type WeekTargets = Partial<Record<TargetKey, number | null>> & {
   per_day_booked?: number | null;
-  per_day_opportunities?: number | null;
+  per_day_leads?: number | null;
 };
 
 export interface RoadmapWeekDetail {
@@ -90,7 +79,7 @@ export interface RoadmapWeekDetail {
   completed: boolean;
   completed_at: string | null;
   targets: WeekTargets;
-  actuals: Record<'revenue_cents' | 'closes' | 'calls_taken' | 'calls_booked' | 'qualified_opportunities' | 'conversations', number>;
+  actuals: Record<'revenue_cents' | 'closes' | 'qualified' | 'calls_taken' | 'calls_booked' | 'leads', number>;
   progress: { tasks_total: number; tasks_done: number };
   tasks: RoadmapTask[];
 }
@@ -129,7 +118,7 @@ export interface RoadmapView {
   header: {
     target_monthly_revenue_cents: number;
     current_monthly_revenue_cents: number;
-    required_inputs: { new_clients: number | null; qualified_opportunities: number | null; calls_booked: number | null };
+    required_inputs: { new_clients: number | null; qualified: number | null; calls_booked: number | null; leads: number | null };
   };
   pacing: RoadmapPacing;
   months: RoadmapMonth[];
@@ -214,7 +203,6 @@ export async function upsertRoadmap(
     baseline_monthly_revenue_cents: number;
     target_monthly_revenue_cents: number;
     aov_cents: number;
-    funnel_mode: FunnelMode;
     rates: Partial<Record<RateKey, number>>;
   }>
 ): Promise<RoadmapView> {
@@ -292,12 +280,10 @@ export const PACE_LABEL: Record<PaceStatus, string> = {
 };
 
 export const RATE_LABELS: Record<RateKey, string> = {
-  closePct: 'Close rate',
-  showPct: 'Show rate',
-  qualifiedBookingsPct: 'Qualified bookings',
-  pitchToBookPct: 'Pitch → book',
-  convoToBookPct: 'Conversation → book',
-  bookCallPct: 'Lead → book (paid)',
+  leadToBookPct: 'Lead → book',
+  showPct: 'Book → show',
+  qualifiedPct: 'Qualified',
+  closePct: 'Close',
 };
 
 // ----- inline-edit helpers ------------------------------------------------------
@@ -366,7 +352,7 @@ export function placeholderRoadmapView(months = 6, now = new Date()): RoadmapVie
     header: {
       target_monthly_revenue_cents: 0,
       current_monthly_revenue_cents: 0,
-      required_inputs: { new_clients: null, qualified_opportunities: null, calls_booked: null },
+      required_inputs: { new_clients: null, qualified: null, calls_booked: null, leads: null },
     },
     pacing: { status: 'not_started', basis: null, ratio: null, reason: 'Your plan has not been set yet.' },
     months: monthRows,
@@ -385,7 +371,7 @@ export function placeholderRoadmapView(months = 6, now = new Date()): RoadmapVie
       completed: false,
       completed_at: null,
       targets: {},
-      actuals: { revenue_cents: 0, closes: 0, calls_taken: 0, calls_booked: 0, qualified_opportunities: 0, conversations: 0 },
+      actuals: { revenue_cents: 0, closes: 0, qualified: 0, calls_taken: 0, calls_booked: 0, leads: 0 },
       progress: { tasks_total: 0, tasks_done: 0 },
       tasks: [],
     },

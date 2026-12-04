@@ -7,11 +7,11 @@ import {
   dollarsInput,
   listRoadmapTemplates,
   rampGoals,
+  RATE_KEYS,
   RATE_LABELS,
   setPublished,
   toCents,
   upsertRoadmap,
-  type FunnelMode,
   type RateKey,
   type RoadmapView,
 } from '@/lib/clientRoadmap';
@@ -22,11 +22,6 @@ const labelCls = 'block text-[11px] font-medium text-gray-500 dark:text-gray-400
 const btn = 'px-2.5 py-1 rounded-md text-xs font-semibold disabled:opacity-50 whitespace-nowrap';
 const btnGhost = `${btn} border border-gray-200 dark:border-white/15 text-gray-700 dark:text-gray-200 hover:bg-white/10`;
 const btnPrimary = `${btn} glass-button text-white`;
-
-const RATES_BY_MODE: Record<FunnelMode, RateKey[]> = {
-  organic_dm: ['convoToBookPct', 'pitchToBookPct', 'qualifiedBookingsPct', 'showPct', 'closePct'],
-  paid_vsl: ['bookCallPct', 'qualifiedBookingsPct', 'showPct', 'closePct'],
-};
 
 type Template = { key: string; name: string; months: number };
 
@@ -44,7 +39,6 @@ function SetupPanel({ orgId, data, templates, act, busy }: { orgId: string; data
   const [months, setMonths] = useState(r.duration_months);
   const [baseline, setBaseline] = useState(dollarsInput(r.baseline_monthly_revenue_cents));
   const [aov, setAov] = useState(dollarsInput(r.aov_cents));
-  const [mode, setMode] = useState<FunnelMode>(r.funnel_mode);
   const [rates, setRates] = useState<Partial<Record<RateKey, string>>>(
     Object.fromEntries(Object.entries(r.rates ?? {}).map(([k, v]) => [k, String(v)])) as Partial<Record<RateKey, string>>
   );
@@ -54,7 +48,7 @@ function SetupPanel({ orgId, data, templates, act, busy }: { orgId: string; data
   const save = () =>
     act(async () => {
       const clean: Partial<Record<RateKey, number>> = {};
-      for (const k of RATES_BY_MODE[mode]) {
+      for (const k of RATE_KEYS) {
         const v = Number(rates[k]);
         if (rates[k] && Number.isFinite(v) && v > 0) clean[k] = v;
       }
@@ -63,14 +57,13 @@ function SetupPanel({ orgId, data, templates, act, busy }: { orgId: string; data
         duration_months: months,
         baseline_monthly_revenue_cents: toCents(baseline),
         aov_cents: toCents(aov),
-        funnel_mode: mode,
         rates: clean,
       });
     }, 'Setup saved.');
 
   return (
     <div className="rounded-lg border border-gray-200 dark:border-white/10 bg-white/40 dark:bg-white/[0.03] p-3 space-y-3">
-      <div className="grid gap-2 grid-cols-2 sm:grid-cols-5">
+      <div className="grid gap-2 grid-cols-2 sm:grid-cols-4">
         <div>
           <label className={labelCls}>Start date</label>
           <input type="date" className={input} value={startDate} onChange={(e) => setStartDate(e.target.value)} />
@@ -87,21 +80,17 @@ function SetupPanel({ orgId, data, templates, act, busy }: { orgId: string; data
           <label className={labelCls}>AOV $</label>
           <input className={input} inputMode="numeric" value={aov} onChange={(e) => setAov(e.target.value)} />
         </div>
-        <div>
-          <label className={labelCls}>Funnel</label>
-          <select className={input} value={mode} onChange={(e) => setMode(e.target.value as FunnelMode)}>
-            <option value="organic_dm">Organic DM</option>
-            <option value="paid_vsl">Paid VSL</option>
-          </select>
-        </div>
       </div>
-      <div className="grid gap-2 grid-cols-2 sm:grid-cols-5">
-        {RATES_BY_MODE[mode].map((k) => (
-          <div key={k}>
-            <label className={labelCls}>{RATE_LABELS[k]} %</label>
-            <input className={input} inputMode="decimal" value={rates[k] ?? ''} onChange={(e) => setRates({ ...rates, [k]: e.target.value })} />
-          </div>
-        ))}
+      <div>
+        <p className={labelCls}>Funnel rates · same chain for any funnel (Leads → Booked → Showed → Qualified → Closed)</p>
+        <div className="grid gap-2 grid-cols-2 sm:grid-cols-4">
+          {RATE_KEYS.map((k) => (
+            <div key={k}>
+              <label className={labelCls}>{RATE_LABELS[k]} %</label>
+              <input className={input} inputMode="decimal" placeholder={k === 'qualifiedPct' ? '100' : ''} value={rates[k] ?? ''} onChange={(e) => setRates({ ...rates, [k]: e.target.value })} />
+            </div>
+          ))}
+        </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" disabled={busy} onClick={() => void save()} className={btnPrimary}>

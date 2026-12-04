@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import {
   PACE_LABEL,
+  RATE_KEYS,
+  RATE_LABELS,
   createTask,
   deleteTask,
   dollarsInput,
@@ -23,8 +25,10 @@ import {
   upsertRoadmap,
   weekdayShort,
   type PaceStatus,
+  type RateKey,
   type RoadmapTask,
   type RoadmapView,
+  type TargetKey,
 } from '@/lib/clientRoadmap';
 
 type WeekTab = 'week' | 'month' | 'notes';
@@ -243,7 +247,6 @@ export default function ClientRoadmapView({
   const monthIndex = selMonth ?? wk.month_index;
   const month = months.find((m) => m.month_index === monthIndex) ?? months[0];
   const pace = PACE_STYLE[pacing.status];
-  const opps = roadmap.funnel_mode === 'paid_vsl' ? 'Leads' : 'Qualified opps';
   const resources = Array.from(new Map(wk.tasks.filter((t) => t.resource).map((t) => [t.resource!.resource_id, t.resource!])).values());
   const editLive = canEdit && real;
 
@@ -277,11 +280,13 @@ export default function ClientRoadmapView({
     if (real && f && f.month_index !== wk.month_index) setWeek(f.week_start);
   };
 
-  const metrics: Array<{ label: string; actual: number; target: number | null | undefined; money?: boolean; override?: 'qualified_opportunities' | 'calls_booked' }> = [
-    { label: opps, actual: wk.actuals.qualified_opportunities, target: wk.targets.qualified_opportunities, override: 'qualified_opportunities' },
+  // Same chain for every funnel. Every count target can be overridden for the week.
+  const metrics: Array<{ label: string; actual: number; target: number | null | undefined; money?: boolean; override?: TargetKey }> = [
+    { label: 'Leads', actual: wk.actuals.leads, target: wk.targets.leads, override: 'leads' },
     { label: 'Calls booked', actual: wk.actuals.calls_booked, target: wk.targets.calls_booked, override: 'calls_booked' },
-    { label: 'Calls taken', actual: wk.actuals.calls_taken, target: wk.targets.calls_taken },
-    { label: 'New clients', actual: wk.actuals.closes, target: wk.targets.closes },
+    { label: 'Showed', actual: wk.actuals.calls_taken, target: wk.targets.calls_taken, override: 'calls_taken' },
+    { label: 'Qualified', actual: wk.actuals.qualified, target: wk.targets.qualified, override: 'qualified' },
+    { label: 'New clients', actual: wk.actuals.closes, target: wk.targets.closes, override: 'closes' },
     { label: 'Cash collected', actual: wk.actuals.revenue_cents, target: wk.targets.revenue_cents, money: true },
   ];
 
@@ -368,8 +373,15 @@ export default function ClientRoadmapView({
           <p className="text-lg font-bold text-gray-900 dark:text-gray-100 truncate">
             {header.required_inputs.new_clients != null ? `${num(header.required_inputs.new_clients)} clients` : '—'}
           </p>
-          {header.required_inputs.qualified_opportunities != null ? (
-            <p className="text-[11px] text-gray-500 truncate">{num(header.required_inputs.qualified_opportunities)} {opps.toLowerCase()}</p>
+          {header.required_inputs.leads != null || header.required_inputs.calls_booked != null ? (
+            <p className="text-[11px] text-gray-500 truncate">
+              {[
+                header.required_inputs.leads != null ? `${num(header.required_inputs.leads)} leads` : null,
+                header.required_inputs.calls_booked != null ? `${num(header.required_inputs.calls_booked)} booked` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
           ) : null}
         </div>
         <div className={`col-span-2 md:col-span-1 rounded-lg border px-3 py-2 ${pace.box}`} aria-live="polite">
@@ -610,6 +622,32 @@ export default function ClientRoadmapView({
             </p>
             <Bar value={pct(header.current_monthly_revenue_cents, header.target_monthly_revenue_cents)} />
             <Sparkline points={view.kpi_trend.map((p) => ({ actual: p.revenue_cents, target: p.revenue_target_cents }))} />
+            <div className="mt-2 grid grid-cols-4 gap-1 text-center">
+              {RATE_KEYS.map((k) => {
+                const v = roadmap.rates[k] ?? (k === 'qualifiedPct' ? 100 : undefined);
+                return (
+                  <div key={k} className="rounded bg-gray-50 dark:bg-white/[0.04] px-1 py-1">
+                    <p className="text-xs font-bold tabular-nums text-gray-900 dark:text-gray-100">
+                      <Inline
+                        value={roadmap.rates[k] != null ? String(roadmap.rates[k]) : ''}
+                        display={v != null ? `${num(v, 0)}%` : '—'}
+                        editable={editLive}
+                        inputMode="decimal"
+                        placeholder="—"
+                        onSave={(x) => {
+                          const n = Number(x);
+                          const next: Partial<Record<RateKey, number>> = { ...roadmap.rates };
+                          if (x === '' || !Number.isFinite(n) || n <= 0) delete next[k];
+                          else next[k] = Math.min(100, n);
+                          return saveSettings({ rates: next });
+                        }}
+                      />
+                    </p>
+                    <p className="text-[9px] leading-tight text-gray-500">{RATE_LABELS[k]}</p>
+                  </div>
+                );
+              })}
+            </div>
             {orgMetrics?.length ? (
               <div className="grid grid-cols-2 gap-1.5 mt-2">
                 {orgMetrics.map((m) => (
