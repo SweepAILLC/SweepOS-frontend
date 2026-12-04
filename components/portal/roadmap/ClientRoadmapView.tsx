@@ -68,6 +68,15 @@ const PACE_STYLE: Record<PaceStatus, { box: string; dot: string; text: string }>
   not_started: { box: 'bg-gray-500/10 border-gray-400/30', dot: 'bg-gray-400', text: 'text-gray-800 dark:text-gray-200' },
 };
 
+/** Whole days from ISO date a to ISO date b (b - a). */
+function isoDays(a: string, b: string): number {
+  const t = (iso: string) => {
+    const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+    return Date.UTC(y, m - 1, d);
+  };
+  return Math.round((t(b) - t(a)) / 86_400_000);
+}
+
 function pct(a: number, b: number | null | undefined): number {
   if (!b || b <= 0) return 0;
   return Math.max(0, Math.min(100, (a / b) * 100));
@@ -393,29 +402,107 @@ export default function ClientRoadmapView({
         </div>
       </section>
 
-      {/* Month chips */}
-      <ol className="flex gap-1.5 overflow-x-auto pb-0.5">
-        {months.map((m) => {
-          const dot = m.state === 'completed' ? 'bg-emerald-500 text-white' : m.state === 'current' ? 'bg-violet-500 text-white' : 'bg-gray-200 dark:bg-white/10 text-gray-500';
-          const sel = m.month_index === monthIndex;
-          return (
-            <li key={m.month_index} className="flex-1 min-w-[8.5rem]">
-              <button
-                type="button"
-                onClick={() => pickMonth(m.month_index)}
-                aria-pressed={sel}
-                className={`w-full flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left ${sel ? 'border-violet-400/60 bg-violet-500/10' : 'border-gray-200 dark:border-white/10 hover:bg-white/10'}`}
-              >
-                <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0 ${dot}`}>{m.state === 'completed' ? '✓' : m.month_index}</span>
-                <span className="min-w-0">
-                  <span className="block text-xs font-semibold text-gray-900 dark:text-gray-100 truncate">{m.phase_name || `Month ${m.month_index}`}</span>
-                  <span className="block text-[11px] text-violet-700 dark:text-violet-300">{m.revenue_goal_cents ? `${money(m.revenue_goal_cents, { compact: true })}/mo` : '—'}</span>
+      {/* Timeline: one segment per month, week ticks on the track, filled up to today */}
+      <section className={`${card} px-3 pt-3 pb-2`} aria-label="Roadmap timeline">
+        <div className="overflow-x-auto">
+          <ol className="flex min-w-max sm:min-w-0">
+            {months.map((m) => {
+              const sel = m.month_index === monthIndex;
+              const mWeeks = view.weeks.map((w, i) => ({ w, i })).filter(({ w }) => w.month_index === m.month_index);
+              const span = Math.max(1, isoDays(m.start, m.end) + 1);
+              const fill = m.state === 'completed' ? 100 : m.state === 'current' ? Math.min(100, Math.max(0, ((isoDays(m.start, view.today) + 1) / span) * 100)) : 0;
+              const goalsDone = m.intangible_goals.filter((g) => g.done).length;
+              const node =
+                m.state === 'completed'
+                  ? 'bg-emerald-500 border-emerald-500 text-white'
+                  : m.state === 'current'
+                    ? 'bg-violet-500 border-violet-500 text-white ring-4 ring-violet-500/20'
+                    : 'bg-white dark:bg-gray-900 border-gray-300 dark:border-white/20 text-gray-500';
+              return (
+                <li key={m.month_index} className="flex-1 min-w-[8.5rem]">
+                  <button
+                    type="button"
+                    onClick={() => pickMonth(m.month_index)}
+                    aria-pressed={sel}
+                    className={`block w-full text-left rounded-md px-1 pb-1 ${sel ? 'bg-violet-500/10' : 'hover:bg-white/10'}`}
+                  >
+                    <span className={`block text-xs font-semibold truncate ${sel ? 'text-violet-800 dark:text-violet-200' : 'text-gray-900 dark:text-gray-100'}`}>
+                      {m.phase_name || `Month ${m.month_index}`}
+                    </span>
+                    <span className="block text-[10px] text-gray-500">{shortDate(m.start)} – {shortDate(m.end)}</span>
+                  </button>
+                  <div className="flex items-center h-7">
+                    <button
+                      type="button"
+                      onClick={() => pickMonth(m.month_index)}
+                      aria-label={`Month ${m.month_index}${m.state === 'completed' ? ', completed' : m.state === 'current' ? ', in progress' : ''}`}
+                      className={`relative z-10 w-6 h-6 flex-shrink-0 rounded-full border-2 flex items-center justify-center text-[10px] font-bold ${node}`}
+                    >
+                      {m.state === 'completed' ? '✓' : m.month_index}
+                    </button>
+                    <div className="relative flex-1 h-7 flex items-center">
+                      <div className="absolute inset-x-0 h-1 bg-gray-200 dark:bg-white/10" />
+                      <div className={`absolute left-0 h-1 ${m.state === 'completed' ? 'bg-emerald-500' : 'bg-violet-500'}`} style={{ width: `${fill}%` }} />
+                      {m.state === 'current' && real ? (
+                        <span className="absolute -top-1 text-[9px] font-semibold text-violet-700 dark:text-violet-300 -translate-x-1/2" style={{ left: `${fill}%` }}>
+                          Today
+                        </span>
+                      ) : null}
+                      {mWeeks.map(({ w, i }) => {
+                        const viewing = real && w.week_start === wk.week_start;
+                        const past = w.week_end < view.today;
+                        const tick = w.completed
+                          ? 'bg-violet-500 border-violet-500'
+                          : w.week_start === view.current_week_start
+                            ? 'bg-white dark:bg-gray-900 border-violet-500'
+                            : past
+                              ? 'bg-gray-300 dark:bg-white/25 border-transparent'
+                              : 'bg-white dark:bg-gray-900 border-gray-300 dark:border-white/20';
+                        return (
+                          <button
+                            key={w.week_start}
+                            type="button"
+                            onClick={() => goWeek(i)}
+                            disabled={!real}
+                            title={`Week ${w.week_in_month} · ${shortDate(w.week_start)}${w.tasks_total ? ` · ${w.tasks_done}/${w.tasks_total} tasks` : ''}`}
+                            aria-label={`Open week ${w.week_in_month} of month ${m.month_index}, starting ${shortDate(w.week_start)}`}
+                            aria-current={viewing ? 'step' : undefined}
+                            className={`absolute -translate-x-1/2 rounded-full border-2 transition-transform ${tick} ${viewing ? 'w-3.5 h-3.5 ring-2 ring-violet-500/40' : 'w-2.5 h-2.5 hover:scale-125'}`}
+                            style={{ left: `${((mWeeks.findIndex((x) => x.i === i) + 1) / (mWeeks.length + 1)) * 100}%` }}
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="px-1 pt-0.5">
+                    <span className="block text-[11px] font-semibold text-violet-700 dark:text-violet-300">
+                      {m.revenue_goal_cents ? `${money(m.revenue_goal_cents, { compact: true })}/mo` : '—'}
+                    </span>
+                    {m.intangible_goals.length ? (
+                      <span className="block text-[10px] text-gray-500">
+                        {goalsDone}/{m.intangible_goals.length} goals
+                      </span>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
+            {/* Finish line */}
+            <li className="flex-shrink-0 w-16">
+              <span className="block px-1 pb-1 text-xs font-semibold text-gray-900 dark:text-gray-100">Goal</span>
+              <span className="block px-1 pb-1 text-[10px] text-gray-500 -mt-1">{shortDate(roadmap.end_date)}</span>
+              <div className="flex items-center h-7">
+                <span className="w-6 h-6 rounded-full border-2 border-amber-400 bg-amber-400/20 flex items-center justify-center text-[11px]" aria-hidden>
+                  ★
                 </span>
-              </button>
+              </div>
+              <span className="block px-1 pt-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                {header.target_monthly_revenue_cents ? `${money(header.target_monthly_revenue_cents, { compact: true })}/mo` : '—'}
+              </span>
             </li>
-          );
-        })}
-      </ol>
+          </ol>
+        </div>
+      </section>
 
       <div className="grid gap-3 lg:grid-cols-[1fr_17rem]">
         {/* Week / month / notes */}
