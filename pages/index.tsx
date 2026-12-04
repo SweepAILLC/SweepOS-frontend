@@ -19,6 +19,10 @@ import ResourcesPanel from '@/components/ui/ResourcesPanel';
 import AutomationsTab from '@/components/automations/AutomationsTab';
 import SweepSetterTab from '@/components/sweep-setter/SweepSetterTab';
 import OrgPortalPanel, { parsePortalSection } from '@/components/portal/OrgPortalPanel';
+import PortalSopDrawer, {
+  SOP_DRAWER_WIDTH_COLLAPSED,
+  SOP_DRAWER_WIDTH_OPEN,
+} from '@/components/portal/PortalSopDrawer';
 import type { ConsultingTier } from '@/types/admin';
 import {
   resolveLegacyTab,
@@ -89,6 +93,9 @@ export default function Dashboard() {
   const [organizationName, setOrganizationName] = useState<string | null>(null);
   const [automationsAwaitingApproval, setAutomationsAwaitingApproval] = useState(0);
   const [consultingTier, setConsultingTier] = useState<ConsultingTier | null>(null);
+  // Client SOP library: a right-hand rail available on every dashboard tab.
+  const [sopDrawerOpen, setSopDrawerOpen] = useState(false);
+  const [sopTargetId, setSopTargetId] = useState<string | null>(null);
   const [bookingUrl, setBookingUrl] = useState<string | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [onboardingCallBooked, setOnboardingCallBooked] = useState(true);
@@ -555,6 +562,9 @@ export default function Dashboard() {
 
   const showTerminalPriorities = canAccessTerminalPriorities(tabPermissions);
 
+  // AdminPanel (owner tab) mounts its own SOP rail; system owners use theirs in the Owner Panel.
+  const showSopRail = !isSystemOwner && hasTabAccess('org_portal') && activeTab !== 'owner';
+
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       <Navbar 
@@ -592,6 +602,11 @@ export default function Dashboard() {
         className={`min-w-0 w-full min-h-[100dvh] transition-[padding] duration-300 ease-out ${mobileTopPaddingClass} ${
           activeTab === 'call_library' && salesDataSub === 'library' ? callLibraryPaddingClass : mainPaddingClass
         }`}
+        style={
+          showSopRail
+            ? { paddingRight: sopDrawerOpen ? SOP_DRAWER_WIDTH_OPEN : SOP_DRAWER_WIDTH_COLLAPSED }
+            : undefined
+        }
       >
         <main
           className={`min-w-0 mx-auto px-3 sm:px-4 lg:px-5 py-3 sm:py-6 overflow-x-hidden ${
@@ -679,6 +694,10 @@ export default function Dashboard() {
               onSectionChange={(sub) => {
                 void router.replace({ pathname: '/', query: { tab: 'org_portal', sub } }, undefined, { shallow: true });
               }}
+              onOpenSop={(resourceId) => {
+                setSopTargetId(resourceId);
+                setSopDrawerOpen(true);
+              }}
             />
           ) : (
             <RestrictedTabView tabName="org_portal" />
@@ -733,6 +752,17 @@ export default function Dashboard() {
         )}
         </main>
       </div>
+      {showSopRail ? (
+        <PortalSopDrawer
+          isActive
+          open={sopDrawerOpen}
+          onOpenChange={(next) => {
+            setSopDrawerOpen(next);
+            if (!next) setSopTargetId(null);
+          }}
+          openResourceId={sopTargetId}
+        />
+      ) : null}
     </div>
   );
 }

@@ -43,6 +43,11 @@ export interface OrgPortalPanelProps {
   /** Controlled section (driven by the sidebar `?sub=`). When omitted the panel shows its own switcher. */
   section?: PortalSection;
   onSectionChange?: (section: PortalSection) => void;
+  /**
+   * The page hosts the SOP library as a right-hand rail (client dashboard). When set,
+   * roadmap SOP links open that rail and Learning drops its own SOP Library tab.
+   */
+  onOpenSop?: (resourceId: string) => void;
 }
 
 function tierLabel(tier: ConsultingTier | null): string | null {
@@ -88,6 +93,7 @@ export default function OrgPortalPanel({
   previewOrgId,
   section,
   onSectionChange,
+  onOpenSop,
 }: OrgPortalPanelProps) {
   const label = tierLabel(consultingTier);
   const canBook = Boolean(bookingUrl?.trim());
@@ -104,7 +110,13 @@ export default function OrgPortalPanel({
     onSectionChange?.(next);
   };
 
+  const learningTabs = onOpenSop ? LEARNING_TABS.filter((t) => t.id !== 'sops') : LEARNING_TABS;
+
   const openResource = (resourceId: string) => {
+    if (onOpenSop) {
+      onOpenSop(resourceId);
+      return;
+    }
     setOpenSop(resourceId);
     setLearningTab('sops');
     go('learning');
@@ -169,7 +181,7 @@ export default function OrgPortalPanel({
 
       {active === 'learning' ? (
         <div className="space-y-4">
-          <Segmented items={LEARNING_TABS} value={learningTab} onChange={setLearningTab} />
+          <Segmented items={learningTabs} value={learningTab} onChange={setLearningTab} />
           {learningTab === 'shared' ? (
             <SharedTypingPad
               isActive={isActive}
@@ -178,7 +190,7 @@ export default function OrgPortalPanel({
               subtitle="Live shared notes with your consultant — updates appear within about a second."
             />
           ) : null}
-          {learningTab === 'sops' ? (
+          {learningTab === 'sops' && !onOpenSop ? (
             <PortalSopDrawer
               variant="page"
               isActive={isActive}
