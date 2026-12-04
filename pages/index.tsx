@@ -18,7 +18,7 @@ import SalesDataPanel, { parseSalesDataSub } from '@/components/ui/SalesDataPane
 import ResourcesPanel from '@/components/ui/ResourcesPanel';
 import AutomationsTab from '@/components/automations/AutomationsTab';
 import SweepSetterTab from '@/components/sweep-setter/SweepSetterTab';
-import OrgPortalPanel from '@/components/portal/OrgPortalPanel';
+import OrgPortalPanel, { parsePortalSection } from '@/components/portal/OrgPortalPanel';
 import type { ConsultingTier } from '@/types/admin';
 import {
   resolveLegacyTab,
@@ -410,6 +410,8 @@ export default function Dashboard() {
           // Stripping the query here snapped every sub-tab click back to Overview.
         } else if (tabValue === 'call_library') {
           // Keep ?sub=… for Sales Data (Sales Dashboard | Call Library) and the &call=… preselect.
+        } else if (tabValue === 'org_portal' && subParam) {
+          // Keep ?sub=roadmap|learning|book_call for the consulting Program.
         } else {
           lastConsumedDeepLinkRef.current = null;
           router.replace('/', undefined, { shallow: true });
@@ -673,6 +675,10 @@ export default function Dashboard() {
               consultingTier={consultingTier}
               bookingUrl={bookingUrl}
               isActive={activeTab === 'org_portal'}
+              section={parsePortalSection(router.query.tab === 'org_portal' ? router.query.sub : undefined)}
+              onSectionChange={(sub) => {
+                void router.replace({ pathname: '/', query: { tab: 'org_portal', sub } }, undefined, { shallow: true });
+              }}
             />
           ) : (
             <RestrictedTabView tabName="org_portal" />

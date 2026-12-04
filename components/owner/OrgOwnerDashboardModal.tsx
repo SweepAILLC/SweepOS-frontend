@@ -37,6 +37,7 @@ import { ORG_TOGGLEABLE_TAB_IDS, sopLockKey } from '@/lib/tabAccess';
 import { useSopCategories } from '@/hooks/useSopCategories';
 import { sopColorStyle } from '@/lib/resources';
 import OrgPortalPreview from '@/components/owner/OrgPortalPreview';
+import ClientRoadmapEditor from '@/components/owner/ClientRoadmapEditor';
 
 const LIVE_POLL_MS = 30000;
 
@@ -467,6 +468,8 @@ function OrgOwnerDashboardInner({
             title="Shared space"
             subtitle="Live notepad for this org's consulting portal — clients see updates as you type."
           />
+
+          <ClientRoadmapEditor orgId={orgId} />
 
           <ContentAngleMapView
             orgId={orgId}
