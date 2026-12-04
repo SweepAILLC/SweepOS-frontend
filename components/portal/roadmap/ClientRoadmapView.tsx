@@ -420,23 +420,19 @@ export default function ClientRoadmapView({
                     : 'bg-white dark:bg-gray-900 border-gray-300 dark:border-white/20 text-gray-500';
               return (
                 <li key={m.month_index} className="flex-1 min-w-[8.5rem]">
-                  <button
-                    type="button"
-                    onClick={() => pickMonth(m.month_index)}
-                    aria-pressed={sel}
-                    className={`block w-full text-left rounded-md px-1 pb-1 ${sel ? 'bg-violet-500/10' : 'hover:bg-white/10'}`}
-                  >
+                  <div className={`rounded-md px-1 pb-1 ${sel ? 'bg-violet-500/10' : ''}`}>
                     <span className={`block text-xs font-semibold truncate ${sel ? 'text-violet-800 dark:text-violet-200' : 'text-gray-900 dark:text-gray-100'}`}>
                       {m.phase_name || `Month ${m.month_index}`}
                     </span>
                     <span className="block text-[10px] text-gray-500">{shortDate(m.start)} – {shortDate(m.end)}</span>
-                  </button>
+                  </div>
                   <div className="flex items-center h-7">
                     <button
                       type="button"
                       onClick={() => pickMonth(m.month_index)}
-                      aria-label={`Month ${m.month_index}${m.state === 'completed' ? ', completed' : m.state === 'current' ? ', in progress' : ''}`}
-                      className={`relative z-10 w-6 h-6 flex-shrink-0 rounded-full border-2 flex items-center justify-center text-[10px] font-bold ${node}`}
+                      aria-label={`Open month ${m.month_index}${m.state === 'completed' ? ', completed' : m.state === 'current' ? ', in progress' : ''}`}
+                      aria-pressed={sel}
+                      className={`relative z-10 w-6 h-6 hover:scale-110 transition-transform flex-shrink-0 rounded-full border-2 flex items-center justify-center text-[10px] font-bold ${node}`}
                     >
                       {m.state === 'completed' ? '✓' : m.month_index}
                     </button>
