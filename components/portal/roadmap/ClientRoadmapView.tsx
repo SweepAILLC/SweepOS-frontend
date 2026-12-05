@@ -574,7 +574,7 @@ export default function ClientRoadmapView({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 min-w-0">
               <button type="button" onClick={() => goWeek(weekIdx - 1)} disabled={!real || weekIdx <= 0} className="w-7 h-7 rounded-md text-gray-500 hover:bg-violet-500/10 hover:text-violet-700 dark:hover:text-violet-300 disabled:opacity-30 disabled:hover:bg-transparent" aria-label="Previous week">‹</button>
-              <div key={wk.week_start} className={`min-w-0 ${weekIn}`} aria-live="polite">
+              <div key={`title-${wk.week_start}`} className={`min-w-0 ${weekIn}`} aria-live="polite">
                 <h3 className="text-base font-bold text-gray-900 dark:text-gray-100 whitespace-nowrap">
                   {month.month_index === wk.month_index && month.phase_name ? `${month.phase_name} · ` : `Month ${wk.month_index} · `}Week {wk.week_in_month}
                   <span className="font-normal text-gray-400"> of {monthWeeks.length}</span>
@@ -623,7 +623,7 @@ export default function ClientRoadmapView({
             {tab === 'week' ? (
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-3 min-w-0">
-                  <div key={wk.week_start} className={weekIn}>
+                  <div key={`focus-${wk.week_start}`} className={weekIn}>
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Focus</p>
                     <p className="text-sm text-gray-700 dark:text-gray-200 whitespace-pre-wrap">
                       <Inline
@@ -686,7 +686,7 @@ export default function ClientRoadmapView({
                   </ul>
                   {editLive ? <p className="text-[10px] text-gray-400">Click a week target to override it; clear it to go back to the model. * = overridden. Month totals add up the weeks.</p> : null}
                   {wk.pro_tip || editLive ? (
-                    <div key={wk.week_start} className={`${weekIn} rounded-md border border-amber-300/50 dark:border-amber-500/30 bg-amber-50/80 dark:bg-amber-950/20 px-2.5 py-1.5`}>
+                    <div key={`tip-${wk.week_start}`} className={`${weekIn} rounded-md border border-amber-300/50 dark:border-amber-500/30 bg-amber-50/80 dark:bg-amber-950/20 px-2.5 py-1.5`}>
                       <p className="text-[11px] font-semibold text-amber-900 dark:text-amber-200">Pro tip</p>
                       <p className="text-sm text-amber-950/80 dark:text-amber-100/80">
                         <Inline value={wk.pro_tip} editable={editLive} maxLength={1000} placeholder="Add a pro tip" onSave={(v) => saveWeek({ pro_tip: v })} />
@@ -694,7 +694,7 @@ export default function ClientRoadmapView({
                     </div>
                   ) : null}
                 </div>
-                <div key={wk.week_start} className={`space-y-2 min-w-0 ${weekIn}`}>
+                <div key={`tasks-${wk.week_start}`} className={`space-y-2 min-w-0 ${weekIn}`}>
                   <ul className="space-y-1.5">{wk.tasks.length ? wk.tasks.map(taskRow) : <li className="text-sm text-gray-500">No tasks this week.</li>}</ul>
                   {real ? (
                     <form
