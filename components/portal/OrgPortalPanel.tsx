@@ -5,11 +5,30 @@ import type { ConsultingTier } from '@/types/admin';
 import { listOwnerNotices, listPortalNotices, markPortalNoticeRead } from '@/lib/consultingNotices';
 import SharedTypingPad from '@/components/portal/SharedTypingPad';
 import PortalBookingEmbed from '@/components/portal/PortalBookingEmbed';
-import PortalSopDrawer, {
-  SOP_DRAWER_WIDTH_COLLAPSED,
-  SOP_DRAWER_WIDTH_OPEN,
-} from '@/components/portal/PortalSopDrawer';
+import PortalSopDrawer from '@/components/portal/PortalSopDrawer';
 import PortalToolsSection from '@/components/portal/PortalToolsSection';
+import ClientRoadmapView from '@/components/portal/roadmap/ClientRoadmapView';
+
+export type PortalSection = 'roadmap' | 'learning' | 'book_call';
+export type LearningTab = 'shared' | 'sops' | 'resources';
+
+const SECTIONS: Array<{ id: PortalSection; label: string }> = [
+  { id: 'roadmap', label: 'Client Roadmap' },
+  { id: 'learning', label: 'Learning' },
+  { id: 'book_call', label: 'Book a Call' },
+];
+
+const LEARNING_TABS: Array<{ id: LearningTab; label: string }> = [
+  { id: 'shared', label: 'Shared Docs' },
+  { id: 'sops', label: 'SOP Library' },
+  { id: 'resources', label: 'Resources' },
+];
+
+/** Parse the `?sub=` query value; anything unknown falls back to the roadmap. */
+export function parsePortalSection(raw: unknown): PortalSection {
+  const v = Array.isArray(raw) ? raw[0] : raw;
+  return v === 'learning' || v === 'book_call' || v === 'roadmap' ? v : 'roadmap';
+}
 
 export interface OrgPortalPanelProps {
   organizationName: string | null;
@@ -18,15 +37,50 @@ export interface OrgPortalPanelProps {
   isActive?: boolean;
   /**
    * System owner previewing this org's portal (owner org view). Data loads for that
-   * org — its shared pads, SOP locks, angle map — and notices are read-only.
+   * org — its roadmap, shared pads, SOP locks — and notices are read-only.
    */
   previewOrgId?: string;
+  /** Controlled section (driven by the sidebar `?sub=`). When omitted the panel shows its own switcher. */
+  section?: PortalSection;
+  onSectionChange?: (section: PortalSection) => void;
+  /**
+   * The page hosts the SOP library as a right-hand rail (client dashboard). When set,
+   * roadmap SOP links open that rail and Learning drops its own SOP Library tab.
+   */
+  onOpenSop?: (resourceId: string) => void;
 }
 
 function tierLabel(tier: ConsultingTier | null): string | null {
-  if (tier === 'pro_consulting') return 'Pro Consulting';
-  if (tier === 'core_consulting') return 'Core Consulting';
-  return null;
+  return tier ? 'Consulting' : null;
+}
+
+function Segmented<T extends string>({
+  items,
+  value,
+  onChange,
+}: {
+  items: Array<{ id: T; label: string }>;
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div className="inline-flex flex-wrap gap-1 rounded-lg border border-gray-200 dark:border-white/10 bg-white/40 dark:bg-white/5 p-1">
+      {items.map((it) => (
+        <button
+          key={it.id}
+          type="button"
+          onClick={() => onChange(it.id)}
+          className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+            value === it.id
+              ? 'bg-violet-600 text-white shadow-sm'
+              : 'text-gray-600 dark:text-gray-300 hover:bg-white/60 dark:hover:bg-white/10'
+          }`}
+        >
+          {it.label}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 export default function OrgPortalPanel({
@@ -35,11 +89,36 @@ export default function OrgPortalPanel({
   bookingUrl,
   isActive = true,
   previewOrgId,
+  section,
+  onSectionChange,
+  onOpenSop,
 }: OrgPortalPanelProps) {
   const label = tierLabel(consultingTier);
   const canBook = Boolean(bookingUrl?.trim());
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [ownSection, setOwnSection] = useState<PortalSection>('roadmap');
+  const [learningTab, setLearningTab] = useState<LearningTab>('shared');
+  const [openSop, setOpenSop] = useState<string | null>(null);
   const [notices, setNotices] = useState<Array<{ id: string; title: string; body: string; created_at?: string; read?: boolean }>>([]);
+
+  const controlled = section !== undefined;
+  const active: PortalSection = controlled ? section : ownSection;
+
+  const go = (next: PortalSection) => {
+    if (!controlled) setOwnSection(next);
+    onSectionChange?.(next);
+  };
+
+  const learningTabs = onOpenSop ? LEARNING_TABS.filter((t) => t.id !== 'sops') : LEARNING_TABS;
+
+  const openResource = (resourceId: string) => {
+    if (onOpenSop) {
+      onOpenSop(resourceId);
+      return;
+    }
+    setOpenSop(resourceId);
+    setLearningTab('sops');
+    go('learning');
+  };
 
   useEffect(() => {
     if (!isActive) return;
@@ -61,41 +140,71 @@ export default function OrgPortalPanel({
     };
   }, [isActive, previewOrgId]);
 
+  const unread = notices.filter((n) => !n.read);
+  const heading = SECTIONS.find((s) => s.id === active)?.label ?? 'Client Roadmap';
+
   return (
-    <div className="w-full min-h-[calc(100vh-1.5rem)]">
-      <div
-        className="min-w-0 space-y-6 pl-1 sm:pl-2 transition-[padding-right] duration-300 ease-out"
-        style={{
-          paddingRight: drawerOpen ? SOP_DRAWER_WIDTH_OPEN : SOP_DRAWER_WIDTH_COLLAPSED,
-        }}
-      >
-        <div className="flex flex-wrap items-start justify-between gap-3 pr-2">
-          <div className="min-w-0">
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 truncate">
-              {organizationName || 'Organization Portal'}
-            </h2>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-              Shared notes, booking, and tools — open the SOP library on the right to study while you type.
-            </p>
+    <div className="w-full min-h-[calc(100vh-1.5rem)] space-y-6 px-1 sm:px-2">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 truncate">{heading}</h2>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            {organizationName ? (
+              <span className="text-sm text-gray-500 dark:text-gray-400">{organizationName}</span>
+            ) : null}
             {label ? (
               <span
-                className={`inline-flex mt-2 items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
-                  consultingTier === 'pro_consulting'
-                    ? 'bg-violet-500/20 text-violet-900 dark:text-violet-100 border-violet-400/40'
-                    : 'bg-blue-500/20 text-blue-900 dark:text-blue-100 border-blue-400/40'
-                }`}
+                className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-violet-500/20 text-violet-900 dark:text-violet-100 border-violet-400/40"
               >
                 {label}
               </span>
             ) : null}
           </div>
         </div>
+        {controlled ? null : <Segmented items={SECTIONS} value={active} onChange={go} />}
+      </div>
 
-        {notices.filter((n) => !n.read).length > 0 ? (
-          <div className="pr-2 space-y-2">
-            {notices
-              .filter((n) => !n.read)
-              .map((n) => (
+      {active === 'roadmap' ? (
+        <ClientRoadmapView
+          isActive={isActive}
+          orgId={previewOrgId}
+          onOpenResource={openResource}
+          onBookCall={() => go('book_call')}
+        />
+      ) : null}
+
+      {active === 'learning' ? (
+        <div className="space-y-4">
+          <Segmented items={learningTabs} value={learningTab} onChange={setLearningTab} />
+          {learningTab === 'shared' ? (
+            <SharedTypingPad
+              isActive={isActive}
+              orgId={previewOrgId}
+              title="Shared Docs"
+              subtitle="Live shared notes with your consultant — updates appear within about a second."
+            />
+          ) : null}
+          {learningTab === 'sops' && !onOpenSop ? (
+            <PortalSopDrawer
+              variant="page"
+              isActive={isActive}
+              open
+              onOpenChange={() => undefined}
+              asOrgId={previewOrgId}
+              openResourceId={openSop}
+            />
+          ) : null}
+          {learningTab === 'resources' ? (
+            <PortalToolsSection isActive={isActive} organizationName={organizationName} asOrgId={previewOrgId} />
+          ) : null}
+        </div>
+      ) : null}
+
+      {active === 'book_call' ? (
+        <div className="space-y-4">
+          {unread.length > 0 ? (
+            <div className="space-y-2">
+              {unread.map((n) => (
                 <div
                   key={n.id}
                   className="rounded-lg border border-amber-300/50 dark:border-amber-500/30 bg-amber-50/80 dark:bg-amber-950/20 px-4 py-3"
@@ -106,33 +215,23 @@ export default function OrgPortalPanel({
                       <p className="text-sm text-amber-900/80 dark:text-amber-100/80 mt-1 whitespace-pre-wrap">{n.body}</p>
                     </div>
                     {previewOrgId ? null : (
-                    <button
-                      type="button"
-                      className="text-xs text-amber-800 dark:text-amber-200 shrink-0"
-                      onClick={async () => {
-                        await markPortalNoticeRead(n.id);
-                        setNotices((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
-                      }}
-                    >
-                      Dismiss
-                    </button>
+                      <button
+                        type="button"
+                        className="text-xs text-amber-800 dark:text-amber-200 shrink-0"
+                        onClick={async () => {
+                          await markPortalNoticeRead(n.id);
+                          setNotices((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
+                        }}
+                      >
+                        Dismiss
+                      </button>
                     )}
                   </div>
                 </div>
               ))}
-          </div>
-        ) : null}
+            </div>
+          ) : null}
 
-        <div className="pr-2">
-          <SharedTypingPad
-            isActive={isActive}
-            orgId={previewOrgId}
-            title="Shared space"
-            subtitle="Live shared notes with your consultant — updates appear within about a second."
-          />
-        </div>
-
-        <div className="pr-2">
           <section className="glass-card p-5 rounded-lg border border-gray-200 dark:border-white/10">
             <div className="mb-3">
               <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 digitized-text">
@@ -149,13 +248,7 @@ export default function OrgPortalPanel({
             {canBook && bookingUrl ? <PortalBookingEmbed bookingUrl={bookingUrl} /> : null}
           </section>
         </div>
-
-        <div className="pr-2">
-          <PortalToolsSection isActive={isActive} organizationName={organizationName} asOrgId={previewOrgId} />
-        </div>
-      </div>
-
-      <PortalSopDrawer isActive={isActive} open={drawerOpen} onOpenChange={setDrawerOpen} asOrgId={previewOrgId} />
+      ) : null}
     </div>
   );
 }

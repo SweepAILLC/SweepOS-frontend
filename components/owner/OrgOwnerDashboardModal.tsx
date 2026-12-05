@@ -17,7 +17,6 @@ import { healthTrendPeriodsWithFinancesCash } from '@/lib/healthTrendMetrics';
 import { ApiCostsTrendChart } from '@/components/owner/ApiCostsTrendChart';
 import { CashAndLtvTrendChart } from '@/components/owner/OwnerHealthTrendCharts';
 import SharedTypingPad from '@/components/portal/SharedTypingPad';
-import ContentAngleMapView from '@/components/portal/ContentAngleMapView';
 import PortalKpiSnapshot from '@/components/portal/PortalKpiSnapshot';
 import KpiRepPerformancePanel from '@/components/kpi/KpiRepPerformancePanel';
 import { formatProgramDateRange } from '@/lib/dashboardTimeRange';
@@ -37,6 +36,8 @@ import { ORG_TOGGLEABLE_TAB_IDS, sopLockKey } from '@/lib/tabAccess';
 import { useSopCategories } from '@/hooks/useSopCategories';
 import { sopColorStyle } from '@/lib/resources';
 import OrgPortalPreview from '@/components/owner/OrgPortalPreview';
+import ClientRoadmapEditor from '@/components/owner/ClientRoadmapEditor';
+import type { RoadmapMetric } from '@/components/portal/roadmap/ClientRoadmapView';
 
 const LIVE_POLL_MS = 30000;
 
@@ -236,14 +237,10 @@ export type OrgOwnerDashboardModalProps = {
   // seats
   maxUserSeatsInput: string;
   setMaxUserSeatsInput: (v: string) => void;
-  consultingTierInput: '' | 'pro_consulting' | 'core_consulting';
-  setConsultingTierInput: (v: '' | 'pro_consulting' | 'core_consulting') => void;
+  consultingTierInput: '' | 'consulting';
+  setConsultingTierInput: (v: '' | 'consulting') => void;
   bookingUrlInput: string;
   setBookingUrlInput: (v: string) => void;
-  programStartInput: string;
-  setProgramStartInput: (v: string) => void;
-  programEndInput: string;
-  setProgramEndInput: (v: string) => void;
   savingOrgSettings: boolean;
   onSaveOrgSettings: () => void;
   // funnels
@@ -293,10 +290,6 @@ function OrgOwnerDashboardInner({
   setConsultingTierInput,
   bookingUrlInput,
   setBookingUrlInput,
-  programStartInput,
-  setProgramStartInput,
-  programEndInput,
-  setProgramEndInput,
   savingOrgSettings,
   onSaveOrgSettings,
   editingFunnel,
@@ -408,7 +401,36 @@ function OrgOwnerDashboardInner({
   const llm = dashboardData.llm_usage_last_30d;
   const periods = dashboardData.monthly_health_since_onboarding ?? [];
   const rangeLabel = rangeTitle(range);
-  const cashLabel = 'Cash collected';
+
+  // One deduplicated set of org metrics, shown inside the roadmap's KPI column.
+  const orgMetrics: RoadmapMetric[] = [
+    { label: `Cash · ${rangeLabel}`, value: formatUsd(dashboardData.kpi_cash_usd ?? 0) },
+    { label: 'MRR', value: formatUsd(dashboardData.kpi_mrr_usd ?? dashboardData.total_mrr ?? 0) },
+    { label: 'Avg LTV', value: formatUsd(dashboardData.kpi_avg_ltv_usd) },
+    { label: 'AOV', value: formatUsd(dashboardData.kpi_aov_usd) },
+    { label: 'Close rate', value: formatPct(dashboardData.kpi_close_rate_pct) },
+    { label: 'Show-up rate', value: formatPct(dashboardData.kpi_show_up_rate_pct) },
+    {
+      label: 'Calls booked · 30d',
+      value: (dashboardData.calls_booked_last_30d ?? 0).toLocaleString(),
+      sub: `Prior 30d: ${(dashboardData.calls_booked_previous_30d ?? 0).toLocaleString()}`,
+    },
+    { label: 'Upcoming calls', value: (dashboardData.kpi_upcoming_count ?? 0).toLocaleString() },
+    {
+      label: 'Active clients',
+      value: (dashboardData.lifecycle_active_clients_current ?? 0).toLocaleString(),
+      sub: `Tenured: ${(dashboardData.lifecycle_active_clients_previous_30d_cohort ?? 0).toLocaleString()}`,
+    },
+    {
+      label: 'Cash since onboarding',
+      value: formatUsd(dashboardData.finances_combined_since_onboarding_usd ?? dashboardData.cash_collected_since_onboarding_usd ?? 0),
+    },
+    {
+      label: 'Users / seats',
+      value: `${dashboardData.total_users ?? 0}${dashboardData.max_user_seats != null ? ` / ${dashboardData.max_user_seats}` : ''}`,
+      sub: dashboardData.max_user_seats == null ? 'Unlimited seats' : undefined,
+    },
+  ];
 
   return (
     <div className="w-full min-w-0 space-y-5" role="region" aria-labelledby="org-dash-title">
@@ -461,16 +483,18 @@ function OrgOwnerDashboardInner({
       ) : null}
 
       <div className="space-y-5">
-          {/* Shared space — top for quick access */}
+          {/* Roadmap is the org's main dashboard; org-level metrics live in its KPI column. */}
+          <ClientRoadmapEditor
+            orgId={orgId}
+            orgMetrics={orgMetrics}
+            programStart={dashboardData?.program_start_date}
+            programEnd={dashboardData?.program_end_date}
+          />
+
           <SharedTypingPad
             orgId={orgId}
             title="Shared space"
             subtitle="Live notepad for this org's consulting portal — clients see updates as you type."
-          />
-
-          <ContentAngleMapView
-            orgId={orgId}
-            organizationName={dashboardData.organization_name}
           />
 
           {/* Seats & consulting + Tab permissions — side by side */}
@@ -521,35 +545,6 @@ function OrgOwnerDashboardInner({
                   </p>
                 </div>
               ) : null}
-              <div className="pt-2 border-t border-gray-200/70 dark:border-white/10 space-y-2">
-                <div>
-                  <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Program dates</p>
-                  <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
-                    Shown on this dashboard pipeline and the org Pipeline tab.
-                  </p>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <label className="block text-xs text-gray-600 dark:text-gray-400">
-                    Start
-                    <input
-                      type="date"
-                      value={programStartInput}
-                      onChange={(e) => setProgramStartInput(e.target.value)}
-                      className="mt-1 w-full px-3 py-2 glass-input rounded-md text-sm"
-                    />
-                  </label>
-                  <label className="block text-xs text-gray-600 dark:text-gray-400">
-                    End
-                    <input
-                      type="date"
-                      value={programEndInput}
-                      min={programStartInput || undefined}
-                      onChange={(e) => setProgramEndInput(e.target.value)}
-                      className="mt-1 w-full px-3 py-2 glass-input rounded-md text-sm"
-                    />
-                  </label>
-                </div>
-              </div>
               <ShinyButton
                 onClick={onSaveOrgSettings}
                 disabled={savingOrgSettings}
@@ -601,7 +596,7 @@ function OrgOwnerDashboardInner({
                 <ToggleSwitch
                   checked={Boolean(consultingTierInput)}
                   onChange={(on) =>
-                    setConsultingTierInput(on ? consultingTierInput || 'core_consulting' : '')
+                    setConsultingTierInput(on ? 'consulting' : '')
                   }
                   onLabel="On"
                   offLabel="Off"
@@ -667,77 +662,6 @@ function OrgOwnerDashboardInner({
             rangeEnd={kpiRangeEnd}
           />
 
-          {/* Terminal KPIs + time scope */}
-          <section className="glass-card p-3 sm:p-4 rounded-xl border border-gray-200 dark:border-white/10">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-              <div>
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                  Key metrics
-                </h3>
-                <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
-                  Same Terminal KPI set for this org · Stripe + Whop + Manual
-                </p>
-              </div>
-              <span className="text-[11px] text-gray-500 dark:text-gray-400">{rangeLabel}</span>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-1.5 sm:gap-2 min-w-0">
-              <div className="bg-gray-50 dark:bg-gray-700/50 rounded-md px-2 py-1.5 sm:px-2.5 sm:py-2 min-w-0">
-                <p className="text-sm sm:text-base font-bold tabular-nums text-gray-900 dark:text-gray-100 truncate">
-                  {formatUsd(dashboardData.kpi_cash_usd ?? 0)}
-                </p>
-                <p className="text-[10px] sm:text-[11px] text-gray-600 dark:text-gray-400 mt-0.5 leading-snug">
-                  {cashLabel}
-                </p>
-              </div>
-              <div className="bg-gray-50 dark:bg-gray-700/50 rounded-md px-2 py-1.5 sm:px-2.5 sm:py-2 min-w-0">
-                <p className="text-sm sm:text-base font-bold tabular-nums text-gray-900 dark:text-gray-100 truncate">
-                  {formatUsd(dashboardData.kpi_mrr_usd ?? dashboardData.total_mrr ?? 0)}
-                </p>
-                <p className="text-[10px] sm:text-[11px] text-gray-600 dark:text-gray-400 mt-0.5">MRR</p>
-              </div>
-              <div className="bg-gray-50 dark:bg-gray-700/50 rounded-md px-2 py-1.5 sm:px-2.5 sm:py-2 min-w-0">
-                <p className="text-sm sm:text-base font-bold tabular-nums text-gray-900 dark:text-gray-100 truncate">
-                  {formatUsd(dashboardData.kpi_avg_ltv_usd)}
-                </p>
-                <p className="text-[10px] sm:text-[11px] text-gray-600 dark:text-gray-400 mt-0.5">
-                  Avg LTV
-                </p>
-              </div>
-              <div className="bg-gray-50 dark:bg-gray-700/50 rounded-md px-2 py-1.5 sm:px-2.5 sm:py-2 min-w-0">
-                <p className="text-sm sm:text-base font-bold tabular-nums text-gray-900 dark:text-gray-100 truncate">
-                  {(dashboardData.kpi_upcoming_count ?? 0).toLocaleString()}
-                </p>
-                <p className="text-[10px] sm:text-[11px] text-gray-600 dark:text-gray-400 mt-0.5">
-                  Upcoming (in range)
-                </p>
-              </div>
-              <div className="bg-gray-50 dark:bg-gray-700/50 rounded-md px-2 py-1.5 sm:px-2.5 sm:py-2 min-w-0">
-                <p className="text-sm sm:text-base font-bold tabular-nums text-gray-900 dark:text-gray-100 truncate">
-                  {formatUsd(dashboardData.kpi_aov_usd)}
-                </p>
-                <p className="text-[10px] sm:text-[11px] text-gray-600 dark:text-gray-400 mt-0.5">
-                  AOV
-                </p>
-              </div>
-              <div className="bg-gray-50 dark:bg-gray-700/50 rounded-md px-2 py-1.5 sm:px-2.5 sm:py-2 min-w-0">
-                <p className="text-sm sm:text-base font-bold tabular-nums text-gray-900 dark:text-gray-100 truncate">
-                  {formatPct(dashboardData.kpi_close_rate_pct)}
-                </p>
-                <p className="text-[10px] sm:text-[11px] text-gray-600 dark:text-gray-400 mt-0.5">
-                  Sales close rate
-                </p>
-              </div>
-              <div className="bg-gray-50 dark:bg-gray-700/50 rounded-md px-2 py-1.5 sm:px-2.5 sm:py-2 min-w-0">
-                <p className="text-sm sm:text-base font-bold tabular-nums text-gray-900 dark:text-gray-100 truncate">
-                  {formatPct(dashboardData.kpi_show_up_rate_pct)}
-                </p>
-                <p className="text-[10px] sm:text-[11px] text-gray-600 dark:text-gray-400 mt-0.5">
-                  Show-up rate
-                </p>
-              </div>
-            </div>
-          </section>
-
           <OrgPipelineDiagram
             clientsByStatus={dashboardData.clients_by_status || {}}
             totalClients={dashboardData.total_clients}
@@ -745,80 +669,14 @@ function OrgOwnerDashboardInner({
             programEnd={dashboardData.program_end_date}
           />
 
-          {/* Growth since platform onboarding — mirrors Owner Health */}
-          <section className="space-y-4">
-            <div>
-              <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 digitized-text">
-                Growth since onboarding
-              </h3>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                Holistic coaching & revenue signals for this org since joining Sweep
-                {dashboardData.organization_onboarded_at
-                  ? ` (${new Date(dashboardData.organization_onboarded_at).toLocaleDateString(undefined, {
-                      dateStyle: 'medium',
-                    })})`
-                  : ''}
-                .
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              <div className="rounded-xl border border-gray-200 dark:border-white/10 bg-white/60 dark:bg-white/5 p-3">
-                <p className="text-[10px] digitized-text text-gray-500">Cash since onboarding</p>
-                <p className="text-xl font-bold tabular-nums text-gray-900 dark:text-gray-100">
-                  {formatUsd(
-                    dashboardData.finances_combined_since_onboarding_usd ??
-                      dashboardData.cash_collected_since_onboarding_usd ??
-                      0,
-                    2
-                  )}
-                </p>
-                <p className="text-[10px] text-gray-500 mt-0.5">Post-onboarding processor cash</p>
-              </div>
-              <div className="rounded-xl border border-gray-200 dark:border-white/10 bg-white/60 dark:bg-white/5 p-3">
-                <p className="text-[10px] digitized-text text-gray-500">Show-up rate (30d)</p>
-                <p className="text-xl font-bold tabular-nums text-gray-900 dark:text-gray-100">
-                  {formatPct(dashboardData.show_up_rate_last_30d_pct)}
-                </p>
-              </div>
-              <div className="rounded-xl border border-gray-200 dark:border-white/10 bg-white/60 dark:bg-white/5 p-3">
-                <p className="text-[10px] digitized-text text-gray-500">Sales close rate (30d)</p>
-                <p className="text-xl font-bold tabular-nums text-gray-900 dark:text-gray-100">
-                  {formatPct(dashboardData.close_rate_last_30d_pct)}
-                </p>
-              </div>
-              <div className="rounded-xl border border-gray-200 dark:border-white/10 bg-white/60 dark:bg-white/5 p-3">
-                <p className="text-[10px] digitized-text text-gray-500">Calls booked (30d)</p>
-                <p className="text-xl font-bold tabular-nums text-gray-900 dark:text-gray-100">
-                  {(dashboardData.calls_booked_last_30d ?? 0).toLocaleString()}
-                </p>
-                <p className="text-[10px] text-gray-500 mt-0.5">
-                  Prior 30d: {(dashboardData.calls_booked_previous_30d ?? 0).toLocaleString()}
-                </p>
-              </div>
-              <div className="rounded-xl border border-gray-200 dark:border-white/10 bg-white/60 dark:bg-white/5 p-3">
-                <p className="text-[10px] digitized-text text-gray-500">Active clients</p>
-                <p className="text-xl font-bold tabular-nums text-gray-900 dark:text-gray-100">
-                  {(dashboardData.lifecycle_active_clients_current ?? 0).toLocaleString()}
-                </p>
-                <p className="text-[10px] text-gray-500 mt-0.5">
-                  Tenured active:{' '}
-                  {(dashboardData.lifecycle_active_clients_previous_30d_cohort ?? 0).toLocaleString()}
-                </p>
-              </div>
-              <div className="rounded-xl border border-gray-200 dark:border-white/10 bg-white/60 dark:bg-white/5 p-3">
-                <p className="text-[10px] digitized-text text-gray-500">Users / seats</p>
-                <p className="text-xl font-bold tabular-nums text-gray-900 dark:text-gray-100">
-                  {dashboardData.total_users ?? 0}
-                  {dashboardData.max_user_seats != null
-                    ? ` / ${dashboardData.max_user_seats}`
-                    : ''}
-                </p>
-                <p className="text-[10px] text-gray-500 mt-0.5">
-                  {dashboardData.max_user_seats == null ? 'Unlimited seats' : 'Seat limit'}
-                </p>
-              </div>
-            </div>
-
+          {/* Trends since platform onboarding (headline numbers live in the roadmap KPI column) */}
+          <section className="space-y-2">
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 digitized-text">
+              Trends since onboarding
+              {dashboardData.organization_onboarded_at
+                ? ` · ${new Date(dashboardData.organization_onboarded_at).toLocaleDateString(undefined, { dateStyle: 'medium' })}`
+                : ''}
+            </h3>
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
               <div className="glass-card p-4 rounded-xl border border-gray-200 dark:border-white/10">
                 <CashAndLtvTrendChart data={periods} />

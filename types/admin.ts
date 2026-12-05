@@ -1,4 +1,5 @@
-export type ConsultingTier = 'pro_consulting' | 'core_consulting';
+/** One consulting program: on ('consulting') or off (null). */
+export type ConsultingTier = 'consulting';
 
 export interface Organization {
   id: string;

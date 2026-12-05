@@ -52,10 +52,16 @@ export function sopLockKey(slug: string): string {
   return `sop:${slug}`;
 }
 
-export const CONSULTING_TIERS = ['pro_consulting', 'core_consulting'] as const;
+/** Values that mean consulting is on. Pro/core are pre-migration-125 values; they behaved the same. */
+export const CONSULTING_TIERS = ['consulting', 'pro_consulting', 'core_consulting'] as const;
 
 export function hasConsultingTier(tier: string | null | undefined): boolean {
-  return tier === 'pro_consulting' || tier === 'core_consulting';
+  return (CONSULTING_TIERS as readonly string[]).includes(String(tier ?? '').trim());
+}
+
+/** 'consulting' when consulting is on, else null. */
+export function normalizeConsultingTier(tier: string | null | undefined): 'consulting' | null {
+  return hasConsultingTier(tier) ? 'consulting' : null;
 }
 
 export function isOrgAdminRole(userRole: string): boolean {

@@ -2,9 +2,11 @@ import { useState, useEffect, type ReactNode } from 'react';
 import { useRouter } from 'next/router';
 import type { TabId } from '@/lib/tabs';
 import { parseSalesDataSub, type SalesDataSub } from '@/components/ui/SalesDataPanel';
+import { parsePortalSection, type PortalSection } from '@/components/portal/OrgPortalPanel';
 import {
   canAccessBottomNavTab,
   canAccessTab,
+  hasConsultingTier,
   shouldShowNavTab as shouldShowNavTabFn,
 } from '@/lib/tabAccess';
 import { useSidebar } from '@/contexts/SidebarContext';
@@ -92,6 +94,37 @@ const SALES_SUBS: { id: SalesDataSub; label: string; icon: ReactNode }[] = [
   },
 ];
 
+// Consulting clients' Program (?tab=org_portal&sub=roadmap | learning | book_call).
+const PORTAL_SUBS: { id: PortalSection; label: string; icon: ReactNode }[] = [
+  {
+    id: 'roadmap',
+    label: 'Roadmap',
+    icon: (
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden className="w-4 h-4 flex-shrink-0">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+      </svg>
+    ),
+  },
+  {
+    id: 'learning',
+    label: 'Learning',
+    icon: (
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden className="w-4 h-4 flex-shrink-0">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+      </svg>
+    ),
+  },
+  {
+    id: 'book_call',
+    label: 'Book a Call',
+    icon: (
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden className="w-4 h-4 flex-shrink-0">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+      </svg>
+    ),
+  },
+];
+
 function NavIcon({ children }: { children: ReactNode }) {
   return (
     <span className={`flex-shrink-0 w-5 h-5 flex items-center justify-center [&>svg]:w-5 [&>svg]:h-5`}>
@@ -106,6 +139,11 @@ const TAB_TAGS: Partial<Record<TabId, string>> = {
 };
 
 const TAB_ICONS: Partial<Record<TabId, ReactNode>> = {
+  org_portal: (
+    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden className={iconClass}>
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+    </svg>
+  ),
   terminal: (
     <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden className={iconClass}>
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
@@ -175,11 +213,15 @@ export default function Navbar({
   const salesSub = parseSalesDataSub(router.query.sub);
   const [marketingOpen, setMarketingOpen] = useState(activeTab === 'content_studio');
   const [salesOpen, setSalesOpen] = useState(activeTab === 'call_library');
+  const portalSub = parsePortalSection(router.query.sub);
+  // Program stays open by default — it's the consulting client's home.
+  const [portalOpen, setPortalOpen] = useState(true);
 
   // A group is open while its tab is active; it collapses as soon as another tab is chosen.
   useEffect(() => {
     setMarketingOpen(activeTab === 'content_studio');
     setSalesOpen(activeTab === 'call_library');
+    if (activeTab === 'org_portal') setPortalOpen(true);
   }, [activeTab]);
   const {
     collapsed,
@@ -220,7 +262,7 @@ export default function Navbar({
     if (tab === 'owner') return Boolean(isOwner);
     if (tab === 'settings') return true;
     if (tab === 'org_portal') {
-      return Boolean(isSystemOwner) || consultingTier === 'pro_consulting' || consultingTier === 'core_consulting';
+      return Boolean(isSystemOwner) || hasConsultingTier(consultingTier);
     }
     if (tab === 'intelligence') {
       const role = String(userRole || 'member').toLowerCase();
@@ -499,6 +541,18 @@ export default function Navbar({
   const navLinks = (
     <>
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain py-2 px-2 space-y-1">
+        {/* System owners use org_portal as the Owner Panel, so the client Program group is consulting-only. */}
+        {canOpenOrgPortal &&
+          !isSystemOwner &&
+          navGroup({
+            tab: 'org_portal',
+            label: 'Program',
+            groupId: 'nav-program-group',
+            subs: PORTAL_SUBS,
+            currentSub: portalSub,
+            open: portalOpen,
+            setOpen: setPortalOpen,
+          })}
         {shouldShowTab('terminal') && tabBtn('terminal', 'Terminal')}
         {shouldShowTab('pipeline') && tabBtn('pipeline', 'Pipeline')}
         {shouldShowTab('funnels') && tabBtn('funnels', 'Funnels')}

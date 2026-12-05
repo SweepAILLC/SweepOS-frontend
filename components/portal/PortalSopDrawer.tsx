@@ -53,6 +53,10 @@ type PortalSopDrawerProps = {
   allowManage?: boolean;
   /** System owner previewing an org: that org's SOP locks apply. */
   asOrgId?: string;
+  /** 'drawer' (default): fixed right rail. 'page': a normal always-open card (Learning page). */
+  variant?: 'drawer' | 'page';
+  /** Open this SOP (resource_id) once docs load — e.g. from a roadmap task link. */
+  openResourceId?: string | null;
 };
 
 const UNCATEGORIZED = 'uncategorized';
@@ -312,7 +316,11 @@ export default function PortalSopDrawer({
   onOpenChange,
   allowManage = false,
   asOrgId,
+  variant = 'drawer',
+  openResourceId = null,
 }: PortalSopDrawerProps) {
+  const isPage = variant === 'page';
+  if (isPage) open = true;
   const [docs, setDocs] = useState<Resource[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -530,6 +538,17 @@ export default function PortalSopDrawer({
     setActiveSop(null);
   };
 
+  // Deep-link: open the requested SOP once the catalog has loaded.
+  useEffect(() => {
+    if (!openResourceId || docs.length === 0) return;
+    const hit = docs.find((d) => d.id === openResourceId);
+    if (hit) {
+      setActiveSop(hit);
+      onOpenChange(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openResourceId, docs]);
+
   const handleCreated = async (resourceId: string) => {
     setShowCreate(false);
     await loadDocs();
@@ -553,7 +572,7 @@ export default function PortalSopDrawer({
       <style jsx global>{RESOURCE_MD_STYLES}</style>
 
       {/* Mobile dimmer when open */}
-      {open ? (
+      {open && !isPage ? (
         <button
           type="button"
           className="fixed inset-0 z-[45] bg-black/35 md:hidden"
@@ -563,12 +582,20 @@ export default function PortalSopDrawer({
       ) : null}
 
       <aside
-        className="fixed right-0 bottom-0 z-[46] flex flex-col border-l border-gray-200 dark:border-white/10 bg-white/95 dark:bg-gray-950/95 backdrop-blur shadow-[-8px_0_24px_rgba(0,0,0,0.06)] transition-[width] duration-300 ease-out"
-        style={{
-          width: open ? SOP_DRAWER_WIDTH_OPEN : SOP_DRAWER_WIDTH_COLLAPSED,
-          // The owner org view sets this to its banner height so the drawer starts below it.
-          top: 'var(--portal-overlay-top, 0px)',
-        }}
+        className={
+          isPage
+            ? 'relative flex flex-col w-full h-[calc(100vh-13rem)] min-h-[28rem] rounded-xl border border-gray-200 dark:border-white/10 bg-white/95 dark:bg-gray-950/60 overflow-hidden'
+            : 'fixed right-0 bottom-0 z-[46] flex flex-col border-l border-gray-200 dark:border-white/10 bg-white/95 dark:bg-gray-950/95 backdrop-blur shadow-[-8px_0_24px_rgba(0,0,0,0.06)] transition-[width] duration-300 ease-out'
+        }
+        style={
+          isPage
+            ? undefined
+            : {
+                width: open ? SOP_DRAWER_WIDTH_OPEN : SOP_DRAWER_WIDTH_COLLAPSED,
+                // The owner org view sets this to its banner height so the drawer starts below it.
+                top: 'var(--portal-overlay-top, 0px)',
+              }
+        }
         aria-expanded={open}
       >
         {!open ? (
@@ -615,6 +642,7 @@ export default function PortalSopDrawer({
                   </p>
                 ) : null}
               </div>
+              {isPage ? null : (
               <button
                 type="button"
                 onClick={collapse}
@@ -625,6 +653,7 @@ export default function PortalSopDrawer({
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
               </button>
+              )}
             </div>
 
             {!activeSop ? (
