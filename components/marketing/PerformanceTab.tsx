@@ -10,6 +10,7 @@ import {
   InstagramTrendPoint,
 } from '@/lib/api';
 import { formatApiError } from '@/lib/apiError';
+import ContentToClientsCard from '@/components/marketing/ContentToClientsCard';
 import {
   ResponsiveContainer,
   LineChart,
@@ -567,6 +568,8 @@ export default function PerformanceTab() {
               ) : null}
             </section>
           ) : null}
+
+          <ContentToClientsCard days={days} />
 
           <section className="space-y-3">
             <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Top posts</h3>
