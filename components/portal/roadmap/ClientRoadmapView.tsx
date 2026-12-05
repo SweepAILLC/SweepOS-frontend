@@ -87,15 +87,18 @@ function pct(a: number, b: number | null | undefined): number {
 
 const compactCount = (v: number) => new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 }).format(v);
 
-const CONTENT_SOURCE_LABEL: Record<ContentRateSource, string> = {
+type ContentBasis = ContentRateSource | 'mixed';
+const CONTENT_SOURCE_LABEL: Record<ContentBasis, string> = {
   coach: 'set by coach',
   history: 'from your last 180 days',
+  mixed: 'coach-set and from your last 180 days',
   starter: 'starter estimate until there are 5 organic clients',
 };
-/** Least reliable source among the content rates, for one honest label. */
-function worstSource(sources: Record<ContentRateKey, ContentRateSource>): ContentRateSource {
+/** One honest label for the content rates: any estimate wins, then a coach/history mix. */
+function worstSource(sources: Record<ContentRateKey, ContentRateSource>): ContentBasis {
   const all = Object.values(sources);
-  return all.includes('starter') ? 'starter' : all.includes('history') ? 'history' : 'coach';
+  if (all.includes('starter')) return 'starter';
+  return all.includes('coach') && all.includes('history') ? 'mixed' : all.includes('coach') ? 'coach' : 'history';
 }
 
 /**
