@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import {
+  CONTENT_RATE_KEYS,
   PACE_LABEL,
   RATE_KEYS,
   RATE_LABELS,
@@ -23,6 +24,9 @@ import {
   updateTask,
   upsertRoadmap,
   weekdayShort,
+  type AnyRateKey,
+  type ContentRateKey,
+  type ContentRateSource,
   type PaceStatus,
   type RateKey,
   type RoadmapTask,
@@ -79,6 +83,19 @@ function isoDays(a: string, b: string): number {
 function pct(a: number, b: number | null | undefined): number {
   if (!b || b <= 0) return 0;
   return Math.max(0, Math.min(100, (a / b) * 100));
+}
+
+const compactCount = (v: number) => new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 }).format(v);
+
+const CONTENT_SOURCE_LABEL: Record<ContentRateSource, string> = {
+  coach: 'set by coach',
+  history: 'from your last 180 days',
+  starter: 'starter estimate until there are 5 organic clients',
+};
+/** Least reliable source among the content rates, for one honest label. */
+function worstSource(sources: Record<ContentRateKey, ContentRateSource>): ContentRateSource {
+  const all = Object.values(sources);
+  return all.includes('starter') ? 'starter' : all.includes('history') ? 'history' : 'coach';
 }
 
 /**
@@ -305,15 +322,15 @@ export default function ClientRoadmapView({
   // Same chain for every funnel. Bars build through the month toward the month's goal and
   // start over next month; this week's numbers sit underneath (count targets can be overridden).
   const mtd = wk.month_to_date;
-  const metric = (label: string, key: TargetKey, money_ = false) => ({
+  const metric = (label: string, key: TargetKey | 'posts' | 'views', kind: 'count' | 'money' | 'content' = 'count') => ({
     label,
     key,
-    money: money_,
-    actual: wk.actuals[key],
+    money: kind === 'money',
+    actual: wk.actuals[key] ?? 0,
     target: wk.targets[key],
-    mtdActual: mtd ? mtd.actuals[key] : wk.actuals[key],
+    mtdActual: (mtd ? mtd.actuals[key] : wk.actuals[key]) ?? 0,
     mtdTarget: mtd ? mtd.month_targets[key] : wk.targets[key],
-    override: money_ ? undefined : key,
+    override: kind === 'count' ? (key as TargetKey) : undefined,
   });
   const metrics = [
     metric('Leads', 'leads'),
@@ -321,8 +338,11 @@ export default function ClientRoadmapView({
     metric('Showed', 'calls_taken'),
     metric('Qualified', 'qualified'),
     metric('New clients', 'closes'),
-    metric('Cash collected', 'revenue_cents', true),
+    metric('Cash collected', 'revenue_cents', 'money'),
   ];
+  // Content model: posts and views this month's new-client target needs (Instagram actuals).
+  const contentMetrics = [metric('Posts', 'posts', 'content'), metric('Views', 'views', 'content')];
+  const cm = header.content_model;
   const monthWeeks = view.weeks.filter((w) => w.month_index === wk.month_index);
   const weekIn = slide ? `roadmap-week-in-${slide}` : '';
   /** A different week was picked and is still loading: dim the panel so the click registers at once. */
@@ -447,6 +467,16 @@ export default function ClientRoadmapView({
               {[
                 header.required_inputs.leads != null ? `${num(header.required_inputs.leads)} leads` : null,
                 header.required_inputs.calls_booked != null ? `${num(header.required_inputs.calls_booked)} booked` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          ) : null}
+          {header.required_inputs.posts != null || header.required_inputs.views != null ? (
+            <p className="text-[11px] text-gray-500 truncate" title="Posts and views to bring in the organic share of those clients">
+              {[
+                header.required_inputs.posts != null ? `~${num(header.required_inputs.posts, 0)} posts` : null,
+                header.required_inputs.views != null ? `~${compactCount(header.required_inputs.views)} views` : null,
               ]
                 .filter(Boolean)
                 .join(' · ')}
@@ -631,12 +661,22 @@ export default function ClientRoadmapView({
                   </div>
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Month {wk.month_index} so far</p>
                   <ul className="space-y-2 -mt-1">
-                    {metrics.map((m) => {
-                      const fmt = (v: number) => (m.money ? money(v) : num(v, 0));
+                    {[...metrics, ...contentMetrics].map((m) => {
+                      const fmt = (v: number) => (m.money ? money(v) : m.key === 'views' ? compactCount(v) : num(v, 0));
                       const key = m.override;
                       const overridden = key ? wk.target_overrides[key] != null : false;
                       return (
                         <li key={m.label}>
+                          {m.key === 'posts' ? (
+                            <p className="pt-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-500 border-t border-gray-200 dark:border-white/10">
+                              Content needed
+                              {cm ? (
+                                <span className="ml-1 normal-case tracking-normal font-normal text-gray-400">
+                                  · {CONTENT_SOURCE_LABEL[worstSource(cm.sources)]}
+                                </span>
+                              ) : null}
+                            </p>
+                          ) : null}
                           <div className="flex justify-between gap-2 text-xs">
                             <span className="text-gray-600 dark:text-gray-300">{m.label}</span>
                             <span className="font-semibold text-gray-900 dark:text-gray-100 tabular-nums">
@@ -804,7 +844,7 @@ export default function ClientRoadmapView({
                         placeholder="—"
                         onSave={(x) => {
                           const n = Number(x);
-                          const next: Partial<Record<RateKey, number>> = { ...roadmap.rates };
+                          const next: Partial<Record<AnyRateKey, number>> = { ...roadmap.rates };
                           if (x === '' || !Number.isFinite(n) || n <= 0) delete next[k];
                           else next[k] = Math.min(100, n);
                           return saveSettings({ rates: next });
@@ -816,6 +856,46 @@ export default function ClientRoadmapView({
                 );
               })}
             </div>
+            {cm ? (
+              <div className="mt-2">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-500 mb-1">Content model</p>
+                <div className="grid grid-cols-3 gap-1 text-center">
+                  {CONTENT_RATE_KEYS.map((k) => {
+                    const v = cm.rates[k];
+                    const label = k === 'organicPct' ? 'From organic' : k === 'postsPerClient' ? 'Posts / client' : 'Views / client';
+                    const shown = k === 'organicPct' ? `${num(v, 0)}%` : k === 'viewsPerClient' ? compactCount(v) : num(v, 1);
+                    const src = cm.sources[k];
+                    return (
+                      <div key={k} className="rounded bg-gray-50 dark:bg-white/[0.04] px-1 py-1" title={CONTENT_SOURCE_LABEL[src]}>
+                        <p className={`text-xs font-bold tabular-nums ${src === 'starter' ? 'text-gray-500 italic' : 'text-gray-900 dark:text-gray-100'}`}>
+                          <Inline
+                            value={roadmap.rates[k] != null ? String(roadmap.rates[k]) : ''}
+                            display={shown}
+                            editable={editLive}
+                            inputMode="decimal"
+                            placeholder={shown}
+                            onSave={(x) => {
+                              const n = Number(x);
+                              const next: Partial<Record<AnyRateKey, number>> = { ...roadmap.rates };
+                              if (x === '' || !Number.isFinite(n) || n <= 0) delete next[k];
+                              else next[k] = k === 'organicPct' ? Math.min(100, n) : n;
+                              return saveSettings({ rates: next });
+                            }}
+                          />
+                        </p>
+                        <p className="text-[9px] leading-tight text-gray-500">{label}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+                <p className="mt-1 text-[10px] text-gray-400">
+                  {worstSource(cm.sources) === 'starter'
+                    ? 'Estimates until this account has 5 organic clients.'
+                    : `Last ${cm.history.window_days} days: ${cm.history.posts} posts, ${compactCount(cm.history.views)} views, ${cm.history.organic_clients} organic clients.`}
+                  {editLive ? ' Click a value to set it; clear it to go back.' : ''}
+                </p>
+              </div>
+            ) : null}
             {orgMetrics?.length ? (
               <div className="grid grid-cols-2 gap-1.5 mt-2">
                 {orgMetrics.map((m) => (

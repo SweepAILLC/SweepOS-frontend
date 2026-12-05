@@ -17,6 +17,11 @@ export type FunnelMode = 'organic_dm' | 'paid_vsl';
 /** One funnel-agnostic chain: leads → booked → showed → qualified → new clients. */
 export type RateKey = 'leadToBookPct' | 'showPct' | 'qualifiedPct' | 'closePct';
 export const RATE_KEYS: RateKey[] = ['leadToBookPct', 'showPct', 'qualifiedPct', 'closePct'];
+/** Content model: new clients → organic share → posts / views per organic client. */
+export type ContentRateKey = 'organicPct' | 'postsPerClient' | 'viewsPerClient';
+export const CONTENT_RATE_KEYS: ContentRateKey[] = ['organicPct', 'postsPerClient', 'viewsPerClient'];
+export type ContentRateSource = 'coach' | 'history' | 'starter';
+export type AnyRateKey = RateKey | ContentRateKey;
 export type TargetKey = 'revenue_cents' | 'closes' | 'qualified' | 'calls_taken' | 'calls_booked' | 'leads';
 
 export interface IntangibleGoal {
@@ -61,12 +66,15 @@ export interface RoadmapTask {
   completed_at: string | null;
 }
 
-export type WeekTargets = Partial<Record<TargetKey, number | null>> & {
+export type WeekTargets = Partial<Record<TargetKey | 'posts' | 'views', number | null>> & {
   per_day_booked?: number | null;
   per_day_leads?: number | null;
 };
 
-export type WeekActuals = Record<'revenue_cents' | 'closes' | 'qualified' | 'calls_taken' | 'calls_booked' | 'leads', number>;
+export type WeekActuals = Record<'revenue_cents' | 'closes' | 'qualified' | 'calls_taken' | 'calls_booked' | 'leads', number> & {
+  posts?: number;
+  views?: number;
+};
 
 export interface RoadmapWeekDetail {
   week_start: string;
@@ -115,7 +123,7 @@ export interface RoadmapSettings {
   target_monthly_revenue_cents: number;
   aov_cents: number;
   funnel_mode: FunnelMode;
-  rates: Partial<Record<RateKey, number>>;
+  rates: Partial<Record<AnyRateKey, number>>;
   template_key: string | null;
   published_at: string | null;
   updated_at: string;
@@ -127,7 +135,20 @@ export interface RoadmapView {
   header: {
     target_monthly_revenue_cents: number;
     current_monthly_revenue_cents: number;
-    required_inputs: { new_clients: number | null; qualified: number | null; calls_booked: number | null; leads: number | null };
+    required_inputs: {
+      new_clients: number | null;
+      qualified: number | null;
+      calls_booked: number | null;
+      leads: number | null;
+      posts?: number | null;
+      views?: number | null;
+    };
+    /** Where the posts/views model's rates come from. */
+    content_model?: {
+      rates: Record<ContentRateKey, number>;
+      sources: Record<ContentRateKey, ContentRateSource>;
+      history: { window_days: number; posts: number; views: number; clients: number; organic_clients: number };
+    };
   };
   pacing: RoadmapPacing;
   months: RoadmapMonth[];
@@ -214,7 +235,7 @@ export async function upsertRoadmap(
     baseline_monthly_revenue_cents: number;
     target_monthly_revenue_cents: number;
     aov_cents: number;
-    rates: Partial<Record<RateKey, number>>;
+    rates: Partial<Record<AnyRateKey, number>>;
   }>
 ): Promise<RoadmapView> {
   const r = await axios.put(base(orgId), body, cfg());

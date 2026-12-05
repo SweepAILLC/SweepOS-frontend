@@ -6,11 +6,13 @@ import {
   dollarsInput,
   isoAddDays,
   isoAddMonths,
+  CONTENT_RATE_KEYS,
   RATE_KEYS,
   RATE_LABELS,
   setPublished,
   toCents,
   upsertRoadmap,
+  type AnyRateKey,
   type RateKey,
   type RoadmapView,
 } from '@/lib/clientRoadmap';
@@ -50,7 +52,9 @@ function SetupPanel({ orgId, data, act, busy }: { orgId: string; data: RoadmapVi
 
   const save = () =>
     act(async () => {
-      const clean: Partial<Record<RateKey, number>> = {};
+      // Funnel rates come from this form; content-model rates are edited on the dashboard, so keep them.
+      const clean: Partial<Record<AnyRateKey, number>> = {};
+      for (const k of CONTENT_RATE_KEYS) if (r.rates?.[k] != null) clean[k] = r.rates[k];
       for (const k of RATE_KEYS) {
         const v = Number(rates[k]);
         if (rates[k] && Number.isFinite(v) && v > 0) clean[k] = v;
