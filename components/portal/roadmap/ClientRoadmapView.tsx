@@ -13,7 +13,6 @@ import {
   money,
   num,
   placeholderRoadmapView,
-  rampGoals,
   setGoalDone,
   setTaskDone,
   shortDate,
@@ -96,6 +95,7 @@ function Inline({
   className = '',
   maxLength = 2000,
   inputMode,
+  type = 'text',
 }: {
   value: string;
   onSave: (v: string) => unknown;
@@ -106,6 +106,7 @@ function Inline({
   className?: string;
   maxLength?: number;
   inputMode?: 'numeric' | 'decimal';
+  type?: 'text' | 'date';
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
@@ -145,7 +146,7 @@ function Inline({
   return multiline ? (
     <textarea autoFocus rows={3} maxLength={maxLength} value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={onKeyDown} className={fieldCls} />
   ) : (
-    <input autoFocus maxLength={maxLength} inputMode={inputMode} value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={onKeyDown} className={fieldCls} />
+    <input autoFocus type={type} maxLength={maxLength} inputMode={inputMode} value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={onKeyDown} className={fieldCls} />
   );
 }
 
@@ -260,11 +261,8 @@ export default function ClientRoadmapView({
   const editLive = canEdit && real;
 
   // ----- coach saves -----------------------------------------------------------
-  const saveSettings = (body: Parameters<typeof upsertRoadmap>[1], ramp = false) =>
-    run(async () => {
-      await upsertRoadmap(orgId!, body);
-      if (ramp) await rampGoals(orgId!);
-    });
+  // Goal, current revenue and program dates re-scale the plan server-side.
+  const saveSettings = (body: Parameters<typeof upsertRoadmap>[1]) => run(() => upsertRoadmap(orgId!, body));
   const saveMonth = (body: Parameters<typeof updateMonth>[2]) => run(() => updateMonth(orgId!, month.month_index, body));
   const saveWeek = (body: Parameters<typeof updateCoachWeek>[2]) => run(() => updateCoachWeek(orgId!, wk.week_start, body));
   const saveGoals = (goals: Array<{ id?: string; text: string; done?: boolean }>) => saveMonth({ intangible_goals: goals });
@@ -361,7 +359,16 @@ export default function ClientRoadmapView({
       {/* Goal · current · required · pacing — one strip */}
       <section className={`${card} p-3 grid gap-3 grid-cols-2 md:grid-cols-[1fr_1fr_1fr_1.4fr] items-center`}>
         <div className="min-w-0">
-          <p className="text-[11px] text-gray-500 dark:text-gray-400">Goal by {shortDate(roadmap.end_date)}</p>
+          <p className="text-[11px] text-gray-500 dark:text-gray-400">
+            Goal by{' '}
+            <Inline
+              type="date"
+              value={roadmap.end_date}
+              display={shortDate(roadmap.end_date)}
+              editable={editLive}
+              onSave={(v) => v && saveSettings({ end_date: v })}
+            />
+          </p>
           <p className="text-lg font-bold text-gray-900 dark:text-gray-100 truncate">
             <Inline
               value={dollarsInput(header.target_monthly_revenue_cents)}
@@ -369,13 +376,35 @@ export default function ClientRoadmapView({
               editable={editLive}
               inputMode="numeric"
               placeholder="Set goal"
-              onSave={(v) => saveSettings({ target_monthly_revenue_cents: toCents(v) }, true)}
+              onSave={(v) => saveSettings({ target_monthly_revenue_cents: toCents(v) })}
             />
           </p>
         </div>
         <div className="min-w-0">
           <p className="text-[11px] text-gray-500 dark:text-gray-400">Current · last 30d</p>
           <p className="text-lg font-bold text-gray-900 dark:text-gray-100 truncate">{real ? `${money(header.current_monthly_revenue_cents)}/mo` : '—'}</p>
+          {real ? (
+            <p className="text-[11px] text-gray-500 truncate">
+              Plan from{' '}
+              <Inline
+                value={dollarsInput(roadmap.baseline_monthly_revenue_cents)}
+                display={`${money(roadmap.baseline_monthly_revenue_cents)}/mo`}
+                editable={editLive}
+                inputMode="numeric"
+                onSave={(v) => saveSettings({ baseline_monthly_revenue_cents: toCents(v) })}
+              />
+              {editLive && header.current_monthly_revenue_cents !== roadmap.baseline_monthly_revenue_cents ? (
+                <button
+                  type="button"
+                  onClick={() => void saveSettings({ baseline_monthly_revenue_cents: header.current_monthly_revenue_cents })}
+                  className="ml-1 text-violet-700 dark:text-violet-300 hover:underline"
+                  title="Re-scale the rest of the plan from what they collected in the last 30 days"
+                >
+                  use current
+                </button>
+              ) : null}
+            </p>
+          ) : null}
         </div>
         <div className="min-w-0">
           <p className="text-[11px] text-gray-500 dark:text-gray-400">Required / mo</p>
