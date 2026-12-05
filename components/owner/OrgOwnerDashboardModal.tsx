@@ -237,8 +237,8 @@ export type OrgOwnerDashboardModalProps = {
   // seats
   maxUserSeatsInput: string;
   setMaxUserSeatsInput: (v: string) => void;
-  consultingTierInput: '' | 'pro_consulting' | 'core_consulting';
-  setConsultingTierInput: (v: '' | 'pro_consulting' | 'core_consulting') => void;
+  consultingTierInput: '' | 'consulting';
+  setConsultingTierInput: (v: '' | 'consulting') => void;
   bookingUrlInput: string;
   setBookingUrlInput: (v: string) => void;
   programStartInput: string;
@@ -633,7 +633,7 @@ function OrgOwnerDashboardInner({
                 <ToggleSwitch
                   checked={Boolean(consultingTierInput)}
                   onChange={(on) =>
-                    setConsultingTierInput(on ? consultingTierInput || 'core_consulting' : '')
+                    setConsultingTierInput(on ? 'consulting' : '')
                   }
                   onLabel="On"
                   offLabel="Off"

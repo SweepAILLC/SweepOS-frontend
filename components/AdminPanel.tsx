@@ -30,7 +30,7 @@ import PortalSopDrawer, {
   SOP_DRAWER_WIDTH_COLLAPSED,
   SOP_DRAWER_WIDTH_OPEN,
 } from '@/components/portal/PortalSopDrawer';
-import { ORG_TOGGLEABLE_TAB_IDS } from '@/lib/tabAccess';
+import { normalizeConsultingTier, ORG_TOGGLEABLE_TAB_IDS } from '@/lib/tabAccess';
 import { healthTrendPeriodsWithFinancesCash } from '@/lib/healthTrendMetrics';
 import type { DateWindowParams } from '@/lib/api';
 
@@ -76,7 +76,7 @@ export default function AdminPanel() {
   });
   const [pendingInvitations, setPendingInvitations] = useState<Invitation[]>([]);
   const [maxUserSeatsInput, setMaxUserSeatsInput] = useState('');
-  const [consultingTierInput, setConsultingTierInput] = useState<'' | 'pro_consulting' | 'core_consulting'>('');
+  const [consultingTierInput, setConsultingTierInput] = useState<'' | 'consulting'>('');
   const [bookingUrlInput, setBookingUrlInput] = useState('');
   const [programStartInput, setProgramStartInput] = useState('');
   const [programEndInput, setProgramEndInput] = useState('');
@@ -194,7 +194,7 @@ export default function AdminPanel() {
     setError(null);
     try {
       const payload: {
-        consulting_tier: '' | 'pro_consulting' | 'core_consulting';
+        consulting_tier: '' | 'consulting';
         booking_url: string;
         program_start_date: string | null;
         program_end_date: string | null;
@@ -207,11 +207,7 @@ export default function AdminPanel() {
       };
       if (parsed !== null) payload.max_user_seats = parsed;
       const updated = (await apiClient.updateOrganization(viewingDashboard, payload)) as Organization;
-      setConsultingTierInput(
-        updated.consulting_tier === 'pro_consulting' || updated.consulting_tier === 'core_consulting'
-          ? updated.consulting_tier
-          : ''
-      );
+      setConsultingTierInput(normalizeConsultingTier(updated.consulting_tier) ?? '');
       setBookingUrlInput(updated.booking_url || '');
       setMaxUserSeatsInput(updated.max_user_seats != null ? String(updated.max_user_seats) : '');
       const nextStart = (updated.program_start_date || '').slice(0, 10);
@@ -291,9 +287,7 @@ export default function AdminPanel() {
       } catch {
         /* keep list values */
       }
-      setConsultingTierInput(
-        tier === 'pro_consulting' || tier === 'core_consulting' ? tier : ''
-      );
+      setConsultingTierInput(normalizeConsultingTier(tier) ?? '');
       setBookingUrlInput(booking || '');
       setProgramStartInput((programStart || '').slice(0, 10));
       setProgramEndInput((programEnd || '').slice(0, 10));

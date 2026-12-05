@@ -51,9 +51,7 @@ export interface OrgPortalPanelProps {
 }
 
 function tierLabel(tier: ConsultingTier | null): string | null {
-  if (tier === 'pro_consulting') return 'Pro Consulting';
-  if (tier === 'core_consulting') return 'Core Consulting';
-  return null;
+  return tier ? 'Consulting' : null;
 }
 
 function Segmented<T extends string>({
@@ -156,11 +154,7 @@ export default function OrgPortalPanel({
             ) : null}
             {label ? (
               <span
-                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
-                  consultingTier === 'pro_consulting'
-                    ? 'bg-violet-500/20 text-violet-900 dark:text-violet-100 border-violet-400/40'
-                    : 'bg-blue-500/20 text-blue-900 dark:text-blue-100 border-blue-400/40'
-                }`}
+                className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-violet-500/20 text-violet-900 dark:text-violet-100 border-violet-400/40"
               >
                 {label}
               </span>

@@ -6,6 +6,7 @@ import { parsePortalSection, type PortalSection } from '@/components/portal/OrgP
 import {
   canAccessBottomNavTab,
   canAccessTab,
+  hasConsultingTier,
   shouldShowNavTab as shouldShowNavTabFn,
 } from '@/lib/tabAccess';
 import { useSidebar } from '@/contexts/SidebarContext';
@@ -261,7 +262,7 @@ export default function Navbar({
     if (tab === 'owner') return Boolean(isOwner);
     if (tab === 'settings') return true;
     if (tab === 'org_portal') {
-      return Boolean(isSystemOwner) || consultingTier === 'pro_consulting' || consultingTier === 'core_consulting';
+      return Boolean(isSystemOwner) || hasConsultingTier(consultingTier);
     }
     if (tab === 'intelligence') {
       const role = String(userRole || 'member').toLowerCase();

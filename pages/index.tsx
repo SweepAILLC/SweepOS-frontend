@@ -34,6 +34,7 @@ import {
   canAccessTab,
   canAccessTerminalPriorities,
   defaultTabPermissions,
+  normalizeConsultingTier,
 } from '@/lib/tabAccess';
 import { useLoading } from '@/contexts/LoadingContext';
 import { clearSessionCaches } from '@/lib/cache';
@@ -195,13 +196,11 @@ export default function Dashboard() {
           org_id?: string;
           org_name?: string | null;
           email?: string;
-          consulting_tier?: ConsultingTier | null;
+          consulting_tier?: string | null;
           booking_url?: string | null;
         };
         const tier = u.consulting_tier;
-        setConsultingTier(
-          tier === 'pro_consulting' || tier === 'core_consulting' ? tier : null
-        );
+        setConsultingTier(normalizeConsultingTier(tier));
         setBookingUrl(u.booking_url ?? null);
         if (u.org_name) {
           setOrganizationName(u.org_name);
@@ -524,13 +523,11 @@ export default function Dashboard() {
         if (cancelled) return;
         const u = user as {
           org_name?: string | null;
-          consulting_tier?: ConsultingTier | null;
+          consulting_tier?: string | null;
           booking_url?: string | null;
         };
         const tier = u.consulting_tier;
-        setConsultingTier(
-          tier === 'pro_consulting' || tier === 'core_consulting' ? tier : null
-        );
+        setConsultingTier(normalizeConsultingTier(tier));
         setBookingUrl(typeof u.booking_url === 'string' && u.booking_url.trim() ? u.booking_url.trim() : null);
         if (u.org_name) setOrganizationName(u.org_name);
       })

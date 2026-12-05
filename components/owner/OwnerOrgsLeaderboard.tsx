@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { Organization } from '@/types/admin';
+import { hasConsultingTier } from '@/lib/tabAccess';
 
 type SortKey =
   | 'cash_30d'
@@ -37,8 +38,7 @@ function cashDeltaPct(curr: number, prev: number): number | null {
 }
 
 function tierBadge(tier: string | null | undefined) {
-  if (tier === 'pro_consulting') return { label: 'Pro', className: 'bg-violet-500/20 text-violet-900 dark:text-violet-100 border-violet-400/40' };
-  if (tier === 'core_consulting') return { label: 'Core', className: 'bg-blue-500/20 text-blue-900 dark:text-blue-100 border-blue-400/40' };
+  if (hasConsultingTier(tier)) return { label: 'Consulting', className: 'bg-violet-500/20 text-violet-900 dark:text-violet-100 border-violet-400/40' };
   return null;
 }
 
@@ -83,8 +83,8 @@ export default function OwnerOrgsLeaderboard({
         const tier = String(org.consulting_tier || '').toLowerCase();
         if (!name.includes(q) && !id.includes(q) && !tier.includes(q)) return false;
       }
-      if (tierFilter === 'consulting' && !org.consulting_tier) return false;
-      if (tierFilter === 'none' && org.consulting_tier) return false;
+      if (tierFilter === 'consulting' && !hasConsultingTier(org.consulting_tier)) return false;
+      if (tierFilter === 'none' && hasConsultingTier(org.consulting_tier)) return false;
       const cash = org.cash_collected_30d_usd ?? 0;
       if (cashFilter === 'positive' && cash <= 0) return false;
       if (cashFilter === '1k' && cash < 1000) return false;
