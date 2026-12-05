@@ -638,8 +638,8 @@ export default function ClientRoadmapView({
                     </p>
                   </div>
                   <div className="flex items-baseline justify-between gap-2">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Month {wk.month_index} so far</p>
-                    <p className="text-[10px] text-gray-400">bar = month goal · tick = where you should be</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 whitespace-nowrap">Month {wk.month_index} so far</p>
+                    <p className="text-[10px] text-gray-400 text-right">Bar = month goal · tick = where you should be</p>
                   </div>
                   <ul className="space-y-2 -mt-1">
                     {metrics.map((m) => {
