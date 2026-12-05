@@ -39,6 +39,15 @@ import { CreateSopModal, ResourceModal } from '@/components/ui/ResourcesPanel';
 import SopThumb from '@/components/portal/SopThumb';
 import SopCategoryManager from '@/components/portal/SopCategoryManager';
 
+/**
+ * Ask whichever SOP drawer is mounted to open an SOP (resource_id). For views with no
+ * direct handler, e.g. the coach roadmap inside the owner org dashboard.
+ */
+export const OPEN_SOP_EVENT = 'sweep:open-sop';
+export function requestOpenSop(resourceId: string) {
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent<string>(OPEN_SOP_EVENT, { detail: resourceId }));
+}
+
 /** Collapsed rail / open panel widths — keep in sync with OrgPortalPanel padding. */
 export const SOP_DRAWER_WIDTH_COLLAPSED = '3.75rem';
 /** Half of the portal content area (viewport minus main navbar). */

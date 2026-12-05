@@ -27,6 +27,7 @@ import { ApiCostsTrendChart } from '@/components/owner/ApiCostsTrendChart';
 import OrgOwnerDashboardModal from '@/components/owner/OrgOwnerDashboardModal';
 import OwnerOrgsLeaderboard, { formatActiveTime } from '@/components/owner/OwnerOrgsLeaderboard';
 import PortalSopDrawer, {
+  OPEN_SOP_EVENT,
   SOP_DRAWER_WIDTH_COLLAPSED,
   SOP_DRAWER_WIDTH_OPEN,
 } from '@/components/portal/PortalSopDrawer';
@@ -80,6 +81,19 @@ export default function AdminPanel() {
   const [bookingUrlInput, setBookingUrlInput] = useState('');
   const [savingOrgSettings, setSavingOrgSettings] = useState(false);
   const [sopDrawerOpen, setSopDrawerOpen] = useState(false);
+  /** SOP a roadmap task link asked to open (see requestOpenSop). */
+  const [sopTargetId, setSopTargetId] = useState<string | null>(null);
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      if (!id) return;
+      // Reset first so asking for the same SOP again still re-opens it.
+      setSopTargetId(null);
+      requestAnimationFrame(() => setSopTargetId(id));
+    };
+    window.addEventListener(OPEN_SOP_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_SOP_EVENT, onOpen);
+  }, []);
   const [orgSearch, setOrgSearch] = useState('');
   // Last date window the org dashboard asked for (its header date range); reused on reload.
   const orgDashWindowRef = useRef<DateWindowParams | undefined>(undefined);
@@ -1208,7 +1222,11 @@ export default function AdminPanel() {
         isActive
         allowManage
         open={sopDrawerOpen}
-        onOpenChange={setSopDrawerOpen}
+        onOpenChange={(next) => {
+          setSopDrawerOpen(next);
+          if (!next) setSopTargetId(null);
+        }}
+        openResourceId={sopTargetId}
       />
     </div>
   );

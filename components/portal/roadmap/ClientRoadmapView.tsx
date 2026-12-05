@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { requestOpenSop } from '@/components/portal/PortalSopDrawer';
 import {
   CONTENT_RATE_KEYS,
   PACE_LABEL,
@@ -288,6 +289,8 @@ export default function ClientRoadmapView({
   const monthIndex = selMonth ?? wk.month_index;
   const month = months.find((m) => m.month_index === monthIndex) ?? months[0];
   const pace = PACE_STYLE[pacing.status];
+  // Open a linked SOP: the host's handler, else whichever SOP drawer is mounted.
+  const openResource = (id: string) => (onOpenResource ? onOpenResource(id) : requestOpenSop(id));
   const resources = Array.from(new Map(wk.tasks.filter((t) => t.resource).map((t) => [t.resource!.resource_id, t.resource!])).values());
   const editLive = canEdit && real;
 
@@ -374,7 +377,7 @@ export default function ClientRoadmapView({
           </p>
           {t.description ? <p className="text-xs text-gray-500 dark:text-gray-400">{t.description}</p> : null}
           {t.resource ? (
-            <button type="button" onClick={() => onOpenResource?.(t.resource!.resource_id)} className="text-xs font-medium text-violet-700 dark:text-violet-300 hover:underline">
+            <button type="button" onClick={() => openResource(t.resource!.resource_id)} className="text-xs font-medium text-violet-700 dark:text-violet-300 hover:underline">
               {t.resource.title}
             </button>
           ) : null}
@@ -913,7 +916,7 @@ export default function ClientRoadmapView({
               <ul className="space-y-0.5">
                 {resources.map((r) => (
                   <li key={r.resource_id}>
-                    <button type="button" onClick={() => onOpenResource?.(r.resource_id)} className="w-full text-left text-sm text-violet-700 dark:text-violet-300 rounded px-1.5 py-1 hover:bg-white/10 truncate">
+                    <button type="button" onClick={() => openResource(r.resource_id)} className="w-full text-left text-sm text-violet-700 dark:text-violet-300 rounded px-1.5 py-1 hover:bg-white/10 truncate">
                       {r.title}
                     </button>
                   </li>
