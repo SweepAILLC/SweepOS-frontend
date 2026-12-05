@@ -151,25 +151,18 @@ function Inline({
 }
 
 /** Progress bar. Grows from empty when it mounts (a new month), then animates between weeks. */
-function Bar({ value, marker }: { value: number; marker?: number | null }) {
+function Bar({ value }: { value: number }) {
   const [shown, setShown] = useState(0);
   useEffect(() => {
     const id = requestAnimationFrame(() => setShown(value));
     return () => cancelAnimationFrame(id);
   }, [value]);
   return (
-    <div className="relative h-1.5 w-full rounded-full bg-gray-200 dark:bg-white/10">
+    <div className="h-1.5 w-full rounded-full bg-gray-200 dark:bg-white/10">
       <div
         className={`h-full ${value >= 100 ? 'bg-emerald-500' : 'bg-violet-500'} rounded-full transition-[width,background-color] duration-700 ease-out`}
         style={{ width: `${shown}%` }}
       />
-      {marker != null && marker > 0 && marker < 100 ? (
-        <span
-          className="absolute -top-0.5 h-2.5 w-0.5 -translate-x-1/2 rounded-full bg-gray-500/70 dark:bg-white/50 transition-[left] duration-700 ease-out"
-          style={{ left: `${marker}%` }}
-          aria-hidden
-        />
-      ) : null}
     </div>
   );
 }
@@ -320,7 +313,6 @@ export default function ClientRoadmapView({
     target: wk.targets[key],
     mtdActual: mtd ? mtd.actuals[key] : wk.actuals[key],
     mtdTarget: mtd ? mtd.month_targets[key] : wk.targets[key],
-    paceTarget: mtd ? mtd.targets_to_date[key] : null,
     override: money_ ? undefined : key,
   });
   const metrics = [
@@ -637,10 +629,7 @@ export default function ClientRoadmapView({
                       />
                     </p>
                   </div>
-                  <div className="flex items-baseline justify-between gap-2">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 whitespace-nowrap">Month {wk.month_index} so far</p>
-                    <p className="text-[10px] text-gray-400 text-right">Bar = month goal · tick = where you should be</p>
-                  </div>
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Month {wk.month_index} so far</p>
                   <ul className="space-y-2 -mt-1">
                     {metrics.map((m) => {
                       const fmt = (v: number) => (m.money ? money(v) : num(v, 0));
@@ -659,7 +648,7 @@ export default function ClientRoadmapView({
                             </span>
                           </div>
                           {/* Keyed by month: the bars carry across weeks and start over each month. */}
-                          <Bar key={`${wk.month_index}`} value={pct(m.mtdActual, m.mtdTarget)} marker={mtd && m.paceTarget != null ? pct(m.paceTarget, m.mtdTarget) : null} />
+                          <Bar key={`${wk.month_index}`} value={pct(m.mtdActual, m.mtdTarget)} />
                           <div className="flex justify-end text-[10px] text-gray-400 tabular-nums mt-0.5">
                             <span>
                               This week {fmt(m.actual)}
