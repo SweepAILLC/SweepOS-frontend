@@ -66,6 +66,8 @@ export type WeekTargets = Partial<Record<TargetKey, number | null>> & {
   per_day_leads?: number | null;
 };
 
+export type WeekActuals = Record<'revenue_cents' | 'closes' | 'qualified' | 'calls_taken' | 'calls_booked' | 'leads', number>;
+
 export interface RoadmapWeekDetail {
   week_start: string;
   week_end: string;
@@ -79,7 +81,14 @@ export interface RoadmapWeekDetail {
   completed: boolean;
   completed_at: string | null;
   targets: WeekTargets;
-  actuals: Record<'revenue_cents' | 'closes' | 'qualified' | 'calls_taken' | 'calls_booked' | 'leads', number>;
+  actuals: WeekActuals;
+  /** The selected week's month, from its first week through the selected week. */
+  month_to_date?: {
+    weeks_in_month: number;
+    actuals: WeekActuals;
+    targets_to_date: WeekTargets;
+    month_targets: WeekTargets;
+  };
   progress: { tasks_total: number; tasks_done: number };
   tasks: RoadmapTask[];
 }
@@ -374,6 +383,12 @@ export function placeholderRoadmapView(months = 6, now = new Date()): RoadmapVie
       completed_at: null,
       targets: {},
       actuals: { revenue_cents: 0, closes: 0, qualified: 0, calls_taken: 0, calls_booked: 0, leads: 0 },
+      month_to_date: {
+        weeks_in_month: weeks.filter((w) => w.month_index === 1).length,
+        actuals: { revenue_cents: 0, closes: 0, qualified: 0, calls_taken: 0, calls_booked: 0, leads: 0 },
+        targets_to_date: {},
+        month_targets: {},
+      },
       progress: { tasks_total: 0, tasks_done: 0 },
       tasks: [],
     },
