@@ -71,7 +71,7 @@ function SetupPanel({ orgId, data, templates, act, busy }: { orgId: string; data
           <input type="date" className={input} value={startDate} onChange={(e) => setStartDate(e.target.value)} />
         </div>
         <div>
-          <label className={labelCls} title="Move this to pause or extend the program. Same date as the client card.">Program end</label>
+          <label className={labelCls} title="Move this to pause or extend the program.">Program end</label>
           <input type="date" className={input} value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} />
         </div>
         <div>
@@ -94,7 +94,7 @@ function SetupPanel({ orgId, data, templates, act, busy }: { orgId: string; data
           ))}
         </div>
       </div>
-      <p className="text-[11px] text-gray-500">Program dates are the client card&apos;s dates. Move the end to pause or extend; months are added or dropped to match.</p>
+      <p className="text-[11px] text-gray-500">These are the org&apos;s program dates. Move the end to pause or extend; months are added or dropped to match.</p>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" disabled={busy || !startDate || !endDate || endDate < startDate} onClick={() => void save()} className={btnPrimary}>
           Save setup

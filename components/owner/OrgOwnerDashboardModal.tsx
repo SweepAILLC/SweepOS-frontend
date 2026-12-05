@@ -241,10 +241,6 @@ export type OrgOwnerDashboardModalProps = {
   setConsultingTierInput: (v: '' | 'consulting') => void;
   bookingUrlInput: string;
   setBookingUrlInput: (v: string) => void;
-  programStartInput: string;
-  setProgramStartInput: (v: string) => void;
-  programEndInput: string;
-  setProgramEndInput: (v: string) => void;
   savingOrgSettings: boolean;
   onSaveOrgSettings: () => void;
   // funnels
@@ -294,10 +290,6 @@ function OrgOwnerDashboardInner({
   setConsultingTierInput,
   bookingUrlInput,
   setBookingUrlInput,
-  programStartInput,
-  setProgramStartInput,
-  programEndInput,
-  setProgramEndInput,
   savingOrgSettings,
   onSaveOrgSettings,
   editingFunnel,
@@ -553,35 +545,6 @@ function OrgOwnerDashboardInner({
                   </p>
                 </div>
               ) : null}
-              <div className="pt-2 border-t border-gray-200/70 dark:border-white/10 space-y-2">
-                <div>
-                  <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Program dates</p>
-                  <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
-                    Shown on this dashboard pipeline and the org Pipeline tab.
-                  </p>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <label className="block text-xs text-gray-600 dark:text-gray-400">
-                    Start
-                    <input
-                      type="date"
-                      value={programStartInput}
-                      onChange={(e) => setProgramStartInput(e.target.value)}
-                      className="mt-1 w-full px-3 py-2 glass-input rounded-md text-sm"
-                    />
-                  </label>
-                  <label className="block text-xs text-gray-600 dark:text-gray-400">
-                    End
-                    <input
-                      type="date"
-                      value={programEndInput}
-                      min={programStartInput || undefined}
-                      onChange={(e) => setProgramEndInput(e.target.value)}
-                      className="mt-1 w-full px-3 py-2 glass-input rounded-md text-sm"
-                    />
-                  </label>
-                </div>
-              </div>
               <ShinyButton
                 onClick={onSaveOrgSettings}
                 disabled={savingOrgSettings}

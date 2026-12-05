@@ -78,8 +78,6 @@ export default function AdminPanel() {
   const [maxUserSeatsInput, setMaxUserSeatsInput] = useState('');
   const [consultingTierInput, setConsultingTierInput] = useState<'' | 'consulting'>('');
   const [bookingUrlInput, setBookingUrlInput] = useState('');
-  const [programStartInput, setProgramStartInput] = useState('');
-  const [programEndInput, setProgramEndInput] = useState('');
   const [savingOrgSettings, setSavingOrgSettings] = useState(false);
   const [sopDrawerOpen, setSopDrawerOpen] = useState(false);
   const [orgSearch, setOrgSearch] = useState('');
@@ -186,34 +184,22 @@ export default function AdminPanel() {
       setError('Max user seats must be a non-negative number or empty for unlimited');
       return;
     }
-    if (programStartInput && programEndInput && programEndInput < programStartInput) {
-      setError('Program end date must be on or after start date');
-      return;
-    }
     setSavingOrgSettings(true);
     setError(null);
     try {
       const payload: {
         consulting_tier: '' | 'consulting';
         booking_url: string;
-        program_start_date: string | null;
-        program_end_date: string | null;
         max_user_seats?: number;
       } = {
         consulting_tier: consultingTierInput,
         booking_url: bookingUrlInput.trim(),
-        program_start_date: programStartInput || null,
-        program_end_date: programEndInput || null,
       };
       if (parsed !== null) payload.max_user_seats = parsed;
       const updated = (await apiClient.updateOrganization(viewingDashboard, payload)) as Organization;
       setConsultingTierInput(normalizeConsultingTier(updated.consulting_tier) ?? '');
       setBookingUrlInput(updated.booking_url || '');
       setMaxUserSeatsInput(updated.max_user_seats != null ? String(updated.max_user_seats) : '');
-      const nextStart = (updated.program_start_date || '').slice(0, 10);
-      const nextEnd = (updated.program_end_date || '').slice(0, 10);
-      setProgramStartInput(nextStart);
-      setProgramEndInput(nextEnd);
       setOrganizations((prev) =>
         prev.map((o) =>
           o.id === viewingDashboard
@@ -276,21 +262,15 @@ export default function AdminPanel() {
       const listed = organizations.find((o) => o.id === orgId);
       let tier = listed?.consulting_tier ?? null;
       let booking = listed?.booking_url ?? null;
-      let programStart = listed?.program_start_date ?? null;
-      let programEnd = listed?.program_end_date ?? null;
       try {
         const orgDetail = (await apiClient.getOrganization(orgId)) as Organization;
         tier = orgDetail.consulting_tier ?? tier ?? null;
         booking = orgDetail.booking_url ?? booking ?? null;
-        programStart = orgDetail.program_start_date ?? programStart ?? null;
-        programEnd = orgDetail.program_end_date ?? programEnd ?? null;
       } catch {
         /* keep list values */
       }
       setConsultingTierInput(normalizeConsultingTier(tier) ?? '');
       setBookingUrlInput(booking || '');
-      setProgramStartInput((programStart || '').slice(0, 10));
-      setProgramEndInput((programEnd || '').slice(0, 10));
       
       // Load tab permissions for this org
       await loadOrgTabPermissions(orgId);
@@ -431,10 +411,6 @@ export default function AdminPanel() {
           setConsultingTierInput={setConsultingTierInput}
           bookingUrlInput={bookingUrlInput}
           setBookingUrlInput={setBookingUrlInput}
-          programStartInput={programStartInput}
-          setProgramStartInput={setProgramStartInput}
-          programEndInput={programEndInput}
-          setProgramEndInput={setProgramEndInput}
           savingOrgSettings={savingOrgSettings}
           onSaveOrgSettings={handleSaveOrgSettings}
           editingFunnel={editingFunnel}
