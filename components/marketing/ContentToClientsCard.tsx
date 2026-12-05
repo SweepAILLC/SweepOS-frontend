@@ -98,7 +98,7 @@ export default function ContentToClientsCard({ days }: { days: number }) {
           </p>
         </div>
         <p className="text-[11px] text-gray-500 dark:text-gray-400">
-          Target <span className="font-semibold text-gray-700 dark:text-gray-200">{perWeek} posts/week</span> · {TARGET_LABEL[target.source]}
+          Target <span className="font-semibold text-gray-700 dark:text-gray-200">{perWeek} {target.posts_per_week === 1 ? 'post' : 'posts'}/week</span> · {TARGET_LABEL[target.source]}
         </p>
       </div>
 
