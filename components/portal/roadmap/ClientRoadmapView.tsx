@@ -1,7 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { requestOpenSop } from '@/components/portal/PortalSopDrawer';
 import {
+  CONTENT_RATE_KEYS,
   PACE_LABEL,
   RATE_KEYS,
   RATE_LABELS,
@@ -23,6 +25,9 @@ import {
   updateTask,
   upsertRoadmap,
   weekdayShort,
+  type AnyRateKey,
+  type ContentRateKey,
+  type ContentRateSource,
   type PaceStatus,
   type RateKey,
   type RoadmapTask,
@@ -79,6 +84,22 @@ function isoDays(a: string, b: string): number {
 function pct(a: number, b: number | null | undefined): number {
   if (!b || b <= 0) return 0;
   return Math.max(0, Math.min(100, (a / b) * 100));
+}
+
+const compactCount = (v: number) => new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 }).format(v);
+
+type ContentBasis = ContentRateSource | 'mixed';
+const CONTENT_SOURCE_LABEL: Record<ContentBasis, string> = {
+  coach: 'set by coach',
+  history: 'from your last 180 days',
+  mixed: 'coach-set and from your last 180 days',
+  starter: 'starter estimate until there are 5 organic clients',
+};
+/** One honest label for the content rates: any estimate wins, then a coach/history mix. */
+function worstSource(sources: Record<ContentRateKey, ContentRateSource>): ContentBasis {
+  const all = Object.values(sources);
+  if (all.includes('starter')) return 'starter';
+  return all.includes('coach') && all.includes('history') ? 'mixed' : all.includes('coach') ? 'coach' : 'history';
 }
 
 /**
@@ -150,10 +171,19 @@ function Inline({
   );
 }
 
+/** Progress bar. Grows from empty when it mounts (a new month), then animates between weeks. */
 function Bar({ value }: { value: number }) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setShown(value));
+    return () => cancelAnimationFrame(id);
+  }, [value]);
   return (
-    <div className="h-1 w-full rounded-full bg-gray-200 dark:bg-white/10 overflow-hidden">
-      <div className={`h-full ${value >= 100 ? 'bg-emerald-500' : 'bg-violet-500'} rounded-full transition-[width] duration-500`} style={{ width: `${value}%` }} />
+    <div className="h-1.5 w-full rounded-full bg-gray-200 dark:bg-white/10">
+      <div
+        className={`h-full ${value >= 100 ? 'bg-emerald-500' : 'bg-violet-500'} rounded-full transition-[width,background-color] duration-700 ease-out`}
+        style={{ width: `${shown}%` }}
+      />
     </div>
   );
 }
@@ -200,6 +230,8 @@ export default function ClientRoadmapView({
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [week, setWeek] = useState<string | null>(null);
+  /** Direction of the last week change, for the slide-in; null on first load. */
+  const [slide, setSlide] = useState<'next' | 'prev' | null>(null);
   const [selMonth, setSelMonth] = useState<number | null>(null);
   const [tab, setTab] = useState<WeekTab>('week');
   const [busy, setBusy] = useState(false);
@@ -257,6 +289,8 @@ export default function ClientRoadmapView({
   const monthIndex = selMonth ?? wk.month_index;
   const month = months.find((m) => m.month_index === monthIndex) ?? months[0];
   const pace = PACE_STYLE[pacing.status];
+  // Open a linked SOP: the host's handler, else whichever SOP drawer is mounted.
+  const openResource = (id: string) => (onOpenResource ? onOpenResource(id) : requestOpenSop(id));
   const resources = Array.from(new Map(wk.tasks.filter((t) => t.resource).map((t) => [t.resource!.resource_id, t.resource!])).values());
   const editLive = canEdit && real;
 
@@ -276,7 +310,8 @@ export default function ClientRoadmapView({
   const completeWeek = () =>
     run(() => (coach && orgId ? updateCoachWeek(orgId, wk.week_start, { completed: !wk.completed }) : updateClientWeek(wk.week_start, { completed: !wk.completed })));
   const goWeek = (i: number) => {
-    if (!real || !view.weeks[i]) return;
+    if (!real || !view.weeks[i] || i === weekIdx) return;
+    setSlide(i > weekIdx ? 'next' : 'prev');
     setSelMonth(null);
     setWeek(view.weeks[i].week_start);
   };
@@ -284,18 +319,40 @@ export default function ClientRoadmapView({
     setSelMonth(i);
     setTab('month');
     const f = view.weeks.find((w) => w.month_index === i);
-    if (real && f && f.month_index !== wk.month_index) setWeek(f.week_start);
+    if (real && f && f.month_index !== wk.month_index) {
+      setSlide(i > wk.month_index ? 'next' : 'prev');
+      setWeek(f.week_start);
+    }
   };
 
-  // Same chain for every funnel. Every count target can be overridden for the week.
-  const metrics: Array<{ label: string; actual: number; target: number | null | undefined; money?: boolean; override?: TargetKey }> = [
-    { label: 'Leads', actual: wk.actuals.leads, target: wk.targets.leads, override: 'leads' },
-    { label: 'Calls booked', actual: wk.actuals.calls_booked, target: wk.targets.calls_booked, override: 'calls_booked' },
-    { label: 'Showed', actual: wk.actuals.calls_taken, target: wk.targets.calls_taken, override: 'calls_taken' },
-    { label: 'Qualified', actual: wk.actuals.qualified, target: wk.targets.qualified, override: 'qualified' },
-    { label: 'New clients', actual: wk.actuals.closes, target: wk.targets.closes, override: 'closes' },
-    { label: 'Cash collected', actual: wk.actuals.revenue_cents, target: wk.targets.revenue_cents, money: true },
+  // Same chain for every funnel. Bars build through the month toward the month's goal and
+  // start over next month; this week's numbers sit underneath (count targets can be overridden).
+  const mtd = wk.month_to_date;
+  const metric = (label: string, key: TargetKey | 'posts' | 'views', kind: 'count' | 'money' | 'content' = 'count') => ({
+    label,
+    key,
+    money: kind === 'money',
+    actual: wk.actuals[key] ?? 0,
+    target: wk.targets[key],
+    mtdActual: (mtd ? mtd.actuals[key] : wk.actuals[key]) ?? 0,
+    mtdTarget: mtd ? mtd.month_targets[key] : wk.targets[key],
+    override: kind === 'count' ? (key as TargetKey) : undefined,
+  });
+  const metrics = [
+    metric('Leads', 'leads'),
+    metric('Calls booked', 'calls_booked'),
+    metric('Showed', 'calls_taken'),
+    metric('Qualified', 'qualified'),
+    metric('New clients', 'closes'),
+    metric('Cash collected', 'revenue_cents', 'money'),
   ];
+  // Content model: posts and views this month's new-client target needs (Instagram actuals).
+  const contentMetrics = [metric('Posts', 'posts', 'content'), metric('Views', 'views', 'content')];
+  const cm = header.content_model;
+  const monthWeeks = view.weeks.filter((w) => w.month_index === wk.month_index);
+  const weekIn = slide ? `roadmap-week-in-${slide}` : '';
+  /** A different week was picked and is still loading: dim the panel so the click registers at once. */
+  const switching = real && week != null && week !== wk.week_start;
 
   const taskRow = (t: RoadmapTask) => {
     const mine = t.source === 'client' && !coach;
@@ -320,7 +377,7 @@ export default function ClientRoadmapView({
           </p>
           {t.description ? <p className="text-xs text-gray-500 dark:text-gray-400">{t.description}</p> : null}
           {t.resource ? (
-            <button type="button" onClick={() => onOpenResource?.(t.resource!.resource_id)} className="text-xs font-medium text-violet-700 dark:text-violet-300 hover:underline">
+            <button type="button" onClick={() => openResource(t.resource!.resource_id)} className="text-xs font-medium text-violet-700 dark:text-violet-300 hover:underline">
               {t.resource.title}
             </button>
           ) : null}
@@ -421,6 +478,16 @@ export default function ClientRoadmapView({
                 .join(' · ')}
             </p>
           ) : null}
+          {header.required_inputs.posts != null || header.required_inputs.views != null ? (
+            <p className="text-[11px] text-gray-500 truncate" title="Posts and views to bring in the organic share of those clients">
+              {[
+                header.required_inputs.posts != null ? `~${num(header.required_inputs.posts, 0)} posts` : null,
+                header.required_inputs.views != null ? `~${compactCount(header.required_inputs.views)} views` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          ) : null}
         </div>
         <div className={`col-span-2 md:col-span-1 rounded-lg border px-3 py-2 ${pace.box}`} aria-live="polite">
           <p className={`flex items-center gap-1.5 text-sm font-bold ${pace.text}`}>
@@ -492,7 +559,7 @@ export default function ClientRoadmapView({
                             title={`Week ${w.week_in_month} · ${shortDate(w.week_start)}${w.tasks_total ? ` · ${w.tasks_done}/${w.tasks_total} tasks` : ''}`}
                             aria-label={`Open week ${w.week_in_month} of month ${m.month_index}, starting ${shortDate(w.week_start)}`}
                             aria-current={viewing ? 'step' : undefined}
-                            className={`absolute -translate-x-1/2 rounded-full border-2 transition-transform ${tick} ${viewing ? 'w-3.5 h-3.5 ring-2 ring-violet-500/40' : 'w-2.5 h-2.5 hover:scale-125'}`}
+                            className={`absolute -translate-x-1/2 rounded-full border-2 transition-all duration-300 ${tick} ${viewing ? 'w-3.5 h-3.5 ring-2 ring-violet-500/40' : 'w-2.5 h-2.5 hover:scale-125'}`}
                             style={{ left: `${((mWeeks.findIndex((x) => x.i === i) + 1) / (mWeeks.length + 1)) * 100}%` }}
                           />
                         );
@@ -531,15 +598,30 @@ export default function ClientRoadmapView({
 
       <div className="grid gap-3 lg:grid-cols-[1fr_17rem]">
         {/* Week / month / notes */}
-        <section className={`${card} p-3 sm:p-4 min-w-0`}>
+        <section className={`${card} p-3 sm:p-4 min-w-0 transition-opacity duration-200 ${switching ? 'opacity-60' : ''}`} aria-busy={switching}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 min-w-0">
-              <button type="button" onClick={() => goWeek(weekIdx - 1)} disabled={!real || weekIdx <= 0} className="px-1 text-gray-500 disabled:opacity-30" aria-label="Previous week">‹</button>
-              <h3 className="text-base font-bold text-gray-900 dark:text-gray-100 whitespace-nowrap">
-                M{wk.month_index} · Week {wk.week_in_month}
-              </h3>
-              <button type="button" onClick={() => goWeek(weekIdx + 1)} disabled={!real || weekIdx >= view.weeks.length - 1} className="px-1 text-gray-500 disabled:opacity-30" aria-label="Next week">›</button>
-              <span className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">{shortDate(wk.week_start)} – {shortDate(wk.week_end)}</span>
+              <button type="button" onClick={() => goWeek(weekIdx - 1)} disabled={!real || weekIdx <= 0} className="w-7 h-7 rounded-md text-gray-500 hover:bg-violet-500/10 hover:text-violet-700 dark:hover:text-violet-300 disabled:opacity-30 disabled:hover:bg-transparent" aria-label="Previous week">‹</button>
+              <div key={`title-${wk.week_start}`} className={`min-w-0 ${weekIn}`} aria-live="polite">
+                <h3 className="text-base font-bold text-gray-900 dark:text-gray-100 whitespace-nowrap">
+                  {month.month_index === wk.month_index && month.phase_name ? `${month.phase_name} · ` : `Month ${wk.month_index} · `}Week {wk.week_in_month}
+                  <span className="font-normal text-gray-400"> of {monthWeeks.length}</span>
+                </h3>
+                <span className="block text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">{shortDate(wk.week_start)} – {shortDate(wk.week_end)}</span>
+              </div>
+              <button type="button" onClick={() => goWeek(weekIdx + 1)} disabled={!real || weekIdx >= view.weeks.length - 1} className="w-7 h-7 rounded-md text-gray-500 hover:bg-violet-500/10 hover:text-violet-700 dark:hover:text-violet-300 disabled:opacity-30 disabled:hover:bg-transparent" aria-label="Next week">›</button>
+              <div className="ml-1 hidden sm:flex items-center gap-1" aria-hidden>
+                {monthWeeks.map((w) => {
+                  const on = w.week_start === wk.week_start;
+                  const done = w.week_end < view.today || w.completed;
+                  return (
+                    <span
+                      key={w.week_start}
+                      className={`h-1.5 rounded-full transition-all duration-300 ${on ? 'w-5 bg-violet-500' : done ? 'w-1.5 bg-violet-300 dark:bg-violet-400/50' : 'w-1.5 bg-gray-300 dark:bg-white/20'}`}
+                    />
+                  );
+                })}
+              </div>
             </div>
             <div className="flex items-center gap-2">
               <span className="text-xs text-gray-500 tabular-nums">
@@ -564,11 +646,12 @@ export default function ClientRoadmapView({
             ))}
           </div>
 
-          <div className="pt-3" role="tabpanel">
+          {/* Week-specific content slides in; the month-to-date bars stay mounted and grow. */}
+          <div key={tab} className="pt-3" role="tabpanel">
             {tab === 'week' ? (
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-3 min-w-0">
-                  <div>
+                  <div key={`focus-${wk.week_start}`} className={weekIn}>
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Focus</p>
                     <p className="text-sm text-gray-700 dark:text-gray-200 whitespace-pre-wrap">
                       <Inline
@@ -582,20 +665,41 @@ export default function ClientRoadmapView({
                       />
                     </p>
                   </div>
-                  <ul className="space-y-1.5">
-                    {metrics.map((m) => {
-                      const fmt = (v: number) => (m.money ? money(v) : num(v, 0));
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Month {wk.month_index} so far</p>
+                  <ul className="space-y-2 -mt-1">
+                    {[...metrics, ...contentMetrics].map((m) => {
+                      const fmt = (v: number) => (m.money ? money(v) : m.key === 'views' ? compactCount(v) : num(v, 0));
                       const key = m.override;
                       const overridden = key ? wk.target_overrides[key] != null : false;
                       return (
                         <li key={m.label}>
+                          {m.key === 'posts' ? (
+                            <p className="pt-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-500 border-t border-gray-200 dark:border-white/10">
+                              Content needed
+                              {cm ? (
+                                <span className="ml-1 normal-case tracking-normal font-normal text-gray-400">
+                                  · {CONTENT_SOURCE_LABEL[worstSource(cm.sources)]}
+                                </span>
+                              ) : null}
+                            </p>
+                          ) : null}
                           <div className="flex justify-between gap-2 text-xs">
                             <span className="text-gray-600 dark:text-gray-300">{m.label}</span>
                             <span className="font-semibold text-gray-900 dark:text-gray-100 tabular-nums">
-                              {fmt(m.actual)}
+                              {fmt(m.mtdActual)}
                               <span className="text-gray-400 font-normal">
                                 {' / '}
-                                {key ? (
+                                {m.mtdTarget == null ? '—' : fmt(m.mtdTarget)}
+                              </span>
+                            </span>
+                          </div>
+                          {/* Keyed by month: the bars carry across weeks and start over each month. */}
+                          <Bar key={`${wk.month_index}`} value={pct(m.mtdActual, m.mtdTarget)} />
+                          <div className="flex justify-end text-[10px] text-gray-400 tabular-nums mt-0.5">
+                            <span>
+                              This week {fmt(m.actual)}
+                              {' / '}
+                              {key ? (
                                   <Inline
                                     value={overridden ? String(wk.target_overrides[key]) : ''}
                                     display={m.target == null ? '—' : `${num(m.target)}${overridden ? '*' : ''}`}
@@ -604,22 +708,20 @@ export default function ClientRoadmapView({
                                     placeholder="auto"
                                     onSave={(v) => saveWeek({ target_overrides: { ...wk.target_overrides, [key]: v === '' ? null : Math.max(0, Number(v) || 0) } })}
                                   />
-                                ) : m.target == null ? (
-                                  '—'
-                                ) : (
-                                  fmt(m.target)
-                                )}
-                              </span>
+                              ) : m.target == null ? (
+                                '—'
+                              ) : (
+                                fmt(m.target)
+                              )}
                             </span>
                           </div>
-                          <Bar value={pct(m.actual, m.target)} />
                         </li>
                       );
                     })}
                   </ul>
-                  {editLive ? <p className="text-[10px] text-gray-400">Click a target to override it for this week; clear it to go back to the model. * = overridden.</p> : null}
+                  {editLive ? <p className="text-[10px] text-gray-400">Click a week target to override it; clear it to go back to the model. * = overridden. Month totals add up the weeks.</p> : null}
                   {wk.pro_tip || editLive ? (
-                    <div className="rounded-md border border-amber-300/50 dark:border-amber-500/30 bg-amber-50/80 dark:bg-amber-950/20 px-2.5 py-1.5">
+                    <div key={`tip-${wk.week_start}`} className={`${weekIn} rounded-md border border-amber-300/50 dark:border-amber-500/30 bg-amber-50/80 dark:bg-amber-950/20 px-2.5 py-1.5`}>
                       <p className="text-[11px] font-semibold text-amber-900 dark:text-amber-200">Pro tip</p>
                       <p className="text-sm text-amber-950/80 dark:text-amber-100/80">
                         <Inline value={wk.pro_tip} editable={editLive} maxLength={1000} placeholder="Add a pro tip" onSave={(v) => saveWeek({ pro_tip: v })} />
@@ -627,7 +729,7 @@ export default function ClientRoadmapView({
                     </div>
                   ) : null}
                 </div>
-                <div className="space-y-2 min-w-0">
+                <div key={`tasks-${wk.week_start}`} className={`space-y-2 min-w-0 ${weekIn}`}>
                   <ul className="space-y-1.5">{wk.tasks.length ? wk.tasks.map(taskRow) : <li className="text-sm text-gray-500">No tasks this week.</li>}</ul>
                   {real ? (
                     <form
@@ -748,7 +850,7 @@ export default function ClientRoadmapView({
                         placeholder="—"
                         onSave={(x) => {
                           const n = Number(x);
-                          const next: Partial<Record<RateKey, number>> = { ...roadmap.rates };
+                          const next: Partial<Record<AnyRateKey, number>> = { ...roadmap.rates };
                           if (x === '' || !Number.isFinite(n) || n <= 0) delete next[k];
                           else next[k] = Math.min(100, n);
                           return saveSettings({ rates: next });
@@ -760,6 +862,46 @@ export default function ClientRoadmapView({
                 );
               })}
             </div>
+            {cm ? (
+              <div className="mt-2">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-500 mb-1">Content model</p>
+                <div className="grid grid-cols-3 gap-1 text-center">
+                  {CONTENT_RATE_KEYS.map((k) => {
+                    const v = cm.rates[k];
+                    const label = k === 'organicPct' ? 'From organic' : k === 'postsPerClient' ? 'Posts / client' : 'Views / client';
+                    const shown = k === 'organicPct' ? `${num(v, 0)}%` : k === 'viewsPerClient' ? compactCount(v) : num(v, 1);
+                    const src = cm.sources[k];
+                    return (
+                      <div key={k} className="rounded bg-gray-50 dark:bg-white/[0.04] px-1 py-1" title={CONTENT_SOURCE_LABEL[src]}>
+                        <p className={`text-xs font-bold tabular-nums ${src === 'starter' ? 'text-gray-500 italic' : 'text-gray-900 dark:text-gray-100'}`}>
+                          <Inline
+                            value={roadmap.rates[k] != null ? String(roadmap.rates[k]) : ''}
+                            display={shown}
+                            editable={editLive}
+                            inputMode="decimal"
+                            placeholder={shown}
+                            onSave={(x) => {
+                              const n = Number(x);
+                              const next: Partial<Record<AnyRateKey, number>> = { ...roadmap.rates };
+                              if (x === '' || !Number.isFinite(n) || n <= 0) delete next[k];
+                              else next[k] = k === 'organicPct' ? Math.min(100, n) : n;
+                              return saveSettings({ rates: next });
+                            }}
+                          />
+                        </p>
+                        <p className="text-[9px] leading-tight text-gray-500">{label}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+                <p className="mt-1 text-[10px] text-gray-400">
+                  {worstSource(cm.sources) === 'starter'
+                    ? 'Estimates until this account has 5 organic clients.'
+                    : `Last ${cm.history.window_days} days: ${cm.history.posts} posts, ${compactCount(cm.history.views)} views, ${cm.history.organic_clients} organic clients.`}
+                  {editLive ? ' Click a value to set it; clear it to go back.' : ''}
+                </p>
+              </div>
+            ) : null}
             {orgMetrics?.length ? (
               <div className="grid grid-cols-2 gap-1.5 mt-2">
                 {orgMetrics.map((m) => (
@@ -774,7 +916,7 @@ export default function ClientRoadmapView({
               <ul className="space-y-0.5">
                 {resources.map((r) => (
                   <li key={r.resource_id}>
-                    <button type="button" onClick={() => onOpenResource?.(r.resource_id)} className="w-full text-left text-sm text-violet-700 dark:text-violet-300 rounded px-1.5 py-1 hover:bg-white/10 truncate">
+                    <button type="button" onClick={() => openResource(r.resource_id)} className="w-full text-left text-sm text-violet-700 dark:text-violet-300 rounded px-1.5 py-1 hover:bg-white/10 truncate">
                       {r.title}
                     </button>
                   </li>

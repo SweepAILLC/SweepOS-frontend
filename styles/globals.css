@@ -401,7 +401,43 @@ body {
     animation: premium-overlay-in 0.35s ease-out both;
   }
 
+  /* ── Client roadmap: week-to-week slide ── */
+  @keyframes roadmap-week-in-next {
+    from {
+      opacity: 0;
+      transform: translateX(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes roadmap-week-in-prev {
+    from {
+      opacity: 0;
+      transform: translateX(-16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  .roadmap-week-in-next {
+    animation: roadmap-week-in-next 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .roadmap-week-in-prev {
+    animation: roadmap-week-in-prev 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
   @media (prefers-reduced-motion: reduce) {
+    .roadmap-week-in-next,
+    .roadmap-week-in-prev {
+      animation: none;
+    }
+
     .premium-reveal,
     .premium-skeleton-enter {
       animation: none;

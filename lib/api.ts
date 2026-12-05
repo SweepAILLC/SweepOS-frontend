@@ -216,6 +216,56 @@ export interface InstagramTrendPoint {
   engagement_rate_pct?: number | null;
 }
 
+/** Content volume → organic clients (GET /instagram/content-attribution). */
+export interface ContentAttributionWeek {
+  week_start: string;
+  posts: number;
+  views: number;
+  reach: number;
+  organic_clients: number;
+  new_client_cash_cents: number;
+  in_progress: boolean;
+  provisional: boolean;
+}
+
+export interface ContentAttributionLag {
+  lag_weeks: number;
+  r: number;
+  strength: 'none' | 'weak' | 'moderate' | 'strong';
+}
+
+export interface ContentAttribution {
+  window: { start: string; end: string; days: number };
+  target: { posts_per_week: number; source: 'coach' | 'history' | 'starter' };
+  first_post_date: string | null;
+  weeks: ContentAttributionWeek[];
+  totals: {
+    posts: number;
+    views: number;
+    organic_clients: number;
+    new_client_cash_cents: number;
+    posts_per_client: number | null;
+    views_per_client: number | null;
+    cash_per_1k_views_cents: number | null;
+  };
+  consistency: { weeks: number; weeks_on_target: number; pct: number | null; streak_weeks: number };
+  on_vs_off_target: {
+    follow_weeks: number;
+    on_target_weeks: number;
+    off_target_weeks: number;
+    clients_per_week_after_on_target: number;
+    clients_per_week_after_off_target: number;
+  } | null;
+  lag: { posts: ContentAttributionLag | null; views: ContentAttributionLag | null; min_weeks: number; min_clients: number };
+  survey: {
+    responses: number;
+    median_days_following_before_buying: number | null;
+    named_content: number;
+    named_content_pct: number | null;
+    quotes: string[];
+  };
+}
+
 export interface InstagramPerformanceSummary {
   reach?: number | null;
   prev_reach?: number | null;
@@ -2066,6 +2116,11 @@ class ApiClient {
   async getInstagramPerformance(days = 90) {
     const response = await this.client.get('/instagram/performance', { params: { days } });
     return response.data as InstagramPerformance;
+  }
+
+  async getContentAttribution(days = 180) {
+    const response = await this.client.get('/instagram/content-attribution', { params: { days: Math.max(28, days) } });
+    return response.data as ContentAttribution;
   }
 
   async postInstagramTranscribeMedia(mediaId: string) {
