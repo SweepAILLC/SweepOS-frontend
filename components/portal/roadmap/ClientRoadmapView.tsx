@@ -7,6 +7,8 @@ import {
   PACE_LABEL,
   RATE_KEYS,
   RATE_LABELS,
+  approveTask,
+  approveWeekDrafts,
   createTask,
   deleteTask,
   dollarsInput,
@@ -351,13 +353,20 @@ export default function ClientRoadmapView({
   const cm = header.content_model;
   const monthWeeks = view.weeks.filter((w) => w.month_index === wk.month_index);
   const weekIn = slide ? `roadmap-week-in-${slide}` : '';
+  const weekDrafts = wk.tasks.filter((t) => t.pending_approval).length;
   /** A different week was picked and is still loading: dim the panel so the click registers at once. */
   const switching = real && week != null && week !== wk.week_start;
 
   const taskRow = (t: RoadmapTask) => {
     const mine = t.source === 'client' && !coach;
+    const draft = Boolean(t.pending_approval);
     return (
-      <li key={t.id} className="group flex items-start gap-2 rounded-md border border-gray-200 dark:border-white/10 px-2.5 py-1.5">
+      <li
+        key={t.id}
+        className={`group flex items-start gap-2 rounded-md border px-2.5 py-1.5 ${
+          draft ? 'border-dashed border-amber-400/60 bg-amber-50/60 dark:bg-amber-950/20' : 'border-gray-200 dark:border-white/10'
+        }`}
+      >
         <button
           type="button"
           onClick={() => run(() => setTaskDone(t.id, !t.completed, orgId))}
@@ -374,6 +383,9 @@ export default function ClientRoadmapView({
           <p className={`text-sm ${t.completed ? 'text-gray-500 line-through' : 'text-gray-900 dark:text-gray-100'}`}>
             <Inline value={t.title} editable={editLive || mine} maxLength={200} onSave={(v) => v && run(() => updateTask(t.id, { title: v }, orgId))} />
             {t.source === 'client' ? <span className="ml-1.5 text-[10px] font-semibold text-sky-700 dark:text-sky-300">{coach ? 'Client' : 'Yours'}</span> : null}
+            {t.source === 'call' && coach ? (
+              <span className="ml-1.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">{draft ? 'Draft from call · hidden from client' : 'From call'}</span>
+            ) : null}
           </p>
           {t.description ? <p className="text-xs text-gray-500 dark:text-gray-400">{t.description}</p> : null}
           {t.resource ? (
@@ -383,6 +395,17 @@ export default function ClientRoadmapView({
           ) : null}
         </div>
         {t.due_date ? <span className="flex-shrink-0 text-[11px] text-gray-500">Due {weekdayShort(t.due_date)}</span> : null}
+        {draft && coach && orgId ? (
+          <button
+            type="button"
+            onClick={() => run(() => approveTask(orgId, t.id))}
+            disabled={busy}
+            className="flex-shrink-0 rounded border border-emerald-400/60 bg-emerald-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:text-emerald-200 disabled:opacity-50"
+            aria-label={`Approve "${t.title}" so the client sees it`}
+          >
+            Approve
+          </button>
+        ) : null}
         {t.source === 'client' || coach ? (
           <button type="button" onClick={() => run(() => deleteTask(t.id, orgId))} disabled={busy} className="text-gray-400 hover:text-red-500 text-xs opacity-0 group-hover:opacity-100 focus:opacity-100" aria-label={`Delete "${t.title}"`}>
             ✕
@@ -556,10 +579,10 @@ export default function ClientRoadmapView({
                             type="button"
                             onClick={() => goWeek(i)}
                             disabled={!real}
-                            title={`Week ${w.week_in_month} · ${shortDate(w.week_start)}${w.tasks_total ? ` · ${w.tasks_done}/${w.tasks_total} tasks` : ''}`}
+                            title={`Week ${w.week_in_month} · ${shortDate(w.week_start)}${w.tasks_total ? ` · ${w.tasks_done}/${w.tasks_total} tasks` : ''}${w.drafts ? ` · ${w.drafts} call drafts to approve` : ''}`}
                             aria-label={`Open week ${w.week_in_month} of month ${m.month_index}, starting ${shortDate(w.week_start)}`}
                             aria-current={viewing ? 'step' : undefined}
-                            className={`absolute -translate-x-1/2 rounded-full border-2 transition-all duration-300 ${tick} ${viewing ? 'w-3.5 h-3.5 ring-2 ring-violet-500/40' : 'w-2.5 h-2.5 hover:scale-125'}`}
+                            className={`absolute -translate-x-1/2 rounded-full border-2 transition-all duration-300 ${tick} ${viewing ? 'w-3.5 h-3.5 ring-2 ring-violet-500/40' : `w-2.5 h-2.5 hover:scale-125 ${w.drafts ? 'ring-2 ring-amber-400' : ''}`}`}
                             style={{ left: `${((mWeeks.findIndex((x) => x.i === i) + 1) / (mWeeks.length + 1)) * 100}%` }}
                           />
                         );
@@ -627,6 +650,17 @@ export default function ClientRoadmapView({
               <span className="text-xs text-gray-500 tabular-nums">
                 {wk.progress.tasks_done}/{wk.progress.tasks_total} tasks
               </span>
+              {coach && orgId && weekDrafts > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => run(() => approveWeekDrafts(orgId, wk.week_start))}
+                  disabled={busy}
+                  className="rounded-md border border-amber-400/60 bg-amber-500/15 px-2 py-1 text-xs font-semibold text-amber-900 dark:text-amber-100 disabled:opacity-50"
+                  title="Show every draft from this week's calls to the client"
+                >
+                  Approve {weekDrafts} call {weekDrafts === 1 ? 'draft' : 'drafts'}
+                </button>
+              ) : null}
               <button
                 type="button"
                 onClick={completeWeek}

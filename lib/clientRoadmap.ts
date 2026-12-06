@@ -49,6 +49,8 @@ export interface RoadmapWeekSummary {
   week_in_month: number;
   tasks_total: number;
   tasks_done: number;
+  /** Coach view only: draft tasks from call takeaways awaiting approval. */
+  drafts?: number;
   completed: boolean;
 }
 
@@ -61,7 +63,9 @@ export interface RoadmapTask {
   resource: { resource_id: string; title: string; category?: string | null; sop_category?: string | null } | null;
   resource_doc_id: string | null;
   sort_order: number;
-  source: 'coach' | 'client';
+  source: 'coach' | 'client' | 'call';
+  /** Draft from a call's takeaways; only the coach sees it until approved. */
+  pending_approval?: boolean;
   completed: boolean;
   completed_at: string | null;
 }
@@ -194,6 +198,17 @@ export async function createTask(
 ): Promise<{ id: string }> {
   const payload = orgId ? body : { week_start: body.week_start, title: body.title, description: body.description ?? '', due_date: body.due_date ?? null };
   const r = await axios.post(`${base(orgId)}/tasks`, payload, cfg());
+  return r.data;
+}
+
+/** Coach: approve a draft task (optionally with edits) so the client sees it. */
+export async function approveTask(orgId: string, taskId: string) {
+  await axios.patch(`${base(orgId)}/tasks/${taskId}`, { approved: true }, cfg());
+}
+
+/** Coach: approve every draft task in a week. */
+export async function approveWeekDrafts(orgId: string, weekStart: string): Promise<{ approved: number }> {
+  const r = await axios.post(`${base(orgId)}/weeks/${weekStart}/approve-drafts`, {}, cfg());
   return r.data;
 }
 
