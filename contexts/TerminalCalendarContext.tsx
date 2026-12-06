@@ -18,6 +18,7 @@ import {
   TERMINAL_DATA_REFRESHED_EVENT,
   cache,
   invalidateTerminalAfterCalendarWebhook,
+  getSeenCalendarDataMs,
   setSeenCalendarDataMs,
 } from '@/lib/cache';
 import { runCalendarCheckInSync } from '@/lib/calendarSync';
@@ -238,18 +239,22 @@ export function TerminalCalendarProvider({ children }: { children: ReactNode }) 
           const normalized = normalizeCalendarSyncedBookings(data, terminalBookingsLimits());
           const upcoming = normalized.upcoming;
           const past = normalized.past;
-          lastBookingsFingerprintRef.current = bookingsDataFingerprint(upcoming, past);
+          const fingerprint = bookingsDataFingerprint(upcoming, past);
+          // A background sync that found nothing new must not reload every Terminal widget.
+          let changed = !opts?.silent || !!opts?.force || fingerprint !== lastBookingsFingerprintRef.current;
+          lastBookingsFingerprintRef.current = fingerprint;
           setSyncedUpcoming(upcoming);
           setSyncedPast(past);
           setLastSyncedAt(data.server_time || null);
           persistToSession({ ...data, upcoming, past });
           try {
             const { last_updated_ms } = await apiClient.getCalendarLastUpdated();
-            if (last_updated_ms != null) invalidateTerminalAfterCalendarWebhook(last_updated_ms);
+            if (last_updated_ms != null && last_updated_ms > getSeenCalendarDataMs()) changed = true;
+            if (changed && last_updated_ms != null) invalidateTerminalAfterCalendarWebhook(last_updated_ms);
           } catch {
-            cache.deleteByPrefix('calendar_trend_summary_');
+            if (changed) cache.deleteByPrefix('calendar_trend_summary_');
           }
-          if (typeof window !== 'undefined') {
+          if (changed && typeof window !== 'undefined') {
             window.dispatchEvent(new CustomEvent(CALENDAR_BOOKINGS_UPDATED_EVENT));
             window.dispatchEvent(new CustomEvent(TERMINAL_DATA_REFRESHED_EVENT));
           }
