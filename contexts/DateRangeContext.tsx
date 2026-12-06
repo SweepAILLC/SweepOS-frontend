@@ -59,6 +59,34 @@ function storageKey(key: string) {
   return `sweep.dateRange.${key}`;
 }
 
+function initialRange(
+  key: string,
+  defaultPreset: Exclude<PresetId, 'custom'>,
+  defaultCompare: CompareMode | null
+): DateRangeValue {
+  const fallback = makeRange(defaultPreset, todayIn(null), defaultCompare);
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(storageKey(key)) || 'null');
+    return isValidRange(raw) ? refreshRange(raw, todayIn(null)) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/**
+ * The window a DateRangeProvider with this key will request on mount. Lets a parent load
+ * data for that window up front instead of loading once with no window and again when the
+ * provider mounts.
+ */
+export function initialRangeParams(
+  key: string,
+  defaultPreset: Exclude<PresetId, 'custom'> = 'this_month',
+  defaultCompare: CompareMode | null = 'previous_period'
+): { start?: string; end: string } {
+  return rangeParams(initialRange(key, defaultPreset, defaultCompare));
+}
+
 export function DateRangeProvider({
   storageKey: key,
   defaultPreset = 'this_month',
@@ -72,16 +100,7 @@ export function DateRangeProvider({
 }) {
   const [timezone, setTimezone] = useState<string | null>(null);
   const [today, setToday] = useState(() => todayIn(null));
-  const [range, setRangeState] = useState<DateRangeValue>(() => {
-    const fallback = makeRange(defaultPreset, todayIn(null), defaultCompare);
-    if (typeof window === 'undefined') return fallback;
-    try {
-      const raw = JSON.parse(window.localStorage.getItem(storageKey(key)) || 'null');
-      return isValidRange(raw) ? refreshRange(raw, todayIn(null)) : fallback;
-    } catch {
-      return fallback;
-    }
-  });
+  const [range, setRangeState] = useState<DateRangeValue>(() => initialRange(key, defaultPreset, defaultCompare));
 
   // Once the org timezone is known, re-resolve "today"-relative presets in it.
   useEffect(() => {

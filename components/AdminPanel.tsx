@@ -26,6 +26,7 @@ import {
 import { ApiCostsTrendChart } from '@/components/owner/ApiCostsTrendChart';
 import OrgOwnerDashboardModal from '@/components/owner/OrgOwnerDashboardModal';
 import OwnerOrgsLeaderboard, { formatActiveTime } from '@/components/owner/OwnerOrgsLeaderboard';
+import { initialRangeParams } from '@/contexts/DateRangeContext';
 import PortalSopDrawer, {
   OPEN_SOP_EVENT,
   SOP_DRAWER_WIDTH_COLLAPSED,
@@ -42,6 +43,10 @@ function tabPermissionDisplayName(tab: string): string {
   if (tab === 'call_library') return 'Sales Data';
   return tab.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
+
+/** Must match the DateRangeProvider storageKey in OrgOwnerDashboardModal. */
+const ORG_DASHBOARD_RANGE_KEY = 'admin-org-dashboard';
+const dashWinKey = (w?: DateWindowParams) => `${w?.start ?? ''}~${w?.end ?? ''}`;
 
 export default function AdminPanel() {
   const { setLoading: setGlobalLoading } = useLoading();
@@ -97,6 +102,8 @@ export default function AdminPanel() {
   const [orgSearch, setOrgSearch] = useState('');
   // Last date window the org dashboard asked for (its header date range); reused on reload.
   const orgDashWindowRef = useRef<DateWindowParams | undefined>(undefined);
+  /** The dashboard load the modal's first refresh can reuse (org + window + when). */
+  const lastDashLoadRef = useRef<{ orgId: string; winKey: string; at: number } | null>(null);
   /** Rollup from GET /integrations/calendar/platform-sales-close-rate (matches each org Calendar tab). */
   const [platformCalendarCloseRollup, setPlatformCalendarCloseRollup] = useState<{
     all_time: { total_sales_calls: number; closed_count: number; close_rate_pct: number };
@@ -267,27 +274,25 @@ export default function AdminPanel() {
     try {
       setLoading(true);
       setError(null);
-      const data = await apiClient.getOrganizationDashboard(orgId, orgDashWindowRef.current);
+      // Load the same window the dashboard's date picker opens on, so the modal doesn't
+      // refetch the whole dashboard the moment it mounts.
+      if (!orgDashWindowRef.current) orgDashWindowRef.current = initialRangeParams(ORG_DASHBOARD_RANGE_KEY);
+      // Dashboard, org detail and tab permissions don't depend on each other: load in parallel.
+      const listed = organizations.find((o) => o.id === orgId);
+      const [data, orgDetail] = await Promise.all([
+        apiClient.getOrganizationDashboard(orgId, orgDashWindowRef.current),
+        // Org detail so booking_url / tier aren't stale from the list payload.
+        (apiClient.getOrganization(orgId) as Promise<Organization>).catch(() => null),
+        loadOrgTabPermissions(orgId),
+      ]);
+      lastDashLoadRef.current = { orgId, winKey: dashWinKey(orgDashWindowRef.current), at: Date.now() };
       setDashboardData(data);
       setMaxUserSeatsInput(data.max_user_seats != null ? String(data.max_user_seats) : '');
       setViewingDashboard(orgId);
-
-      // Always fetch org detail so booking_url / tier aren't stale from the list payload
-      const listed = organizations.find((o) => o.id === orgId);
-      let tier = listed?.consulting_tier ?? null;
-      let booking = listed?.booking_url ?? null;
-      try {
-        const orgDetail = (await apiClient.getOrganization(orgId)) as Organization;
-        tier = orgDetail.consulting_tier ?? tier ?? null;
-        booking = orgDetail.booking_url ?? booking ?? null;
-      } catch {
-        /* keep list values */
-      }
+      const tier = orgDetail?.consulting_tier ?? listed?.consulting_tier ?? null;
+      const booking = orgDetail?.booking_url ?? listed?.booking_url ?? null;
       setConsultingTierInput(normalizeConsultingTier(tier) ?? '');
       setBookingUrlInput(booking || '');
-      
-      // Load tab permissions for this org
-      await loadOrgTabPermissions(orgId);
     } catch (err: any) {
       setError(err.response?.data?.detail || err.message || 'Failed to load dashboard');
     } finally {
@@ -301,6 +306,18 @@ export default function AdminPanel() {
     async (win?: DateWindowParams) => {
       if (!viewingDashboard) return;
       if (win) orgDashWindowRef.current = win;
+      // The modal asks for its window as soon as it opens; skip that if we just loaded
+      // exactly this org and window (saves a full dashboard round trip on open).
+      const last = lastDashLoadRef.current;
+      if (
+        last &&
+        last.orgId === viewingDashboard &&
+        last.winKey === dashWinKey(orgDashWindowRef.current) &&
+        Date.now() - last.at < 10_000
+      ) {
+        lastDashLoadRef.current = null;
+        return;
+      }
       try {
         const data = await apiClient.getOrganizationDashboard(viewingDashboard, orgDashWindowRef.current);
         setDashboardData(data);
