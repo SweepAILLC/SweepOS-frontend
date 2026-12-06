@@ -1320,6 +1320,35 @@ class ApiClient {
       timeout: 20000, // 20 second timeout to prevent hanging on heavy dashboards
     });
 
+    // Several widgets on one tab often ask for the same GET at the same moment (Terminal fired
+    // finances/summary, kpi/entries and stripe/payments 3-5x each). Identical concurrent GETs
+    // (same URL, params and token) share one network request; each extra caller gets its own
+    // copy of the data. Requests with an abort signal or a non-JSON body are left alone.
+    const baseAdapter = axios.getAdapter(this.client.defaults.adapter);
+    const inflightGets = new Map<string, Promise<any>>();
+    const copy = (data: unknown) => {
+      if (data == null || typeof data !== 'object') return data;
+      try {
+        return typeof structuredClone === 'function' ? structuredClone(data) : JSON.parse(JSON.stringify(data));
+      } catch {
+        return data;
+      }
+    };
+    this.client.defaults.adapter = (config) => {
+      const method = (config.method || 'get').toLowerCase();
+      const rt = config.responseType;
+      if (method !== 'get' || config.signal || (rt && rt !== 'json')) return baseAdapter(config);
+      const auth = (config.headers as { Authorization?: unknown } | undefined)?.Authorization ?? '';
+      const key = [config.baseURL, config.url, JSON.stringify(config.params ?? {}), String(auth)].join('|');
+      const existing = inflightGets.get(key);
+      if (existing) return existing.then((r) => ({ ...r, config, data: copy(r.data) }));
+      const p = baseAdapter(config).finally(() => {
+        if (inflightGets.get(key) === p) inflightGets.delete(key);
+      });
+      inflightGets.set(key, p);
+      return p;
+    };
+
     // Add request interceptor to attach JWT token
     this.client.interceptors.request.use((config) => {
       const token = Cookies.get('access_token');
