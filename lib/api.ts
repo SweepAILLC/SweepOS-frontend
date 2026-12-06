@@ -1288,6 +1288,28 @@ function windowKey(w?: DateWindowParams): string {
 
 class ApiClient {
   private client: AxiosInstance;
+  /**
+   * /auth/me is asked for by many components on every page load. Share one request between
+   * callers and reuse the answer briefly; any write (or a different token) drops it so a
+   * save is never followed by a stale user.
+   */
+  private meCache: { token: string | undefined; at: number; promise: Promise<any> } | null = null;
+  /**
+   * GETs that several components fire at the same moment on mount. The result caches only
+   * help once a request has finished, so concurrent callers share the one in flight.
+   */
+  private inflight = new Map<string, Promise<any>>();
+
+  private shared<T>(key: string, run: () => Promise<T>): Promise<T> {
+    const scoped = `${orgIdFromAccessToken()}:${key}`;
+    const existing = this.inflight.get(scoped);
+    if (existing) return existing as Promise<T>;
+    const p = run().finally(() => {
+      if (this.inflight.get(scoped) === p) this.inflight.delete(scoped);
+    });
+    this.inflight.set(scoped, p);
+    return p;
+  }
 
   constructor() {
     this.client = axios.create({
@@ -1309,7 +1331,11 @@ class ApiClient {
 
     // Add response interceptor to handle errors
     this.client.interceptors.response.use(
-      (response) => response,
+      (response) => {
+        const method = (response.config?.method || 'get').toLowerCase();
+        if (method !== 'get' && method !== 'head') this.meCache = null;
+        return response;
+      },
       (error: AxiosError) => {
         if (isSweepSessionAuthFailure(error)) {
           clearSessionCaches();
@@ -1395,10 +1421,18 @@ class ApiClient {
   }
 
   async getCurrentUser() {
-    return withRetry(async () => {
+    const token = Cookies.get('access_token');
+    const c = this.meCache;
+    if (c && c.token === token && Date.now() - c.at < 5000) return c.promise;
+    const promise = withRetry(async () => {
       const response = await this.client.get('/auth/me');
       return response.data;
     });
+    this.meCache = { token, at: Date.now(), promise };
+    promise.catch(() => {
+      if (this.meCache?.promise === promise) this.meCache = null;
+    });
+    return promise;
   }
 
   async completeOnboardingForm(formId: 'cal_onboarding' | 'product_tour') {
@@ -1499,10 +1533,12 @@ class ApiClient {
       if (cached != null) return cached;
     }
     try {
-      const response = await this.client.get('/clients/terminal-summary');
-      const data = response.data;
-      cache.set(CACHE_KEYS.TERMINAL_SUMMARY, data, TERMINAL_SESSION_TTL_MS);
-      return data;
+      return await this.shared('terminal-summary', async () => {
+        const response = await this.client.get('/clients/terminal-summary');
+        const data = response.data;
+        cache.set(CACHE_KEYS.TERMINAL_SUMMARY, data, TERMINAL_SESSION_TTL_MS);
+        return data;
+      });
     } catch (err: unknown) {
       const status = (err as { response?: { status?: number } })?.response?.status;
       if (status === 500 || status === 503) {
@@ -2796,8 +2832,10 @@ class ApiClient {
 
   /** Lightweight: when Cal.com / Calendly check-ins last changed (webhook or sync). */
   async getCalendarLastUpdated(): Promise<{ last_updated: string | null; last_updated_ms: number | null }> {
-    const response = await this.client.get('/integrations/calendar/last-updated');
-    return response.data;
+    return this.shared('calendar-last-updated', async () => {
+      const response = await this.client.get('/integrations/calendar/last-updated');
+      return response.data;
+    });
   }
 
   /** Scoped show-up / close-rate KPIs from full synced check-in history (not capped like bookings list). */
@@ -2813,19 +2851,21 @@ class ApiClient {
       cache.delete(cacheKey);
     }
 
-    const data = await withRetry(
-      async () => {
-        const response = await this.client.get('/integrations/calendar/trend-summary', {
-          params: params || {},
-          timeout: 90000,
-        });
-        return response.data as CalendarTrendSummary;
-      },
-      3,
-      2000
-    );
-    cache.set(cacheKey, data, TERMINAL_CACHE_TTL_MS);
-    return data;
+    return this.shared(cacheKey, async () => {
+      const data = await withRetry(
+        async () => {
+          const response = await this.client.get('/integrations/calendar/trend-summary', {
+            params: params || {},
+            timeout: 90000,
+          });
+          return response.data as CalendarTrendSummary;
+        },
+        3,
+        2000
+      );
+      cache.set(cacheKey, data, TERMINAL_CACHE_TTL_MS);
+      return data;
+    });
   }
 
   /** Canonical Cal.com / Calendly rows from synced `client_check_ins` (after `syncCheckIns`). */

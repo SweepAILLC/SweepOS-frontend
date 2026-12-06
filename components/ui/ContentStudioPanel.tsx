@@ -31,6 +31,13 @@ function parseSub(raw: string | string[] | undefined): SubTab {
   return 'organic';
 }
 
+/**
+ * Last bootstrap this session. The panel remounts when moving between Marketing Intel tabs
+ * and other tabs; showing the last result right away (and refreshing quietly) avoids a
+ * full-screen loader and a 1-2s wait on every visit.
+ */
+let lastBootstrap: ContentStudioBootstrap | null = null;
+
 export default function ContentStudioPanel() {
   const router = useRouter();
   const sub = parseSub(router.query.sub);
@@ -47,10 +54,18 @@ export default function ContentStudioPanel() {
   const [reanalyzeMessage, setReanalyzeMessage] = useState<string | null>(null);
   const bundlePollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  const applyBootstrap = useCallback((data: ContentStudioBootstrap) => {
+    setSalesPlaybookSource(data.sales_playbook?.source === 'fathom' ? 'fathom' : 'default');
+    setContentBundle(data.content_bundle);
+    setBatchId(data.batch_id);
+    setCompleted(new Set(data.completed_idea_ids || []));
+  }, []);
+
   const loadBootstrap = useCallback(async () => {
     setError(null);
     try {
       const data: ContentStudioBootstrap = await apiClient.getContentStudioBootstrap();
+      lastBootstrap = data;
       setSalesPlaybookSource(data.sales_playbook?.source === 'fathom' ? 'fathom' : 'default');
       setContentBundle(data.content_bundle);
       setBatchId(data.batch_id);
@@ -69,9 +84,15 @@ export default function ContentStudioPanel() {
   }, [setGlobalLoading]);
 
   useEffect(() => {
-    setGlobalLoading(true);
+    if (lastBootstrap) {
+      // Render the last result now; refresh in the background without the global loader.
+      applyBootstrap(lastBootstrap);
+      setLoading(false);
+    } else {
+      setGlobalLoading(true);
+    }
     void loadBootstrap();
-  }, [loadBootstrap, setGlobalLoading]);
+  }, [applyBootstrap, loadBootstrap, setGlobalLoading]);
 
   // Poll while bundle regenerating or stale version
   useEffect(() => {
