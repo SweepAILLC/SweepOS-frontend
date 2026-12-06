@@ -1838,13 +1838,13 @@ class ApiClient {
     return out;
   }
 
-  /** Call insights (ROI, clips, opportunity tags) — from Fathom + LLM. */
   /** The consulting org this pipeline client runs (Sweep's pipeline only). */
   async getClientLinkedOrg(clientId: string) {
     const response = await this.client.get(`/clients/${clientId}/linked-org`);
     return response.data as { linked: boolean; org_id: string | null; org_name: string | null };
   }
 
+  /** Call insights (ROI, clips, opportunity tags) — from Fathom + LLM. */
   async getClientCallInsights(clientId: string) {
     return withRetry(async () => {
       const response = await this.client.get(`/clients/${clientId}/call-insights`);
