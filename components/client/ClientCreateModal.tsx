@@ -58,7 +58,7 @@ export default function ClientCreateModal({
     email: '',
     phone: '',
     instagram: '',
-    lifecycle_state: 'qualified' as PipelineColumnId,
+    lifecycle_state: 'engaged' as PipelineColumnId,
     notes: '',
   });
   const [creating, setCreating] = useState(false);
@@ -66,7 +66,7 @@ export default function ClientCreateModal({
   // ── CSV import state ──
   const [importPhase, setImportPhase] = useState<ImportPhase>('upload');
   const [csvResult, setCsvResult] = useState<CsvParseResult | null>(null);
-  const [defaultColumn, setDefaultColumn] = useState<PipelineColumnId>('qualified');
+  const [defaultColumn, setDefaultColumn] = useState<PipelineColumnId>('engaged');
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [csvError, setCsvError] = useState<string | null>(null);

@@ -9,7 +9,7 @@ export interface Client {
   instagram?: string;
   /** Set when the lead is marked dialled from the pipeline. */
   dialed_at?: string | null;
-  lifecycle_state: 'cold_lead' | 'nurturing' | 'qualified' | 'booked' | 'active' | 'offboarding' | 'dead';
+  lifecycle_state: 'cold_lead' | 'engaged' | 'booked' | 'no_show' | 'active' | 'offboarding' | 'dead';
   source_channel?: 'organic' | 'paid' | null;
   source_funnel_id?: string | null;
   last_activity_at?: string;

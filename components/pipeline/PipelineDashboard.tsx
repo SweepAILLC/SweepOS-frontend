@@ -81,7 +81,7 @@ export default function PipelineDashboard({ isActive = true }: PipelineDashboard
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
             {programRangeLabel ? `Program ${programRangeLabel}` : null}
             {programRangeLabel ? ' · ' : null}
-            Cold Lead → Nurturing → Qualified → Booked → Active → Offboarding → Dead
+            Cold Lead → Engaged → Booked → No Show → Active → Offboarding → Dead
           </p>
         </div>
       </div>

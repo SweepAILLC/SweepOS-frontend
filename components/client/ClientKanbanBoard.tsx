@@ -91,8 +91,8 @@ const LIFECYCLE_MERGE_PRIORITY: Record<string, number> = {
   active: 7,
   offboarding: 6,
   booked: 5,
-  qualified: 4,
-  nurturing: 3,
+  no_show: 4,
+  engaged: 3,
   cold_lead: 2,
   dead: 1,
 };

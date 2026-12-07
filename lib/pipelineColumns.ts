@@ -1,9 +1,9 @@
 /** Single source of truth for pipeline kanban + snapshot column order. */
 export const PIPELINE_COLUMNS = [
   { id: 'cold_lead', title: 'Cold Lead', shortTitle: 'Cold' },
-  { id: 'nurturing', title: 'Nurturing', shortTitle: 'Nurture' },
-  { id: 'qualified', title: 'Qualified', shortTitle: 'Qualified' },
+  { id: 'engaged', title: 'Engaged', shortTitle: 'Engaged' },
   { id: 'booked', title: 'Booked', shortTitle: 'Booked' },
+  { id: 'no_show', title: 'No Show', shortTitle: 'No Show' },
   { id: 'active', title: 'Active', shortTitle: 'Active' },
   { id: 'offboarding', title: 'Offboarding', shortTitle: 'Offboard' },
   { id: 'dead', title: 'Dead', shortTitle: 'Dead' },
@@ -13,8 +13,11 @@ export type PipelineColumnId = (typeof PIPELINE_COLUMNS)[number]['id'];
 
 export const PIPELINE_COLUMN_IDS = PIPELINE_COLUMNS.map((c) => c.id);
 
+/** Retired stage names (old rows, snapshots, CSVs) → current column. */
 const LEGACY_LIFECYCLE_MAP: Record<string, PipelineColumnId> = {
   warm_lead: 'booked',
+  nurturing: 'engaged',
+  qualified: 'engaged',
 };
 
 /** Map API/legacy lifecycle values to a pipeline column id. */
