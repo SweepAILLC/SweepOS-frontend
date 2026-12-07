@@ -1,4 +1,4 @@
-import { memo, useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { memo, useDeferredValue, useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   DndContext,
   closestCorners,
@@ -248,6 +248,9 @@ export default function ClientKanbanBoard({
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
+  // The input shows every keystroke at once; the board filters on the deferred value so
+  // re-laying-out ~150 cards never blocks typing (React renders it in the background).
+  const deferredSearch = useDeferredValue(searchQuery);
   /** Empty = no tag filter. Non-empty = show clients that have any selected insight tag (OR). */
   const [selectedInsightTags, setSelectedInsightTags] = useState<Set<string>>(() => new Set());
   /** When true, only clients with an outstanding offer balance (same rule as the card chip). */
@@ -1378,9 +1381,9 @@ export default function ClientKanbanBoard({
   // Filter clients by search query and optional insight tag chips (OR within tags)
   const filteredClients = useMemo(() => {
     let list = clients;
-    const query = searchQuery.toLowerCase().trim();
+    const query = deferredSearch.toLowerCase().trim();
     if (query) {
-      list = list.filter((client) => clientMatchesBoardSearch(client, searchQuery));
+      list = list.filter((client) => clientMatchesBoardSearch(client, deferredSearch));
     }
     if (selectedInsightTags.size > 0) {
       list = list.filter((client) => {
@@ -1395,7 +1398,7 @@ export default function ClientKanbanBoard({
       list = list.filter((client) => selectedChannels.has(clientSourceKey(client)));
     }
     return list;
-  }, [clients, searchQuery, selectedInsightTags, balanceDueFilter, selectedChannels, callInsightTags]);
+  }, [clients, deferredSearch, selectedInsightTags, balanceDueFilter, selectedChannels, callInsightTags]);
 
   // All column lists in one pass, recomputed only when the data or filters change, so
   // memoized columns keep the same array (and skip re-rendering) on unrelated updates.
