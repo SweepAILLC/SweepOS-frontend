@@ -40,6 +40,17 @@ function Tile({ label, value, sub }: { label: string; value: string; sub?: strin
   );
 }
 
+type LineMetric = 'views' | 'reach' | 'saved' | 'engagement_rate_pct';
+
+const LINE_METRICS: { id: LineMetric; label: string; button: string; color: string }[] = [
+  { id: 'views', label: 'Views', button: 'Views', color: '#38bdf8' },
+  { id: 'reach', label: 'Reach', button: 'Reach', color: '#22d3ee' },
+  { id: 'saved', label: 'Saves', button: 'Saves', color: '#f472b6' },
+  { id: 'engagement_rate_pct', label: 'Engagement rate', button: 'Eng rate', color: '#fbbf24' },
+];
+
+const fmtMetric = (metric: LineMetric, v: number) => (metric === 'engagement_rate_pct' ? `${v.toFixed(1)}%` : fmtNum(v));
+
 function lagSentence(what: string, lag: ContentAttributionLag | null, minWeeks: number, minClients: number): string {
   if (!lag) return `Not enough data yet to link ${what} to clients (needs ${minWeeks}+ weeks and ${minClients}+ organic clients).`;
   if (lag.strength === 'none') return `No clear link yet between ${what} and new organic clients.`;
@@ -47,10 +58,12 @@ function lagSentence(what: string, lag: ContentAttributionLag | null, minWeeks: 
   return `${what[0].toUpperCase()}${what.slice(1)} show a ${lag.strength} link with new organic clients ${when}.`;
 }
 
-/** Content volume and views next to organic new clients. Shown on Marketing Intel → Organic. */
+/** Content volume and a chosen post metric (views, reach, saves, engagement rate) next to organic new clients. Shown on Marketing Intel → Organic. */
 export default function ContentToClientsCard({ days }: { days: number }) {
   const [data, setData] = useState<ContentAttribution | null>(null);
   const [error, setError] = useState(false);
+  const [lineMetric, setLineMetric] = useState<LineMetric>('views');
+  const line = LINE_METRICS.find((m) => m.id === lineMetric) ?? LINE_METRICS[0];
 
   useEffect(() => {
     let live = true;
@@ -74,6 +87,9 @@ export default function ContentToClientsCard({ days }: { days: number }) {
         week: fmtWeek(w.week_start),
         posts: w.posts,
         views: w.views,
+        reach: w.reach,
+        saved: w.saved,
+        engagement_rate_pct: w.engagement_rate_pct,
         clients: w.organic_clients,
         provisional: w.provisional,
         inProgress: w.in_progress,
@@ -94,7 +110,7 @@ export default function ContentToClientsCard({ days }: { days: number }) {
         <div>
           <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Content → clients</h3>
           <p className="text-[11px] text-gray-500 dark:text-gray-400">
-            Posts and views each week next to new organic clients. Shows what moves together, not proof of cause.
+            Posts and {line.label.toLowerCase()} each week next to new organic clients. Shows what moves together, not proof of cause.
           </p>
         </div>
         <p className="text-[11px] text-gray-500 dark:text-gray-400">
@@ -118,20 +134,36 @@ export default function ContentToClientsCard({ days }: { days: number }) {
             <Tile label="Organic clients" value={String(totals.organic_clients)} sub={`last ${data.window.days} days`} />
           </div>
 
+          <div className="flex flex-wrap items-center justify-end gap-1" role="group" aria-label="Metric plotted on the line">
+            {LINE_METRICS.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setLineMetric(m.id)}
+                aria-pressed={lineMetric === m.id}
+                className={`text-[10px] px-2 py-1 rounded-md font-semibold ${
+                  lineMetric === m.id ? 'bg-violet-500/20 text-violet-700 dark:text-violet-300' : 'text-gray-500 hover:bg-gray-500/10'
+                }`}
+              >
+                {m.button}
+              </button>
+            ))}
+          </div>
+
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={series} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-gray-200 dark:stroke-white/10" />
                 <XAxis dataKey="week" tick={{ fontSize: 11 }} className="fill-gray-500" />
                 <YAxis yAxisId="count" allowDecimals={false} tick={{ fontSize: 11 }} className="fill-gray-500" width={28} />
-                <YAxis yAxisId="views" orientation="right" tickFormatter={(v: number) => fmtNum(v)} tick={{ fontSize: 11 }} className="fill-gray-500" width={40} />
+                <YAxis yAxisId="metric" orientation="right" tickFormatter={(v: number) => fmtMetric(lineMetric, v)} tick={{ fontSize: 11 }} className="fill-gray-500" width={40} />
                 <Tooltip
                   contentStyle={{ backgroundColor: 'rgba(17, 24, 39, 0.95)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, fontSize: 12 }}
                   labelFormatter={(label, payload) => {
                     const row = payload?.[0]?.payload as { provisional?: boolean; inProgress?: boolean } | undefined;
                     return `Week of ${label}${row?.inProgress ? ' (in progress)' : row?.provisional ? ' (views still settling)' : ''}`;
                   }}
-                  formatter={(v: number, name: string) => [name === 'Views' ? fmtNum(Number(v || 0)) : Number(v || 0), name]}
+                  formatter={(v: number, name: string) => [name === line.label ? fmtMetric(lineMetric, Number(v || 0)) : Number(v || 0), name]}
                 />
                 <ReferenceLine yAxisId="count" y={target.posts_per_week} stroke="#a78bfa" strokeDasharray="4 4" />
                 <Bar yAxisId="count" dataKey="posts" name="Posts" radius={[3, 3, 0, 0]} maxBarSize={22}>
@@ -139,13 +171,23 @@ export default function ContentToClientsCard({ days }: { days: number }) {
                     <Cell key={row.week} fill={row.posts >= target.posts_per_week ? '#8b5cf6' : '#c4b5fd'} fillOpacity={row.provisional ? 0.55 : 1} />
                   ))}
                 </Bar>
-                <Line yAxisId="views" type="monotone" dataKey="views" name="Views" stroke="#38bdf8" strokeWidth={2} dot={false} />
+                <Line
+                  yAxisId="metric"
+                  type="monotone"
+                  dataKey={lineMetric}
+                  name={line.label}
+                  stroke={line.color}
+                  strokeWidth={2}
+                  dot={{ r: 2.5, fill: line.color }}
+                  activeDot={{ r: 4 }}
+                  connectNulls
+                />
                 <Line yAxisId="count" type="monotone" dataKey="clients" name="Organic clients" stroke="#10b981" strokeWidth={0} dot={{ r: 4, fill: '#10b981' }} activeDot={{ r: 5 }} />
               </ComposedChart>
             </ResponsiveContainer>
           </div>
           <p className="text-[10px] text-gray-400">
-            Bars: posts (dark = on target, dashed line = target, faded = views still settling). Blue line: views on that week&apos;s posts. Green dots: new organic clients.
+            Bars: posts (dark = on target, dashed line = target, faded = views still settling). Line: {lineMetric === 'engagement_rate_pct' ? 'median engagement rate' : line.label.toLowerCase()} on that week&apos;s posts. Green dots: new organic clients.
           </p>
 
           <ul className="space-y-1.5 text-sm text-gray-700 dark:text-gray-200">
