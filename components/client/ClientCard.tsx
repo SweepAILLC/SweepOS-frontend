@@ -19,14 +19,15 @@ export { MERGE_DROP_ID };
 
 interface ClientCardProps {
   client: Client;
-  onClick: () => void;
+  /** Stable across renders (see lib/useStableCallback) so memo holds. */
+  onClick: (client: Client) => void;
   onDelete?: (client: Client) => void;
   /** When another card is dragged over this card as merge target */
   isMergeTarget?: boolean;
   isSelected?: boolean;
   /** Dimmed while another selected card in the batch is being dragged */
   isInDragBatch?: boolean;
-  onToggleSelect?: () => void;
+  onToggleSelect?: (clientId: string) => void;
   /** Opportunity tags from call insights (subset shown) */
   insightTags?: string[];
   /** Cold / warm lead columns: show follow-up timer instead of program progress */
@@ -101,18 +102,18 @@ function ClientCard({
     if (isDragging) return;
     e.stopPropagation();
     if (onToggleSelect && (e.metaKey || e.ctrlKey)) {
-      onToggleSelect();
+      onToggleSelect(client.id);
       return;
     }
-    onClick();
-  }, [isDragging, onClick, onToggleSelect]);
+    onClick(client);
+  }, [isDragging, onClick, onToggleSelect, client]);
 
   const handleSelectChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       e.stopPropagation();
-      onToggleSelect?.();
+      onToggleSelect?.(client.id);
     },
-    [onToggleSelect],
+    [onToggleSelect, client.id],
   );
 
   const handleDelete = useCallback((e: React.MouseEvent) => {
