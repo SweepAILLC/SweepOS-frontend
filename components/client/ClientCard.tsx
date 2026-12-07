@@ -19,14 +19,15 @@ export { MERGE_DROP_ID };
 
 interface ClientCardProps {
   client: Client;
-  onClick: () => void;
+  /** Stable across renders (see lib/useStableCallback) so memo holds. */
+  onClick: (client: Client) => void;
   onDelete?: (client: Client) => void;
   /** When another card is dragged over this card as merge target */
   isMergeTarget?: boolean;
   isSelected?: boolean;
   /** Dimmed while another selected card in the batch is being dragged */
   isInDragBatch?: boolean;
-  onToggleSelect?: () => void;
+  onToggleSelect?: (clientId: string) => void;
   /** Opportunity tags from call insights (subset shown) */
   insightTags?: string[];
   /** Cold / warm lead columns: show follow-up timer instead of program progress */
@@ -36,21 +37,29 @@ interface ClientCardProps {
   onPriorityPinChange?: (client: Client) => void | Promise<void>;
 }
 
-function ClientCard({
+interface ClientCardBodyProps extends Omit<ClientCardProps, 'isMergeTarget' | 'isInDragBatch'> {
+  isDragging: boolean;
+  listeners: ReturnType<typeof useSortable>['listeners'];
+}
+
+/**
+ * Everything visible on the card. Kept apart from the sortable wrapper because dnd-kit
+ * re-renders every useSortable consumer whenever the board renders; memoizing the body
+ * lets those re-renders stop at the thin wrapper instead of rebuilding ~150 cards.
+ */
+const ClientCardBody = memo(function ClientCardBody({
   client,
   onClick,
   onDelete,
-  isMergeTarget = false,
   isSelected = false,
-  isInDragBatch = false,
   onToggleSelect,
   insightTags = undefined,
   isLeadColumn = false,
   onDialedChange,
   onPriorityPinChange,
-}: ClientCardProps) {
-  const sortableId = client.id;
-
+  isDragging,
+  listeners,
+}: ClientCardBodyProps) {
   const offerBalanceDue = useMemo(
     () => hasOutstandingOfferBalance(client),
     [
@@ -63,23 +72,6 @@ function ClientCard({
 
   const followUpBar = useMemo(() => (isLeadColumn ? computeLeadFollowUpBar(client) : null), [isLeadColumn, client]);
   const funnelNames = useFunnelNames();
-
-  const mergeDroppable = useDroppable({ id: MERGE_DROP_ID(sortableId) });
-
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: sortableId });
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.5 : isInDragBatch ? 0.35 : 1,
-  };
 
   /** Primary line: name if set, else primary email, else first additional email — never hide email-only leads. */
   const displayTitle = useMemo(() => {
@@ -101,18 +93,18 @@ function ClientCard({
     if (isDragging) return;
     e.stopPropagation();
     if (onToggleSelect && (e.metaKey || e.ctrlKey)) {
-      onToggleSelect();
+      onToggleSelect(client.id);
       return;
     }
-    onClick();
-  }, [isDragging, onClick, onToggleSelect]);
+    onClick(client);
+  }, [isDragging, onClick, onToggleSelect, client]);
 
   const handleSelectChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       e.stopPropagation();
-      onToggleSelect?.();
+      onToggleSelect?.(client.id);
     },
-    [onToggleSelect],
+    [onToggleSelect, client.id],
   );
 
   const handleDelete = useCallback((e: React.MouseEvent) => {
@@ -123,17 +115,7 @@ function ClientCard({
   }, [onDelete, client]);
 
   return (
-    <div className="relative" data-marquee-id={client.id}>
-      <div
-        ref={setNodeRef}
-        style={style}
-        {...attributes}
-        className={`glass-card neon-glow p-3 cursor-pointer hover:shadow-lg transition-all relative group ${
-          isMergeTarget ? 'ring-2 ring-primary-500 ring-offset-2 ring-offset-gray-900 dark:ring-offset-gray-950 bg-primary-500/10' : ''
-        } ${isSelected ? 'ring-2 ring-primary-400/80 bg-primary-500/10' : ''}`}
-      >
-        {/* Merge drop zone – covers card so pointer hits merge-* when over card */}
-        <div ref={mergeDroppable.setNodeRef} className="absolute inset-0 rounded pointer-events-none" aria-hidden />
+    <>
         {onToggleSelect ? (
           <label
             className={`absolute top-2 left-2 z-10 flex cursor-pointer items-center transition-opacity ${
@@ -328,11 +310,61 @@ function ClientCard({
             )
           )}
         </div>
+    </>
+  );
+});
+
+function ClientCard({
+  client,
+  onClick,
+  onDelete,
+  isMergeTarget = false,
+  isSelected = false,
+  isInDragBatch = false,
+  onToggleSelect,
+  insightTags = undefined,
+  isLeadColumn = false,
+  onDialedChange,
+  onPriorityPinChange,
+}: ClientCardProps) {
+  const sortableId = client.id;
+  const mergeDroppable = useDroppable({ id: MERGE_DROP_ID(sortableId) });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: sortableId });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : isInDragBatch ? 0.35 : 1,
+  };
+
+  return (
+    <div className="relative" data-marquee-id={client.id}>
+      <div
+        ref={setNodeRef}
+        style={style}
+        {...attributes}
+        className={`glass-card neon-glow p-3 cursor-pointer hover:shadow-lg transition-all relative group ${
+          isMergeTarget ? 'ring-2 ring-primary-500 ring-offset-2 ring-offset-gray-900 dark:ring-offset-gray-950 bg-primary-500/10' : ''
+        } ${isSelected ? 'ring-2 ring-primary-400/80 bg-primary-500/10' : ''}`}
+      >
+        {/* Merge drop zone – covers card so pointer hits merge-* when over card */}
+        <div ref={mergeDroppable.setNodeRef} className="absolute inset-0 rounded pointer-events-none" aria-hidden />
+        <ClientCardBody
+          client={client}
+          onClick={onClick}
+          onDelete={onDelete}
+          isSelected={isSelected}
+          onToggleSelect={onToggleSelect}
+          insightTags={insightTags}
+          isLeadColumn={isLeadColumn}
+          onDialedChange={onDialedChange}
+          onPriorityPinChange={onPriorityPinChange}
+          isDragging={isDragging}
+          listeners={listeners}
+        />
       </div>
     </div>
   );
 }
 
 export default memo(ClientCard);
-
-

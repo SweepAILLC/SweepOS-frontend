@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { memo, useDeferredValue, useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   DndContext,
   closestCorners,
@@ -52,6 +52,7 @@ import {
 import { ORG_CHANGED_EVENT, orgIdFromAccessToken } from '@/lib/orgScope';
 import ClientCard, { MERGE_DROP_ID } from './ClientCard';
 import { useMarqueeSelection } from '@/lib/useMarqueeSelection';
+import { useStableCallback } from '@/lib/useStableCallback';
 import ClientCreateModal from './ClientCreateModal';
 import ClientDetailDrawer from './ClientDetailDrawer';
 import ClientGridView from './ClientGridView';
@@ -229,6 +230,9 @@ interface ClientKanbanBoardProps {
   onClientLifecycleChanged?: (columnId: PipelineColumnId) => void;
 }
 
+// Module-level so DndContext gets the same object every render.
+const KANBAN_AUTO_SCROLL = { threshold: { x: 0.15, y: 0.15 }, acceleration: 8 };
+
 export default function ClientKanbanBoard({
   filteredColumn = null,
   onLoadComplete,
@@ -244,6 +248,9 @@ export default function ClientKanbanBoard({
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
+  // The input shows every keystroke at once; the board filters on the deferred value so
+  // re-laying-out ~150 cards never blocks typing (React renders it in the background).
+  const deferredSearch = useDeferredValue(searchQuery);
   /** Empty = no tag filter. Non-empty = show clients that have any selected insight tag (OR). */
   const [selectedInsightTags, setSelectedInsightTags] = useState<Set<string>>(() => new Set());
   /** When true, only clients with an outstanding offer balance (same rule as the card chip). */
@@ -1108,6 +1115,19 @@ export default function ClientKanbanBoard({
     openEmailComposer(recipientsFromClients(clients));
   };
 
+  // Stable identities for everything handed to memoized columns/cards, so a state change
+  // elsewhere on the board (selection, drawer, search) doesn't re-render all ~150 cards.
+  const openClientFromBoard = useStableCallback((client: Client) => {
+    const latest = clientsRef.current.find((c) => c.id === client.id) ?? client;
+    setSelectedClient(latest);
+    setIsDrawerOpen(true);
+    setHighlightDealValue(false);
+  });
+  const stableDialedChange = useStableCallback((client: Client) => changeClientDialed(client));
+  const stablePriorityPin = useStableCallback((client: Client) => changeClientPriorityPin(client));
+  const stableDeleteClient = useStableCallback((client: Client) => handleDeleteClient(client));
+  const stableEmailColumn = useStableCallback((columnId: ColumnId) => handleEmailColumn(columnId));
+
   const handleEmailColumn = (columnId: ColumnId) => {
     const columnClients = clients.filter((c) => c.lifecycle_state === columnId);
     openEmailComposer(recipientsFromClients(columnClients));
@@ -1361,9 +1381,9 @@ export default function ClientKanbanBoard({
   // Filter clients by search query and optional insight tag chips (OR within tags)
   const filteredClients = useMemo(() => {
     let list = clients;
-    const query = searchQuery.toLowerCase().trim();
+    const query = deferredSearch.toLowerCase().trim();
     if (query) {
-      list = list.filter((client) => clientMatchesBoardSearch(client, searchQuery));
+      list = list.filter((client) => clientMatchesBoardSearch(client, deferredSearch));
     }
     if (selectedInsightTags.size > 0) {
       list = list.filter((client) => {
@@ -1378,54 +1398,28 @@ export default function ClientKanbanBoard({
       list = list.filter((client) => selectedChannels.has(clientSourceKey(client)));
     }
     return list;
-  }, [clients, searchQuery, selectedInsightTags, balanceDueFilter, selectedChannels, callInsightTags]);
+  }, [clients, deferredSearch, selectedInsightTags, balanceDueFilter, selectedChannels, callInsightTags]);
 
-  const getClientsForColumn = (columnId: ColumnId) => {
-    // If a filter is active and this column doesn't match, return empty array
-    if (filteredColumn && filteredColumn !== columnId) {
-      return [];
+  // All column lists in one pass, recomputed only when the data or filters change, so
+  // memoized columns keep the same array (and skip re-rendering) on unrelated updates.
+  const clientsByColumn = useMemo(() => {
+    const byColumn = new Map<ColumnId, Client[]>();
+    for (const col of COLUMNS) byColumn.set(col.id, []);
+    for (const client of filteredClients) {
+      const col = normalizeLifecycleColumn(client.lifecycle_state) as ColumnId | null;
+      if (col && byColumn.has(col)) byColumn.get(col)!.push(client);
     }
-    
-    // Filter filtered clients by column
-    // For merged clients, show them only in the column that matches their merged lifecycle_state
-    // This ensures each merged client appears in exactly one column
-    const columnClients = filteredClients.filter((client) => {
-      const matches = normalizeLifecycleColumn(client.lifecycle_state) === columnId;
-      
-      // Debug logging for state mismatches (especially for offboarding column)
-      if (columnId === 'offboarding') {
-        if (client.program_progress_percent && client.program_progress_percent >= 75 && client.program_progress_percent < 100) {
-          if (!matches) {
-            console.warn('[KanbanBoard] ⚠️ Client should be in offboarding but is not:', {
-              id: client.id,
-              email: client.email,
-              lifecycle_state: client.lifecycle_state,
-              progress: client.program_progress_percent,
-              expectedColumn: 'offboarding',
-              actualColumn: client.lifecycle_state
-            });
-          } else {
-            console.log('[KanbanBoard] ✅ Client correctly in offboarding column:', {
-              id: client.id,
-              email: client.email,
-              progress: client.program_progress_percent
-            });
-          }
-        }
-      }
-      
-      return matches;
-    });
-    
-    // Log column counts for debugging
-    if (columnId === 'offboarding' && columnClients.length > 0) {
-      console.log(`[KanbanBoard] Offboarding column has ${columnClients.length} client(s)`);
-    }
-    
     const scoreFor = (id: string) => healthScores[id]?.score;
-    return [...columnClients].sort((a, b) =>
-      compareClientsForBoardColumn(a, b, columnId as BoardLifecycleColumn, scoreFor),
-    );
+    byColumn.forEach((list, columnId) => {
+      list.sort((a, b) => compareClientsForBoardColumn(a, b, columnId as BoardLifecycleColumn, scoreFor));
+    });
+    return byColumn;
+  }, [filteredClients, healthScores]);
+
+  const EMPTY_COLUMN: Client[] = useMemo(() => [], []);
+  const getClientsForColumn = (columnId: ColumnId) => {
+    if (filteredColumn && filteredColumn !== columnId) return EMPTY_COLUMN;
+    return clientsByColumn.get(columnId) ?? EMPTY_COLUMN;
   };
 
   const handleDeleteClient = async (client: Client) => {
@@ -1947,7 +1941,7 @@ export default function ClientKanbanBoard({
       <DndContext
         sensors={sensors}
         collisionDetection={kanbanCollisionDetection}
-        autoScroll={{ threshold: { x: 0.15, y: 0.15 }, acceleration: 8 }}
+        autoScroll={KANBAN_AUTO_SCROLL}
         onDragStart={handleDragStart}
         onDragCancel={handleDragCancel}
         onDragOver={handleDragOver}
@@ -1989,17 +1983,12 @@ export default function ClientKanbanBoard({
                     dragBatchIds={dragBatchIds}
                     activeDragClientId={activeDragClient?.id ?? null}
                     onToggleClientSelection={toggleClientSelection}
-                    onClientClick={(client) => {
-                      const latest = clientsRef.current.find((c) => c.id === client.id) ?? client;
-                      setSelectedClient(latest);
-                      setIsDrawerOpen(true);
-                      setHighlightDealValue(false);
-                    }}
-                    onClientDelete={handleDeleteClient}
+                    onClientClick={openClientFromBoard}
+                    onClientDelete={stableDeleteClient}
                     callInsightTags={callInsightTags}
-                    onEmailColumn={handleEmailColumn}
-                    onDialedChange={changeClientDialed}
-                    onPriorityPinChange={changeClientPriorityPin}
+                    onEmailColumn={stableEmailColumn}
+                    onDialedChange={stableDialedChange}
+                    onPriorityPinChange={stablePriorityPin}
                   />
                 </PremiumReveal>
               );
@@ -2133,7 +2122,7 @@ interface KanbanColumnProps {
   onPriorityPinChange?: (client: Client) => void | Promise<void>;
 }
 
-function KanbanColumn({
+const KanbanColumn = memo(function KanbanColumn({
   id,
   title,
   clients,
@@ -2153,6 +2142,8 @@ function KanbanColumn({
 }: KanbanColumnProps) {
   const { setNodeRef } = useDroppable({ id });
   const isLeadColumn = isLeadPipelineColumn(id);
+  // A new items array makes SortableContext re-render every card in the column.
+  const itemIds = useMemo(() => clients.map((c) => c.id), [clients]);
 
   return (
     <div
@@ -2185,20 +2176,20 @@ function KanbanColumn({
         ) : null}
       </div>
       <div ref={setNodeRef} className="flex min-h-0 flex-1 flex-col">
-        <SortableContext items={clients.map((c) => c.id)} strategy={verticalListSortingStrategy}>
+        <SortableContext items={itemIds} strategy={verticalListSortingStrategy}>
           <div className="flex flex-col gap-2">
             {clients.map((client) => (
               <ClientCard
                 key={client.id}
                 client={client}
-                onClick={() => onClientClick(client)}
+                onClick={onClientClick}
                 onDelete={onClientDelete}
                 isMergeTarget={dragOverId === MERGE_DROP_ID(client.id)}
                 isSelected={selectedClientIds.has(client.id)}
                 isInDragBatch={
                   dragBatchIds.has(client.id) && client.id !== activeDragClientId
                 }
-                onToggleSelect={() => onToggleClientSelection(client.id)}
+                onToggleSelect={onToggleClientSelection}
                 insightTags={callInsightTags[client.id]?.tags}
                 isLeadColumn={isLeadColumn}
                 onDialedChange={onDialedChange}
@@ -2211,5 +2202,5 @@ function KanbanColumn({
       </div>
     </div>
   );
-}
+});
 
