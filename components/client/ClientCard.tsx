@@ -12,6 +12,7 @@ import InstagramProfileLink from '@/components/client/InstagramProfileLink';
 import DialedButton from '@/components/client/DialedButton';
 import { formatSpeed, speedToLeadSeconds } from '@/lib/speedToLead';
 import { isHighPriority, leadScoreChipClass } from '@/lib/leadScore';
+import { accountSignals, signalsMakePriority } from '@/lib/accountPriority';
 
 const MERGE_DROP_ID = (id: string) => `merge-${id}`;
 
@@ -33,7 +34,9 @@ interface ClientCardProps {
   /** Cold / warm lead columns: show follow-up timer instead of program progress */
   isLeadColumn?: boolean;
   onDialedChange?: (client: Client) => void | Promise<void>;
-  /** Star toggle on lead cards: pin high priority / follow the score. */
+  /** Active / Offboarding columns: priority from account signals (re-sign, upsell, testimonial, referral). */
+  isAccountColumn?: boolean;
+  /** Star toggle: on lead cards pins high priority / follows the score; on account cards turns priority on or off. */
   onPriorityPinChange?: (client: Client) => void | Promise<void>;
 }
 
@@ -55,6 +58,7 @@ const ClientCardBody = memo(function ClientCardBody({
   onToggleSelect,
   insightTags = undefined,
   isLeadColumn = false,
+  isAccountColumn = false,
   onDialedChange,
   onPriorityPinChange,
   isDragging,
@@ -71,6 +75,32 @@ const ClientCardBody = memo(function ClientCardBody({
   );
 
   const followUpBar = useMemo(() => (isLeadColumn ? computeLeadFollowUpBar(client) : null), [isLeadColumn, client]);
+
+  // Account priority (lib/accountPriority.ts): the pin wins, else any signal.
+  const signals = useMemo(
+    () => (isAccountColumn ? accountSignals(client, insightTags) : []),
+    [isAccountColumn, client.program_end_date, client.lifecycle_state, insightTags],
+  );
+  const pin = client.lead_priority_override;
+  const signalsPriority = signalsMakePriority(signals);
+  const accountPriority = isAccountColumn && (pin === 'high' || (pin !== 'low' && signalsPriority));
+  const starOn = isAccountColumn ? accountPriority : pin === 'high';
+  const starTitle = isAccountColumn
+    ? accountPriority
+      ? 'Priority client. Click to take off priority.'
+      : pin === 'low' && signalsPriority
+      ? 'Priority dismissed. Click to follow the signals again.'
+      : 'Mark as priority'
+    : pin === 'high'
+    ? 'Pinned high priority. Click to follow the lead score.'
+    : 'Pin as high priority';
+  const priorityReason = [
+    pin === 'high' ? 'Pinned as priority' : null,
+    ...signals.map((sig) => sig.detail),
+  ]
+    .filter(Boolean)
+    .join('\n');
+  const resign = signals.find((sig) => sig.key === 'resign');
   const funnelNames = useFunnelNames();
 
   /** Primary line: name if set, else primary email, else first additional email — never hide email-only leads. */
@@ -173,7 +203,7 @@ const ClientCardBody = memo(function ClientCardBody({
               })()}
               onToggle={() => onDialedChange?.(client)}
             />
-            {isLeadColumn && onPriorityPinChange ? (
+            {(isLeadColumn || isAccountColumn) && onPriorityPinChange ? (
               <button
                 type="button"
                 onClick={(e) => {
@@ -181,19 +211,13 @@ const ClientCardBody = memo(function ClientCardBody({
                   void onPriorityPinChange(client);
                 }}
                 className={`flex-shrink-0 transition-colors ${
-                  client.lead_priority_override === 'high'
-                    ? 'text-amber-500 hover:text-amber-600'
-                    : 'text-gray-300 hover:text-amber-500 dark:text-gray-600'
+                  starOn ? 'text-amber-500 hover:text-amber-600' : 'text-gray-300 hover:text-amber-500 dark:text-gray-600'
                 }`}
-                title={
-                  client.lead_priority_override === 'high'
-                    ? 'Pinned high priority. Click to follow the lead score.'
-                    : 'Pin as high priority'
-                }
-                aria-label={client.lead_priority_override === 'high' ? 'Unpin high priority' : 'Pin high priority'}
-                aria-pressed={client.lead_priority_override === 'high'}
+                title={starTitle}
+                aria-label={starOn ? 'Take off priority' : 'Mark as priority'}
+                aria-pressed={starOn}
               >
-                <svg className="h-3.5 w-3.5" viewBox="0 0 20 20" fill={client.lead_priority_override === 'high' ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={1.5} aria-hidden>
+                <svg className="h-3.5 w-3.5" viewBox="0 0 20 20" fill={starOn ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={1.5} aria-hidden>
                   <path d="M10 1.8l2.47 5.01 5.53.8-4 3.9.94 5.5L10 14.42l-4.94 2.6.94-5.5-4-3.9 5.53-.8L10 1.8z" strokeLinejoin="round" />
                 </svg>
               </button>
@@ -220,6 +244,22 @@ const ClientCardBody = memo(function ClientCardBody({
                 {isHighPriority(client) ? <span aria-label="high priority">· High</span> : null}
               </span>
             )}
+            {accountPriority ? (
+              <span
+                className="inline-flex items-center text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                title={priorityReason || 'Priority client'}
+              >
+                Priority
+              </span>
+            ) : null}
+            {resign ? (
+              <span
+                className="inline-block text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded border border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300"
+                title={resign.detail}
+              >
+                Re-sign
+              </span>
+            ) : null}
             {insightTags &&
               insightTags.slice(0, 4).map((t) => (
                 <span
@@ -324,6 +364,7 @@ function ClientCard({
   onToggleSelect,
   insightTags = undefined,
   isLeadColumn = false,
+  isAccountColumn = false,
   onDialedChange,
   onPriorityPinChange,
 }: ClientCardProps) {
@@ -357,6 +398,7 @@ function ClientCard({
           onToggleSelect={onToggleSelect}
           insightTags={insightTags}
           isLeadColumn={isLeadColumn}
+          isAccountColumn={isAccountColumn}
           onDialedChange={onDialedChange}
           onPriorityPinChange={onPriorityPinChange}
           isDragging={isDragging}
