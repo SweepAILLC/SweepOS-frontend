@@ -230,6 +230,9 @@ interface ClientKanbanBoardProps {
   onClientLifecycleChanged?: (columnId: PipelineColumnId) => void;
 }
 
+// Module-level so DndContext gets the same object every render.
+const KANBAN_AUTO_SCROLL = { threshold: { x: 0.15, y: 0.15 }, acceleration: 8 };
+
 export default function ClientKanbanBoard({
   filteredColumn = null,
   onLoadComplete,
@@ -1935,7 +1938,7 @@ export default function ClientKanbanBoard({
       <DndContext
         sensors={sensors}
         collisionDetection={kanbanCollisionDetection}
-        autoScroll={{ threshold: { x: 0.15, y: 0.15 }, acceleration: 8 }}
+        autoScroll={KANBAN_AUTO_SCROLL}
         onDragStart={handleDragStart}
         onDragCancel={handleDragCancel}
         onDragOver={handleDragOver}
@@ -2136,6 +2139,8 @@ const KanbanColumn = memo(function KanbanColumn({
 }: KanbanColumnProps) {
   const { setNodeRef } = useDroppable({ id });
   const isLeadColumn = isLeadPipelineColumn(id);
+  // A new items array makes SortableContext re-render every card in the column.
+  const itemIds = useMemo(() => clients.map((c) => c.id), [clients]);
 
   return (
     <div
@@ -2168,7 +2173,7 @@ const KanbanColumn = memo(function KanbanColumn({
         ) : null}
       </div>
       <div ref={setNodeRef} className="flex min-h-0 flex-1 flex-col">
-        <SortableContext items={clients.map((c) => c.id)} strategy={verticalListSortingStrategy}>
+        <SortableContext items={itemIds} strategy={verticalListSortingStrategy}>
           <div className="flex flex-col gap-2">
             {clients.map((client) => (
               <ClientCard
