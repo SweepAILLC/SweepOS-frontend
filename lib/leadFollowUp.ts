@@ -1,13 +1,13 @@
 import type { Client } from '@/types/client';
 
-const DEFAULT_FOLLOW_UP_MS = 14 * 24 * 60 * 60 * 1000;
+const DEFAULT_FOLLOW_UP_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** Pre-payment pipeline columns (show follow-up bar + lead call-insight rules). */
 export const LEAD_PIPELINE_COLUMNS = [
   'cold_lead',
-  'nurturing',
-  'qualified',
+  'engaged',
   'booked',
+  'no_show',
 ] as const;
 
 export type LeadPipelineColumn = (typeof LEAD_PIPELINE_COLUMNS)[number];
@@ -64,7 +64,7 @@ export function computeLeadFollowUpBar(client: Client): LeadFollowUpBar | null {
   if (!anchorStr) return null;
   let anchor = new Date(anchorStr).getTime();
   if (Number.isNaN(anchor)) return null;
-  // Backend resets the timer on automated moves (qualified → nurturing) via
+  // Backend resets the timer on automated moves (no_show → engaged) via
   // meta.follow_up_anchor_at without faking last_activity_at.
   const rawMetaAnchor =
     client.meta && typeof client.meta.follow_up_anchor_at === 'string'
@@ -140,8 +140,8 @@ export function compareClientsForBoardColumn(
   columnId: BoardLifecycleColumn,
   healthScoreForId: (id: string) => number | undefined,
 ): number {
-  // Manually created / recently added nurturing leads: newest at top.
-  if (columnId === 'nurturing') {
+  // Manually created / recently added engaged leads: newest at top.
+  if (columnId === 'engaged') {
     const ca = new Date(a.created_at).getTime();
     const cb = new Date(b.created_at).getTime();
     if (ca !== cb) return cb - ca;

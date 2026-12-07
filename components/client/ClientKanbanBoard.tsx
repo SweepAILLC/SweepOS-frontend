@@ -23,6 +23,7 @@ import { apiClient, peekCachedClientsList } from '@/lib/api';
 import { formatApiError } from '@/lib/apiError';
 import { recipientsFromClients, getEmailsForClient } from '@/lib/clientEmails';
 import { compareClientsForBoardColumn, isLeadPipelineColumn, type BoardLifecycleColumn } from '@/lib/leadFollowUp';
+import { nextPriorityPin } from '@/lib/leadScore';
 import {
   PIPELINE_COLUMNS,
   normalizeLifecycleColumn,
@@ -46,6 +47,7 @@ import {
   subscribePipelineClients,
   pipelineClientsEqual,
   consumePipelineGridIntent,
+  PIPELINE_GRID_INTENT_EVENT,
 } from '@/lib/pipelineStore';
 import { ORG_CHANGED_EVENT, orgIdFromAccessToken } from '@/lib/orgScope';
 import ClientCard, { MERGE_DROP_ID } from './ClientCard';
@@ -91,8 +93,8 @@ const LIFECYCLE_MERGE_PRIORITY: Record<string, number> = {
   active: 7,
   offboarding: 6,
   booked: 5,
-  qualified: 4,
-  nurturing: 3,
+  no_show: 4,
+  engaged: 3,
   cold_lead: 2,
   dead: 1,
 };
@@ -250,6 +252,14 @@ export default function ClientKanbanBoard({
   const [funnelOptions, setFunnelOptions] = useState<{ id: string; name: string }[]>([]);
   const [boardView, setBoardView] = useState<'kanban' | 'grid'>('kanban');
 
+  // Bumped when a deep link lands while the board is already open (e.g. the notification bell).
+  const [intentTick, setIntentTick] = useState(0);
+  useEffect(() => {
+    const bump = () => setIntentTick((n) => n + 1);
+    window.addEventListener(PIPELINE_GRID_INTENT_EVENT, bump);
+    return () => window.removeEventListener(PIPELINE_GRID_INTENT_EVENT, bump);
+  }, []);
+
   // Deep link from the Funnels dashboard: open the Grid pre-filtered to a source.
   useEffect(() => {
     if (!isActive) return;
@@ -277,7 +287,7 @@ export default function ClientKanbanBoard({
     }
     setBoardView('grid');
     if (intent.sourceKeys?.length) setSelectedChannels(new Set(intent.sourceKeys));
-  }, [isActive]);
+  }, [isActive, intentTick]);
   const [highlightDealValue, setHighlightDealValue] = useState(false);
   const hasCalledOnLoadComplete = useRef(false);
   const pipelineLoadStartedRef = useRef(false);
@@ -963,6 +973,20 @@ export default function ClientKanbanBoard({
       applyClientUpdate(previous);
       console.error('Failed to update dialled state:', error);
       alert('Failed to mark dialled. Please try again.');
+    }
+  };
+
+  const changeClientPriorityPin = async (client: Client) => {
+    const next = nextPriorityPin(client);
+    const previous = client;
+    applyClientUpdate({ ...client, lead_priority_override: next, updated_at: new Date().toISOString() });
+    try {
+      const updated = await apiClient.updateClient(client.id, { lead_priority_override: next });
+      if (updated) applyClientUpdate(withNormalizedLifecycle(updated));
+    } catch (error) {
+      applyClientUpdate(previous);
+      console.error('Failed to update priority pin:', error);
+      alert('Failed to update priority. Please try again.');
     }
   };
 
@@ -1962,6 +1986,7 @@ export default function ClientKanbanBoard({
                     callInsightTags={callInsightTags}
                     onEmailColumn={handleEmailColumn}
                     onDialedChange={changeClientDialed}
+                    onPriorityPinChange={changeClientPriorityPin}
                   />
                 </PremiumReveal>
               );
@@ -2092,6 +2117,7 @@ interface KanbanColumnProps {
   callInsightTags?: Record<string, { tags: string[]; headline: string }>;
   onEmailColumn?: (columnId: ColumnId) => void;
   onDialedChange?: (client: Client) => void | Promise<void>;
+  onPriorityPinChange?: (client: Client) => void | Promise<void>;
 }
 
 function KanbanColumn({
@@ -2110,6 +2136,7 @@ function KanbanColumn({
   callInsightTags = {},
   onEmailColumn,
   onDialedChange,
+  onPriorityPinChange,
 }: KanbanColumnProps) {
   const { setNodeRef } = useDroppable({ id });
   const isLeadColumn = isLeadPipelineColumn(id);
@@ -2162,6 +2189,7 @@ function KanbanColumn({
                 insightTags={callInsightTags[client.id]?.tags}
                 isLeadColumn={isLeadColumn}
                 onDialedChange={onDialedChange}
+                onPriorityPinChange={onPriorityPinChange}
               />
             ))}
           </div>

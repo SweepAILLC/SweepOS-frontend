@@ -6,6 +6,7 @@ import Navbar, { type TabId } from '@/components/ui/Navbar';
 import { useSidebar } from '@/contexts/SidebarContext';
 import TerminalDashboard from '@/components/terminal/TerminalDashboard';
 import PipelineDashboard from '@/components/pipeline/PipelineDashboard';
+import PipelineNotificationBell from '@/components/pipeline/PipelineNotificationBell';
 import FunnelListPanel from '@/components/FunnelListPanel';
 import FunnelDashboard from '@/components/funnels/FunnelDashboard';
 import { DateRangeProvider } from '@/contexts/DateRangeContext';
@@ -575,6 +576,18 @@ export default function Dashboard() {
         consultingTier={consultingTier}
         isSystemOwner={isSystemOwner}
       />
+
+      {hasTabAccess('pipeline') && (
+        // Bottom-right so it never sits on a page header's controls; clears the SOP rail when shown.
+        <div
+          className="fixed bottom-4 z-[60] sm:bottom-6"
+          style={{
+            right: `calc(${showSopRail ? (sopDrawerOpen ? SOP_DRAWER_WIDTH_OPEN : SOP_DRAWER_WIDTH_COLLAPSED) : '0px'} + 1rem)`,
+          }}
+        >
+          <PipelineNotificationBell onOpenPipeline={() => handleTabChange('pipeline')} />
+        </div>
+      )}
 
       {notification && (
         <div className={`fixed top-[calc(var(--app-mobile-topbar-height,0px)+env(safe-area-inset-top,0px)+0.75rem)] right-3 z-[65] p-3 sm:p-4 rounded-lg shadow-lg max-w-[min(24rem,calc(100vw-1.5rem))] lg:top-4 ${
