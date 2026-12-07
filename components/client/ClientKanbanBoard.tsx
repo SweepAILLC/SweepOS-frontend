@@ -24,6 +24,7 @@ import { formatApiError } from '@/lib/apiError';
 import { recipientsFromClients, getEmailsForClient } from '@/lib/clientEmails';
 import { compareClientsForBoardColumn, isLeadPipelineColumn, type BoardLifecycleColumn } from '@/lib/leadFollowUp';
 import { nextPriorityPin } from '@/lib/leadScore';
+import { isAccountColumn, isAccountPriority, nextAccountPin } from '@/lib/accountPriority';
 import {
   PIPELINE_COLUMNS,
   normalizeLifecycleColumn,
@@ -994,7 +995,9 @@ export default function ClientKanbanBoard({
   };
 
   const changeClientPriorityPin = async (client: Client) => {
-    const next = nextPriorityPin(client);
+    const next = isAccountColumn(normalizeLifecycleColumn(client.lifecycle_state))
+      ? nextAccountPin(client, callInsightTags[client.id]?.tags)
+      : nextPriorityPin(client);
     const previous = client;
     applyClientUpdate({ ...client, lead_priority_override: next, updated_at: new Date().toISOString() });
     try {
@@ -1410,11 +1413,13 @@ export default function ClientKanbanBoard({
       if (col && byColumn.has(col)) byColumn.get(col)!.push(client);
     }
     const scoreFor = (id: string) => healthScores[id]?.score;
+    const now = Date.now();
+    const priorityFor = (c: Client) => isAccountPriority(c, callInsightTags[c.id]?.tags, now);
     byColumn.forEach((list, columnId) => {
-      list.sort((a, b) => compareClientsForBoardColumn(a, b, columnId as BoardLifecycleColumn, scoreFor));
+      list.sort((a, b) => compareClientsForBoardColumn(a, b, columnId as BoardLifecycleColumn, scoreFor, priorityFor));
     });
     return byColumn;
-  }, [filteredClients, healthScores]);
+  }, [filteredClients, healthScores, callInsightTags]);
 
   const EMPTY_COLUMN: Client[] = useMemo(() => [], []);
   const getClientsForColumn = (columnId: ColumnId) => {
@@ -2142,6 +2147,7 @@ const KanbanColumn = memo(function KanbanColumn({
 }: KanbanColumnProps) {
   const { setNodeRef } = useDroppable({ id });
   const isLeadColumn = isLeadPipelineColumn(id);
+  const accountColumn = isAccountColumn(id);
   // A new items array makes SortableContext re-render every card in the column.
   const itemIds = useMemo(() => clients.map((c) => c.id), [clients]);
 
@@ -2192,6 +2198,7 @@ const KanbanColumn = memo(function KanbanColumn({
                 onToggleSelect={onToggleClientSelection}
                 insightTags={callInsightTags[client.id]?.tags}
                 isLeadColumn={isLeadColumn}
+                isAccountColumn={accountColumn}
                 onDialedChange={onDialedChange}
                 onPriorityPinChange={onPriorityPinChange}
               />

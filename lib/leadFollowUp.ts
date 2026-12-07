@@ -139,7 +139,15 @@ export function compareClientsForBoardColumn(
   b: Client,
   columnId: BoardLifecycleColumn,
   healthScoreForId: (id: string) => number | undefined,
+  /** Active / Offboarding: priority clients (lib/accountPriority.ts) go to the top. */
+  isAccountPriority?: (client: Client) => boolean,
 ): number {
+  if (isAccountPriority && (columnId === 'active' || columnId === 'offboarding')) {
+    const pa = isAccountPriority(a) ? 0 : 1;
+    const pb = isAccountPriority(b) ? 0 : 1;
+    if (pa !== pb) return pa - pb;
+  }
+
   // Manually created / recently added engaged leads: newest at top.
   if (columnId === 'engaged') {
     const ca = new Date(a.created_at).getTime();
