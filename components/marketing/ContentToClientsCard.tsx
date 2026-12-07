@@ -159,6 +159,7 @@ export default function ContentToClientsCard({ days }: { days: number }) {
                 <YAxis yAxisId="metric" orientation="right" tickFormatter={(v: number) => fmtMetric(lineMetric, v)} tick={{ fontSize: 11 }} className="fill-gray-500" width={40} />
                 <Tooltip
                   contentStyle={{ backgroundColor: 'rgba(17, 24, 39, 0.95)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, fontSize: 12 }}
+                  labelStyle={{ color: '#e5e7eb' }}
                   labelFormatter={(label, payload) => {
                     const row = payload?.[0]?.payload as { provisional?: boolean; inProgress?: boolean } | undefined;
                     return `Week of ${label}${row?.inProgress ? ' (in progress)' : row?.provisional ? ' (views still settling)' : ''}`;
@@ -166,7 +167,7 @@ export default function ContentToClientsCard({ days }: { days: number }) {
                   formatter={(v: number, name: string) => [name === line.label ? fmtMetric(lineMetric, Number(v || 0)) : Number(v || 0), name]}
                 />
                 <ReferenceLine yAxisId="count" y={target.posts_per_week} stroke="#a78bfa" strokeDasharray="4 4" />
-                <Bar yAxisId="count" dataKey="posts" name="Posts" radius={[3, 3, 0, 0]} maxBarSize={22}>
+                <Bar yAxisId="count" dataKey="posts" name="Posts" fill="#a78bfa" radius={[3, 3, 0, 0]} maxBarSize={22}>
                   {series.map((row) => (
                     <Cell key={row.week} fill={row.posts >= target.posts_per_week ? '#8b5cf6' : '#c4b5fd'} fillOpacity={row.provisional ? 0.55 : 1} />
                   ))}
