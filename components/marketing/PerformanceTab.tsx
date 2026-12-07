@@ -7,31 +7,14 @@ import {
   InstagramPerformance,
   InstagramPostCard,
   InstagramStatus,
-  InstagramTrendPoint,
 } from '@/lib/api';
 import { formatApiError } from '@/lib/apiError';
 import ContentToClientsCard from '@/components/marketing/ContentToClientsCard';
-import {
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-} from 'recharts';
 
 function fmtNum(n?: number | null): string {
   if (n == null || Number.isNaN(n)) return '—';
   if (Math.abs(n) >= 1000) return `${(n / 1000).toFixed(1)}k`;
   return Number.isInteger(n) ? String(n) : n.toFixed(1);
-}
-
-function fmtWeek(iso?: string | null): string {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
 function fmtPct(n?: number | null): string {
@@ -183,7 +166,6 @@ export default function PerformanceTab() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'connect' | 'sync' | null>(null);
   const [days, setDays] = useState(90);
-  const [trendMetric, setTrendMetric] = useState<'reach' | 'saved' | 'engagement_rate_pct'>('reach');
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const [cooldownUntil, setCooldownUntil] = useState<number | null>(null);
   const [, setTick] = useState(0);
@@ -275,24 +257,6 @@ export default function PerformanceTab() {
       setBusy(null);
     }
   };
-
-  const trendSeries = useMemo(() => {
-    const rows = perf?.trend || [];
-    return rows.map((r: InstagramTrendPoint) => ({
-      week: fmtWeek(r.week_start),
-      week_start: r.week_start,
-      reach: Number(r.reach || 0),
-      saved: Number(r.saved || 0),
-      engagement_rate_pct: Number(r.engagement_rate_pct || 0),
-    }));
-  }, [perf]);
-
-  const trendMeta =
-    trendMetric === 'reach'
-      ? { label: 'Reach', color: '#22d3ee' }
-      : trendMetric === 'saved'
-      ? { label: 'Saves', color: '#a78bfa' }
-      : { label: 'Engagement rate', color: '#34d399' };
 
   const compareLabel = perf?.summary?.comparison_label || `vs prior ${days} days`;
 
@@ -504,72 +468,20 @@ export default function PerformanceTab() {
             </section>
           ) : null}
 
-          {trendSeries.length > 1 ? (
-            <section className="glass-card rounded-xl p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Weekly trend</h3>
-                <div className="flex gap-1">
-                  {(['reach', 'saved', 'engagement_rate_pct'] as const).map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => setTrendMetric(m)}
-                      className={`text-[10px] px-2 py-1 rounded-md font-semibold ${
-                        trendMetric === m
-                          ? 'bg-violet-500/20 text-violet-700 dark:text-violet-300'
-                          : 'text-gray-500 hover:bg-gray-500/10'
-                      }`}
-                    >
-                      {m === 'engagement_rate_pct' ? 'Eng rate' : m}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="h-52 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={trendSeries} margin={{ top: 8, right: 12, left: 0, bottom: 4 }}>
-                    <CartesianGrid strokeDasharray="3 3" className="stroke-gray-200 dark:stroke-white/10" />
-                    <XAxis dataKey="week" tick={{ fontSize: 11 }} className="fill-gray-500" />
-                    <YAxis tick={{ fontSize: 11 }} className="fill-gray-500" />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: 'rgba(17, 24, 39, 0.95)',
-                        border: '1px solid rgba(255,255,255,0.1)',
-                        borderRadius: 8,
-                        fontSize: 12,
-                      }}
-                      formatter={(v: number) =>
-                        trendMetric === 'engagement_rate_pct'
-                          ? [`${Number(v || 0).toFixed(1)}%`, trendMeta.label]
-                          : [fmtNum(Number(v || 0)), trendMeta.label]
-                      }
-                      labelFormatter={(label) => `Week of ${label}`}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey={trendMetric}
-                      stroke={trendMeta.color}
-                      strokeWidth={2}
-                      dot={{ r: 2.5 }}
-                      activeDot={{ r: 4 }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-              {(perf?.flags || []).length > 0 ? (
-                <ul className="space-y-1 pt-2 border-t border-gray-200/40 dark:border-gray-700/40">
-                  {perf!.flags.map((f) => (
-                    <li key={f.id} className="text-xs text-amber-800 dark:text-amber-200">
-                      <span className="font-semibold">{f.title}: </span>
-                      {f.detail}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
+          <ContentToClientsCard days={days} />
+
+          {(perf?.flags || []).length > 0 ? (
+            <section className="glass-card rounded-xl p-4">
+              <ul className="space-y-1">
+                {perf!.flags.map((f) => (
+                  <li key={f.id} className="text-xs text-amber-800 dark:text-amber-200">
+                    <span className="font-semibold">{f.title}: </span>
+                    {f.detail}
+                  </li>
+                ))}
+              </ul>
             </section>
           ) : null}
-
-          <ContentToClientsCard days={days} />
 
           <section className="space-y-3">
             <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Top posts</h3>

@@ -222,6 +222,9 @@ export interface ContentAttributionWeek {
   posts: number;
   views: number;
   reach: number;
+  saved: number;
+  /** Median per-post engagement rate that week; null when no post has one. */
+  engagement_rate_pct: number | null;
   organic_clients: number;
   new_client_cash_cents: number;
   in_progress: boolean;
