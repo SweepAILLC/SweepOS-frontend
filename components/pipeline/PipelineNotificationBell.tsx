@@ -136,7 +136,7 @@ export default function PipelineNotificationBell({ onOpenPipeline }: Props) {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="relative flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-white/80 text-gray-600 shadow-sm backdrop-blur hover:text-primary-600 dark:border-gray-700 dark:bg-gray-800/80 dark:text-gray-300 dark:hover:text-primary-400"
+        className="relative flex h-11 w-11 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-600 shadow-lg hover:text-primary-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:text-primary-400"
         aria-label={`Follow-ups, ${count.unread} unread`}
         aria-expanded={open}
         title="Pipeline follow-ups"
@@ -162,7 +162,7 @@ export default function PipelineNotificationBell({ onOpenPipeline }: Props) {
 
       {open && (
         <div
-          className="absolute right-0 z-[70] mt-2 w-[min(24rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl dark:border-gray-700 dark:bg-gray-900"
+          className="absolute bottom-full right-0 z-[70] mb-2 w-[min(24rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl dark:border-gray-700 dark:bg-gray-900"
           role="dialog"
           aria-label="Pipeline follow-ups"
         >

@@ -577,6 +577,18 @@ export default function Dashboard() {
         isSystemOwner={isSystemOwner}
       />
 
+      {hasTabAccess('pipeline') && (
+        // Bottom-right so it never sits on a page header's controls; clears the SOP rail when shown.
+        <div
+          className="fixed bottom-4 z-[60] sm:bottom-6"
+          style={{
+            right: `calc(${showSopRail ? (sopDrawerOpen ? SOP_DRAWER_WIDTH_OPEN : SOP_DRAWER_WIDTH_COLLAPSED) : '0px'} + 1rem)`,
+          }}
+        >
+          <PipelineNotificationBell onOpenPipeline={() => handleTabChange('pipeline')} />
+        </div>
+      )}
+
       {notification && (
         <div className={`fixed top-[calc(var(--app-mobile-topbar-height,0px)+env(safe-area-inset-top,0px)+0.75rem)] right-3 z-[65] p-3 sm:p-4 rounded-lg shadow-lg max-w-[min(24rem,calc(100vw-1.5rem))] lg:top-4 ${
           notification.type === 'success' 
@@ -607,17 +619,12 @@ export default function Dashboard() {
         }
       >
         <main
-          className={`relative min-w-0 mx-auto px-3 sm:px-4 lg:px-5 py-3 sm:py-6 overflow-x-hidden ${
+          className={`min-w-0 mx-auto px-3 sm:px-4 lg:px-5 py-3 sm:py-6 overflow-x-hidden ${
             activeTab === 'pipeline' || activeTab === 'terminal' || activeTab === 'org_portal' || activeTab === 'kpi_command_center'
               ? 'max-w-none w-full'
               : 'max-w-7xl'
           }`}
         >
-        {hasTabAccess('pipeline') && (
-          <div className="absolute right-3 top-3 z-40 sm:right-4 sm:top-5 lg:right-5">
-            <PipelineNotificationBell onOpenPipeline={() => handleTabChange('pipeline')} />
-          </div>
-        )}
         {activeTab === 'terminal' && (
           hasTabAccess('terminal') ? (
             <TerminalDashboard showPriorities={showTerminalPriorities} />
