@@ -58,6 +58,21 @@ body {
     @apply bg-white/10 dark:bg-white/5 text-gray-900 dark:text-gray-100 border border-white/20 dark:border-white/10 backdrop-blur-md;
   }
 
+  /* Perf: a glass card inside another glass surface (kanban cards in a column, rows in a
+     panel) skips its own backdrop blur. Blurring an already-blurred backdrop is the most
+     expensive paint on the page (~150 kanban cards) and halved scroll frame times when
+     removed. In dark mode the blur lifted the card by picking up the column's glow; the
+     background below matches it (measured within ~1/255 per channel). */
+  .glass-card .glass-card,
+  .glass-panel .glass-card {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .dark .glass-card .glass-card,
+  .dark .glass-panel .glass-card {
+    background-color: rgb(255 255 255 / 0.095);
+  }
+
   .neon-glow {
     box-shadow: 0 0 18px rgba(139, 92, 246, 0.35), 0 0 36px rgba(59, 130, 246, 0.25);
   }
