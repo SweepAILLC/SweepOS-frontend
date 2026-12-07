@@ -123,7 +123,7 @@ function ClientCard({
   }, [onDelete, client]);
 
   return (
-    <div className="relative">
+    <div className="relative" data-marquee-id={client.id}>
       <div
         ref={setNodeRef}
         style={style}

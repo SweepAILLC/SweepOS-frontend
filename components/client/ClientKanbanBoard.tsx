@@ -51,6 +51,7 @@ import {
 } from '@/lib/pipelineStore';
 import { ORG_CHANGED_EVENT, orgIdFromAccessToken } from '@/lib/orgScope';
 import ClientCard, { MERGE_DROP_ID } from './ClientCard';
+import { useMarqueeSelection } from '@/lib/useMarqueeSelection';
 import ClientCreateModal from './ClientCreateModal';
 import ClientDetailDrawer from './ClientDetailDrawer';
 import ClientGridView from './ClientGridView';
@@ -360,6 +361,15 @@ export default function ClientKanbanBoard({
   const clearClientSelection = useCallback(() => {
     setSelectedClientIds(new Set());
   }, []);
+
+  // Click-and-drag box selection on empty board space (lib/useMarqueeSelection.ts).
+  const boardScrollRef = useRef<HTMLDivElement>(null);
+  const { rect: marqueeRect } = useMarqueeSelection({
+    containerRef: boardScrollRef,
+    selectedIds: selectedClientIds,
+    onChange: setSelectedClientIds,
+    enabled: boardView === 'kanban' && !(loading && clients.length === 0),
+  });
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -1877,7 +1887,7 @@ export default function ClientKanbanBoard({
           </div>
           <p className="text-[10px] text-gray-500 dark:text-gray-400 leading-snug max-w-xl">
             Tags match <strong className="font-medium text-gray-600 dark:text-gray-300">any</strong> selection; balance
-            due adds clients with payments below offer total. Counts are for the full board.
+            due adds clients with payments below offer total. Counts are for the full board.{boardView === 'kanban' ? ' Drag across empty board space to select cards; hold Shift to add.' : ''}
           </p>
         </div>
 
@@ -1952,7 +1962,12 @@ export default function ClientKanbanBoard({
         {loading && clients.length === 0 ? (
           <KanbanSkeleton />
         ) : (
-          <div className="flex items-stretch gap-3 sm:gap-4 overflow-x-auto pb-4 -mx-1 px-1 sm:mx-0 sm:px-0 scroll-smooth touch-pan-x min-w-0">
+          <div
+            ref={boardScrollRef}
+            className={`flex items-stretch gap-3 sm:gap-4 overflow-x-auto pb-4 -mx-1 px-1 sm:mx-0 sm:px-0 touch-pan-x min-w-0 ${
+              marqueeRect ? 'cursor-crosshair' : 'scroll-smooth'
+            }`}
+          >
             {COLUMNS.map((column, columnIndex) => {
               const columnClients = getClientsForColumn(column.id);
               if (filteredColumn && filteredColumn !== column.id) {
@@ -2016,6 +2031,18 @@ export default function ClientKanbanBoard({
             </div>
           ) : null}
         </DragOverlay>
+        {marqueeRect ? (
+          <div
+            aria-hidden
+            className="pointer-events-none fixed z-[55] rounded-sm border border-primary-500 bg-primary-500/15"
+            style={{
+              left: marqueeRect.left,
+              top: marqueeRect.top,
+              width: marqueeRect.width,
+              height: marqueeRect.height,
+            }}
+          />
+        ) : null}
       </DndContext>
       )}
 
