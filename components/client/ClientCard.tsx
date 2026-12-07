@@ -12,7 +12,7 @@ import InstagramProfileLink from '@/components/client/InstagramProfileLink';
 import DialedButton from '@/components/client/DialedButton';
 import { formatSpeed, speedToLeadSeconds } from '@/lib/speedToLead';
 import { isHighPriority, leadScoreChipClass } from '@/lib/leadScore';
-import { accountSignals } from '@/lib/accountPriority';
+import { accountSignals, signalsMakePriority } from '@/lib/accountPriority';
 
 const MERGE_DROP_ID = (id: string) => `merge-${id}`;
 
@@ -82,12 +82,13 @@ const ClientCardBody = memo(function ClientCardBody({
     [isAccountColumn, client.program_end_date, client.lifecycle_state, insightTags],
   );
   const pin = client.lead_priority_override;
-  const accountPriority = isAccountColumn && (pin === 'high' || (pin !== 'low' && signals.length > 0));
+  const signalsPriority = signalsMakePriority(signals);
+  const accountPriority = isAccountColumn && (pin === 'high' || (pin !== 'low' && signalsPriority));
   const starOn = isAccountColumn ? accountPriority : pin === 'high';
   const starTitle = isAccountColumn
     ? accountPriority
       ? 'Priority client. Click to take off priority.'
-      : pin === 'low' && signals.length
+      : pin === 'low' && signalsPriority
       ? 'Priority dismissed. Click to follow the signals again.'
       : 'Mark as priority'
     : pin === 'high'

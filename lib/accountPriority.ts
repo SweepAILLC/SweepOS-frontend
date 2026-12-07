@@ -9,6 +9,10 @@ import type { Client } from '@/types/client';
  *   Offboarding;
  * - upsell, testimonial, referral: the call-insight tags already shown on the card.
  *
+ * Testimonial only counts next to another signal: on its own it marks a client with
+ * documented wins, which is too common to single anyone out. (The backend keeps the
+ * testimonial tag itself for repeated sizeable wins tied to the offer's promise.)
+ *
  * The star pin (clients.lead_priority_override) wins either way: 'high' forces priority,
  * 'low' dismisses it.
  */
@@ -74,7 +78,12 @@ export function accountSignals(
   return out;
 }
 
-/** Pin wins; otherwise any account signal makes the client a priority. */
+/** Whether these signals make a priority: any signal other than testimonial (which then counts too). */
+export function signalsMakePriority(signals: readonly AccountSignal[]): boolean {
+  return signals.some((s) => s.key !== 'testimonial');
+}
+
+/** Pin wins; otherwise signals beyond a lone testimonial make the client a priority. */
 export function isAccountPriority(
   client: Pick<Client, 'program_end_date' | 'lifecycle_state' | 'lead_priority_override'>,
   insightTags: readonly string[] | undefined,
@@ -82,7 +91,7 @@ export function isAccountPriority(
 ): boolean {
   if (client.lead_priority_override === 'high') return true;
   if (client.lead_priority_override === 'low') return false;
-  return accountSignals(client, insightTags, now).length > 0;
+  return signalsMakePriority(accountSignals(client, insightTags, now));
 }
 
 /**
@@ -96,7 +105,7 @@ export function nextAccountPin(
   insightTags: readonly string[] | undefined,
   now: number = Date.now(),
 ): 'high' | 'low' | null {
-  const hasSignals = accountSignals(client, insightTags, now).length > 0;
+  const hasSignals = signalsMakePriority(accountSignals(client, insightTags, now));
   if (client.lead_priority_override === 'high') return hasSignals ? 'low' : null;
   if (client.lead_priority_override === 'low') return hasSignals ? null : 'high';
   return hasSignals ? 'low' : 'high';
