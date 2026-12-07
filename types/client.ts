@@ -33,8 +33,22 @@ export interface Client {
   program_duration_days?: number;
   program_end_date?: string;
   program_progress_percent?: number;
+  /** Lead score 0-100 (backend lead_score.py); null for non-lead stages or not yet scored. */
+  lead_score?: number | null;
+  lead_score_band?: 'high' | 'medium' | 'low' | null;
+  lead_score_factors?: LeadScoreFactor[] | null;
+  lead_score_at?: string | null;
+  /** Operator pin: overrides the band. */
+  lead_priority_override?: 'high' | 'low' | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface LeadScoreFactor {
+  key: string;
+  label: string;
+  points: number;
+  detail?: string;
 }
 
 export interface ClientPayment {

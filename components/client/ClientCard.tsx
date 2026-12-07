@@ -11,6 +11,7 @@ import { isProgramProgressVisible } from '@/lib/clientProgram';
 import InstagramProfileLink from '@/components/client/InstagramProfileLink';
 import DialedButton from '@/components/client/DialedButton';
 import { formatSpeed, speedToLeadSeconds } from '@/lib/speedToLead';
+import { isHighPriority, leadScoreChipClass } from '@/lib/leadScore';
 
 const MERGE_DROP_ID = (id: string) => `merge-${id}`;
 
@@ -31,6 +32,8 @@ interface ClientCardProps {
   /** Cold / warm lead columns: show follow-up timer instead of program progress */
   isLeadColumn?: boolean;
   onDialedChange?: (client: Client) => void | Promise<void>;
+  /** Star toggle on lead cards: pin high priority / follow the score. */
+  onPriorityPinChange?: (client: Client) => void | Promise<void>;
 }
 
 function ClientCard({
@@ -44,6 +47,7 @@ function ClientCard({
   insightTags = undefined,
   isLeadColumn = false,
   onDialedChange,
+  onPriorityPinChange,
 }: ClientCardProps) {
   const sortableId = client.id;
 
@@ -187,6 +191,31 @@ function ClientCard({
               })()}
               onToggle={() => onDialedChange?.(client)}
             />
+            {isLeadColumn && onPriorityPinChange ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void onPriorityPinChange(client);
+                }}
+                className={`flex-shrink-0 transition-colors ${
+                  client.lead_priority_override === 'high'
+                    ? 'text-amber-500 hover:text-amber-600'
+                    : 'text-gray-300 hover:text-amber-500 dark:text-gray-600'
+                }`}
+                title={
+                  client.lead_priority_override === 'high'
+                    ? 'Pinned high priority. Click to follow the lead score.'
+                    : 'Pin as high priority'
+                }
+                aria-label={client.lead_priority_override === 'high' ? 'Unpin high priority' : 'Pin high priority'}
+                aria-pressed={client.lead_priority_override === 'high'}
+              >
+                <svg className="h-3.5 w-3.5" viewBox="0 0 20 20" fill={client.lead_priority_override === 'high' ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={1.5} aria-hidden>
+                  <path d="M10 1.8l2.47 5.01 5.53.8-4 3.9.94 5.5L10 14.42l-4.94 2.6.94-5.5-4-3.9 5.53-.8L10 1.8z" strokeLinejoin="round" />
+                </svg>
+              </button>
+            ) : null}
           </div>
           {showEmailSubline && (
             <div className="text-sm text-gray-500 dark:text-gray-400 mt-1 min-w-0 truncate" title={client.email}>
@@ -194,6 +223,21 @@ function ClientCard({
             </div>
           )}
           <div className="flex flex-wrap gap-1 mt-1 items-center">
+            {isLeadColumn && client.lead_score != null && (
+              <span
+                className={`inline-flex items-center gap-1 text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded border ${leadScoreChipClass(
+                  isHighPriority(client) ? 'high' : client.lead_score_band,
+                )}`}
+                title={
+                  (client.lead_score_factors || [])
+                    .map((f) => `${f.points > 0 ? '+' : ''}${f.points} ${f.label}`)
+                    .join('\n') || 'Lead score'
+                }
+              >
+                Score {client.lead_score}
+                {isHighPriority(client) ? <span aria-label="high priority">· High</span> : null}
+              </span>
+            )}
             {insightTags &&
               insightTags.slice(0, 4).map((t) => (
                 <span
@@ -232,7 +276,7 @@ function ClientCard({
               title={
                 followUpBar.hasExplicitDue
                   ? 'Specific follow-up date (profile or call insight)'
-                  : 'Default 14 days from last activity (or created date)'
+                  : 'Default 7 days from last activity (or created date)'
               }
             >
               <div className="flex items-center justify-between text-xs text-gray-600 dark:text-gray-400 mb-1">

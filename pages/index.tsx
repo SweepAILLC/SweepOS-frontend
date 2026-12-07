@@ -6,6 +6,7 @@ import Navbar, { type TabId } from '@/components/ui/Navbar';
 import { useSidebar } from '@/contexts/SidebarContext';
 import TerminalDashboard from '@/components/terminal/TerminalDashboard';
 import PipelineDashboard from '@/components/pipeline/PipelineDashboard';
+import PipelineNotificationBell from '@/components/pipeline/PipelineNotificationBell';
 import FunnelListPanel from '@/components/FunnelListPanel';
 import FunnelDashboard from '@/components/funnels/FunnelDashboard';
 import { DateRangeProvider } from '@/contexts/DateRangeContext';
@@ -606,12 +607,17 @@ export default function Dashboard() {
         }
       >
         <main
-          className={`min-w-0 mx-auto px-3 sm:px-4 lg:px-5 py-3 sm:py-6 overflow-x-hidden ${
+          className={`relative min-w-0 mx-auto px-3 sm:px-4 lg:px-5 py-3 sm:py-6 overflow-x-hidden ${
             activeTab === 'pipeline' || activeTab === 'terminal' || activeTab === 'org_portal' || activeTab === 'kpi_command_center'
               ? 'max-w-none w-full'
               : 'max-w-7xl'
           }`}
         >
+        {hasTabAccess('pipeline') && (
+          <div className="absolute right-3 top-3 z-40 sm:right-4 sm:top-5 lg:right-5">
+            <PipelineNotificationBell onOpenPipeline={() => handleTabChange('pipeline')} />
+          </div>
+        )}
         {activeTab === 'terminal' && (
           hasTabAccess('terminal') ? (
             <TerminalDashboard showPriorities={showTerminalPriorities} />

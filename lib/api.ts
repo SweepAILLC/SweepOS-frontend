@@ -1286,6 +1286,30 @@ function windowKey(w?: DateWindowParams): string {
   return w?.end ? `${w.start ?? ''}~${w.end}~${w.compare_start ?? ''}~${w.compare_end ?? ''}` : '';
 }
 
+export type PipelineNotificationKind = 'went_cold' | 'no_show_reengaged' | 'entered_offboarding';
+
+export interface PipelineNotification {
+  id: string;
+  client_id: string;
+  kind: PipelineNotificationKind;
+  priority: 'high' | 'normal';
+  lead_score?: number | null;
+  title: string;
+  body?: string | null;
+  from_state?: string | null;
+  to_state?: string | null;
+  client_stage?: string | null;
+  created_at: string;
+  read_at?: string | null;
+  snoozed_until?: string | null;
+}
+
+export interface PipelineDigestSettings {
+  enabled: boolean;
+  high_priority_only: boolean;
+  send_hour: number;
+}
+
 class ApiClient {
   private client: AxiosInstance;
   /**
@@ -1633,6 +1657,46 @@ class ApiClient {
       imported_client_ids: string[];
       lifecycle_adjusted_count: number;
     };
+  }
+
+  // --- Pipeline follow-up notifications (bell + daily digest) ---
+  async getPipelineNotifications(includeRead = false): Promise<PipelineNotification[]> {
+    const response = await this.client.get('/pipeline-notifications', { params: { include_read: includeRead } });
+    return response.data as PipelineNotification[];
+  }
+
+  async getPipelineNotificationUnreadCount(): Promise<{ unread: number; high_priority: number }> {
+    const response = await this.client.get('/pipeline-notifications/unread-count');
+    return response.data;
+  }
+
+  async markPipelineNotificationRead(id: string): Promise<PipelineNotification> {
+    const response = await this.client.post(`/pipeline-notifications/${id}/read`);
+    return response.data;
+  }
+
+  async snoozePipelineNotification(id: string, hours = 24): Promise<PipelineNotification> {
+    const response = await this.client.post(`/pipeline-notifications/${id}/snooze`, { hours });
+    return response.data;
+  }
+
+  async markAllPipelineNotificationsRead(): Promise<void> {
+    await this.client.post('/pipeline-notifications/read-all');
+  }
+
+  async getPipelineDigestSettings(): Promise<PipelineDigestSettings> {
+    const response = await this.client.get('/pipeline-notifications/settings');
+    return response.data;
+  }
+
+  async updatePipelineDigestSettings(patch: Partial<PipelineDigestSettings>): Promise<PipelineDigestSettings> {
+    const response = await this.client.patch('/pipeline-notifications/settings', patch);
+    return response.data;
+  }
+
+  async sendPipelineDigestTest(): Promise<{ success: boolean; message: string; recipients: string[] }> {
+    const response = await this.client.post('/pipeline-notifications/settings/test');
+    return response.data;
   }
 
   async updateClient(id: string, data: any) {

@@ -143,6 +143,9 @@ function pipelineGridIntentKey(): string {
   return `${PIPELINE_GRID_INTENT_PREFIX}_${orgIdFromAccessToken()}`;
 }
 
+/** Fired after an intent is stored, so a Pipeline board that is already open picks it up. */
+export const PIPELINE_GRID_INTENT_EVENT = 'pipeline-grid-intent';
+
 export function setPipelineGridIntent(intent: PipelineGridIntent): void {
   if (typeof sessionStorage === 'undefined') return;
   try {
@@ -150,6 +153,7 @@ export function setPipelineGridIntent(intent: PipelineGridIntent): void {
   } catch {
     /* storage blocked: link still opens the Pipeline tab, just unfiltered */
   }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(PIPELINE_GRID_INTENT_EVENT));
 }
 
 export function consumePipelineGridIntent(): PipelineGridIntent | null {

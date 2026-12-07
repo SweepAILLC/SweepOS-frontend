@@ -27,6 +27,7 @@ import ClientCheckInCalendar from './ClientCheckInCalendar';
 import ClientNotesSection from './ClientNotesSection';
 import ClientStrategyPanel from './ClientStrategyPanel';
 import ClientProfileRail from './ClientProfileRail';
+import LeadScoreBreakdown from './LeadScoreBreakdown';
 
 interface ClientDetailDrawerProps {
   client: Client | null;
@@ -725,6 +726,7 @@ export default function ClientDetailDrawer({
                         </div>
 
                         <aside className="w-full lg:w-80 xl:w-96 shrink-0 border-t lg:border-t-0 lg:border-l border-gray-200 dark:border-white/10 overflow-y-auto bg-gray-50 dark:bg-gray-900">
+                          <LeadScoreBreakdown client={client} />
                           <ClientProfileRail
                             client={client}
                             highlightDealValue={highlightDealValue}
