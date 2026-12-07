@@ -544,7 +544,16 @@ export default function ClientRoadmapView({
                 <li key={m.month_index} className="flex-1 min-w-[8.5rem]">
                   <div className={`rounded-md px-1 pb-1 ${sel ? 'bg-violet-500/10' : ''}`}>
                     <span className={`block text-xs font-semibold truncate ${sel ? 'text-violet-800 dark:text-violet-200' : 'text-gray-900 dark:text-gray-100'}`}>
-                      {m.phase_name || `Month ${m.month_index}`}
+                      {/* Coach: click the title to rename the month; clear it to go back to "Month N". */}
+                      <Inline
+                        value={m.phase_name}
+                        display={m.phase_name || `Month ${m.month_index}`}
+                        editable={editLive}
+                        maxLength={120}
+                        placeholder={`Month ${m.month_index}`}
+                        className="max-w-full truncate"
+                        onSave={(v) => run(() => updateMonth(orgId!, m.month_index, { phase_name: v }))}
+                      />
                     </span>
                     <span className="block text-[10px] text-gray-500">{shortDate(m.start)} – {shortDate(m.end)}</span>
                   </div>
