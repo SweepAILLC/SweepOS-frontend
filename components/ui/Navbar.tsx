@@ -356,30 +356,32 @@ export default function Navbar({
     currentSub: S;
     open: boolean;
     setOpen: (fn: (o: boolean) => boolean) => void;
+    /** Never folds closed: its sub-items are the user's main navigation. */
+    alwaysOpen?: boolean;
   }) => {
-    const { tab, label, groupId, subs, currentSub } = cfg;
+    const { tab, label, groupId, subs, currentSub, alwaysOpen } = cfg;
     const unlocked = isTabUnlocked(tab);
     const inSection = activeTab === tab;
     const title = unlocked ? label : `${label} (locked — upgrade via consultant)`;
-    const open = unlocked && cfg.open;
+    const open = unlocked && (alwaysOpen || cfg.open);
     return (
       <div key={tab}>
         <button
           type="button"
           data-tour={`nav-${tab}`}
-          onClick={() => (unlocked ? cfg.setOpen((o) => !o) : handleTabChange(tab))}
+          onClick={() => (unlocked && !alwaysOpen ? cfg.setOpen((o) => !o) : handleTabChange(tab))}
           className={`relative ${navBtnBase} ${btnLayout} ${inSection ? 'text-gray-900 dark:text-gray-100' : navBtnInactive} ${
             unlocked ? '' : 'opacity-80'
           }`}
           title={title}
           aria-label={title}
-          aria-expanded={unlocked ? open : undefined}
+          aria-expanded={unlocked && !alwaysOpen ? open : undefined}
           aria-controls={groupId}
         >
           <NavIcon>{TAB_ICONS[tab]}</NavIcon>
           <span className={iconOnly ? 'sr-only' : 'truncate flex-1'}>{label}</span>
           {!unlocked && !iconOnly ? lockIcon : null}
-          {unlocked && !iconOnly ? (
+          {unlocked && !iconOnly && !alwaysOpen ? (
             <svg
               className={`w-4 h-4 flex-shrink-0 opacity-60 transition-transform duration-200 ${open ? 'rotate-90' : ''}`}
               fill="none"
@@ -552,6 +554,8 @@ export default function Navbar({
             currentSub: portalSub,
             open: portalOpen,
             setOpen: setPortalOpen,
+            // Roadmap, Learning and Book a Call are always one click away.
+            alwaysOpen: true,
           })}
         {shouldShowTab('terminal') && tabBtn('terminal', 'Terminal')}
         {shouldShowTab('pipeline') && tabBtn('pipeline', 'Pipeline')}

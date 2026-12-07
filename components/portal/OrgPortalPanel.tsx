@@ -161,7 +161,11 @@ export default function OrgPortalPanel({
             ) : null}
           </div>
         </div>
-        {controlled ? null : <Segmented items={SECTIONS} value={active} onChange={go} />}
+        {/* The sidebar's Program group switches sections on wide screens; below lg the
+            sidebar hides behind the menu button, so the switcher shows here instead. */}
+        <div className={controlled ? 'lg:hidden' : undefined}>
+          <Segmented items={SECTIONS} value={active} onChange={go} />
+        </div>
       </div>
 
       {active === 'roadmap' ? (
