@@ -364,7 +364,7 @@ export default function ClientKanbanBoard({
 
   // Click-and-drag box selection on empty board space (lib/useMarqueeSelection.ts).
   const boardScrollRef = useRef<HTMLDivElement>(null);
-  const { rect: marqueeRect } = useMarqueeSelection({
+  useMarqueeSelection({
     containerRef: boardScrollRef,
     selectedIds: selectedClientIds,
     onChange: setSelectedClientIds,
@@ -1964,9 +1964,7 @@ export default function ClientKanbanBoard({
         ) : (
           <div
             ref={boardScrollRef}
-            className={`flex items-stretch gap-3 sm:gap-4 overflow-x-auto pb-4 -mx-1 px-1 sm:mx-0 sm:px-0 touch-pan-x min-w-0 ${
-              marqueeRect ? 'cursor-crosshair' : 'scroll-smooth'
-            }`}
+            className="flex items-stretch gap-3 sm:gap-4 overflow-x-auto pb-4 -mx-1 px-1 sm:mx-0 sm:px-0 scroll-smooth touch-pan-x min-w-0"
           >
             {COLUMNS.map((column, columnIndex) => {
               const columnClients = getClientsForColumn(column.id);
@@ -2031,18 +2029,6 @@ export default function ClientKanbanBoard({
             </div>
           ) : null}
         </DragOverlay>
-        {marqueeRect ? (
-          <div
-            aria-hidden
-            className="pointer-events-none fixed z-[55] rounded-sm border border-primary-500 bg-primary-500/15"
-            style={{
-              left: marqueeRect.left,
-              top: marqueeRect.top,
-              width: marqueeRect.width,
-              height: marqueeRect.height,
-            }}
-          />
-        ) : null}
       </DndContext>
       )}
 
