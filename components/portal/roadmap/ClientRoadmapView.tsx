@@ -328,7 +328,7 @@ export default function ClientRoadmapView({
   };
 
   // Same chain for every funnel. Bars build through the month toward the month's goal and
-  // start over next month; this week's numbers sit underneath (count targets can be overridden).
+  // start over next month; this week's numbers sit underneath. Targets all follow the month goal.
   const mtd = wk.month_to_date;
   const metric = (label: string, key: TargetKey | 'posts' | 'views', kind: 'count' | 'money' | 'content' = 'count') => ({
     label,
@@ -338,7 +338,7 @@ export default function ClientRoadmapView({
     target: wk.targets[key],
     mtdActual: (mtd ? mtd.actuals[key] : wk.actuals[key]) ?? 0,
     mtdTarget: mtd ? mtd.month_targets[key] : wk.targets[key],
-    override: kind === 'count' ? (key as TargetKey) : undefined,
+    count: kind === 'count',
   });
   const metrics = [
     metric('Leads', 'leads'),
@@ -439,8 +439,8 @@ export default function ClientRoadmapView({
       {/* Goal · current · required · pacing — one strip */}
       <section className={`${card} p-3 grid gap-3 grid-cols-2 md:grid-cols-[1fr_1fr_1fr_1.4fr] items-center`}>
         <div className="min-w-0">
-          <p className="text-[11px] text-gray-500 dark:text-gray-400">
-            Goal by{' '}
+          <p className="text-[11px] text-gray-500 dark:text-gray-400" title={editLive ? 'Applies to this month and every later one. Past months keep their goal.' : undefined}>
+            Monthly goal · through{' '}
             <Inline
               type="date"
               value={roadmap.end_date}
@@ -463,28 +463,6 @@ export default function ClientRoadmapView({
         <div className="min-w-0">
           <p className="text-[11px] text-gray-500 dark:text-gray-400">Current · last 30d</p>
           <p className="text-lg font-bold text-gray-900 dark:text-gray-100 truncate">{real ? `${money(header.current_monthly_revenue_cents)}/mo` : '—'}</p>
-          {real ? (
-            <p className="text-[11px] text-gray-500 truncate">
-              Plan from{' '}
-              <Inline
-                value={dollarsInput(roadmap.baseline_monthly_revenue_cents)}
-                display={`${money(roadmap.baseline_monthly_revenue_cents)}/mo`}
-                editable={editLive}
-                inputMode="numeric"
-                onSave={(v) => saveSettings({ baseline_monthly_revenue_cents: toCents(v) })}
-              />
-              {editLive && header.current_monthly_revenue_cents !== roadmap.baseline_monthly_revenue_cents ? (
-                <button
-                  type="button"
-                  onClick={() => void saveSettings({ baseline_monthly_revenue_cents: header.current_monthly_revenue_cents })}
-                  className="ml-1 text-violet-700 dark:text-violet-300 hover:underline"
-                  title="Re-scale the rest of the plan from what they collected in the last 30 days"
-                >
-                  use current
-                </button>
-              ) : null}
-            </p>
-          ) : null}
         </div>
         <div className="min-w-0">
           <p className="text-[11px] text-gray-500 dark:text-gray-400">Required / mo</p>
@@ -521,22 +499,47 @@ export default function ClientRoadmapView({
         </div>
       </section>
 
-      {/* Timeline: one segment per month, week ticks on the track, filled up to today */}
+      {/* Timeline: node 0 is the start, node N the end of month N. Each month's goal sits at
+          its end node; once the month is over, the cash collected shows under it. */}
       <section className={`${card} px-3 pt-3 pb-2`} aria-label="Roadmap timeline">
         <div className="overflow-x-auto">
           <ol className="flex min-w-max sm:min-w-0">
-            {months.map((m) => {
+            <li className="flex-shrink-0 w-14">
+              <span className="block px-1 pb-1 text-xs font-semibold text-gray-900 dark:text-gray-100">Start</span>
+              <span className="block px-1 pb-1 text-[10px] text-gray-500 -mt-1">{shortDate(roadmap.start_date)}</span>
+              <div className="flex items-center h-7">
+                <button
+                  type="button"
+                  onClick={() => pickMonth(1)}
+                  aria-label="Month 0, program start"
+                  className={`relative z-10 w-6 h-6 hover:scale-110 transition-transform flex-shrink-0 rounded-full border-2 flex items-center justify-center text-[10px] font-bold ${
+                    real && view.today >= roadmap.start_date ? 'bg-emerald-500 border-emerald-500 text-white' : 'bg-white dark:bg-gray-900 border-gray-300 dark:border-white/20 text-gray-500'
+                  }`}
+                >
+                  0
+                </button>
+              </div>
+              <span className="block px-1 pt-0.5 text-[10px] text-gray-500" title="Monthly revenue when the program started">
+                {real && roadmap.baseline_monthly_revenue_cents ? `${money(roadmap.baseline_monthly_revenue_cents, { compact: true })}/mo` : ''}
+              </span>
+            </li>
+            {months.map((m, mi) => {
               const sel = m.month_index === monthIndex;
+              const last = mi === months.length - 1;
               const mWeeks = view.weeks.map((w, i) => ({ w, i })).filter(({ w }) => w.month_index === m.month_index);
               const span = Math.max(1, isoDays(m.start, m.end) + 1);
               const fill = m.state === 'completed' ? 100 : m.state === 'current' ? Math.min(100, Math.max(0, ((isoDays(m.start, view.today) + 1) / span) * 100)) : 0;
               const goalsDone = m.intangible_goals.filter((g) => g.done).length;
+              const collected = m.state === 'completed' ? m.cash_collected_cents : null;
+              const hit = collected != null && m.revenue_goal_cents > 0 && collected >= m.revenue_goal_cents;
               const node =
                 m.state === 'completed'
                   ? 'bg-emerald-500 border-emerald-500 text-white'
                   : m.state === 'current'
-                    ? 'bg-violet-500 border-violet-500 text-white ring-4 ring-violet-500/20'
-                    : 'bg-white dark:bg-gray-900 border-gray-300 dark:border-white/20 text-gray-500';
+                    ? 'bg-white dark:bg-gray-900 border-violet-500 text-violet-700 dark:text-violet-300'
+                    : last
+                      ? 'bg-amber-400/20 border-amber-400 text-amber-800 dark:text-amber-200'
+                      : 'bg-white dark:bg-gray-900 border-gray-300 dark:border-white/20 text-gray-500';
               return (
                 <li key={m.month_index} className="flex-1 min-w-[8.5rem]">
                   <div className={`rounded-md px-1 pb-1 ${sel ? 'bg-violet-500/10' : ''}`}>
@@ -546,15 +549,6 @@ export default function ClientRoadmapView({
                     <span className="block text-[10px] text-gray-500">{shortDate(m.start)} – {shortDate(m.end)}</span>
                   </div>
                   <div className="flex items-center h-7">
-                    <button
-                      type="button"
-                      onClick={() => pickMonth(m.month_index)}
-                      aria-label={`Open month ${m.month_index}${m.state === 'completed' ? ', completed' : m.state === 'current' ? ', in progress' : ''}`}
-                      aria-pressed={sel}
-                      className={`relative z-10 w-6 h-6 hover:scale-110 transition-transform flex-shrink-0 rounded-full border-2 flex items-center justify-center text-[10px] font-bold ${node}`}
-                    >
-                      {m.state === 'completed' ? '✓' : m.month_index}
-                    </button>
                     <div className="relative flex-1 h-7 flex items-center">
                       <div className="absolute inset-x-0 h-1 bg-gray-200 dark:bg-white/10" />
                       <div className={`absolute left-0 h-1 ${m.state === 'completed' ? 'bg-emerald-500' : 'bg-violet-500'}`} style={{ width: `${fill}%` }} />
@@ -588,11 +582,28 @@ export default function ClientRoadmapView({
                         );
                       })}
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => pickMonth(m.month_index)}
+                      aria-label={`Open month ${m.month_index}${m.state === 'completed' ? ', completed' : m.state === 'current' ? ', in progress' : ''}`}
+                      aria-pressed={sel}
+                      className={`relative z-10 w-6 h-6 hover:scale-110 transition-transform flex-shrink-0 rounded-full border-2 flex items-center justify-center text-[10px] font-bold ${node} ${sel ? 'ring-4 ring-violet-500/20' : ''}`}
+                    >
+                      {m.month_index}
+                    </button>
                   </div>
-                  <div className="px-1 pt-0.5">
-                    <span className="block text-[11px] font-semibold text-violet-700 dark:text-violet-300">
-                      {m.revenue_goal_cents ? `${money(m.revenue_goal_cents, { compact: true })}/mo` : '—'}
+                  <div className="px-1 pt-0.5 text-right">
+                    <span className="block text-[11px] font-semibold text-violet-700 dark:text-violet-300" title={`Month ${m.month_index} goal`}>
+                      {m.revenue_goal_cents ? `${money(m.revenue_goal_cents, { compact: true })} goal` : '—'}
                     </span>
+                    {collected != null ? (
+                      <span
+                        className={`block text-[10px] font-semibold ${hit ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}`}
+                        title={`Cash collected in month ${m.month_index}`}
+                      >
+                        {money(collected, { compact: true })} collected
+                      </span>
+                    ) : null}
                     {m.intangible_goals.length ? (
                       <span className="block text-[10px] text-gray-500">
                         {goalsDone}/{m.intangible_goals.length} goals
@@ -602,19 +613,6 @@ export default function ClientRoadmapView({
                 </li>
               );
             })}
-            {/* Finish line */}
-            <li className="flex-shrink-0 w-16">
-              <span className="block px-1 pb-1 text-xs font-semibold text-gray-900 dark:text-gray-100">Goal</span>
-              <span className="block px-1 pb-1 text-[10px] text-gray-500 -mt-1">{shortDate(roadmap.end_date)}</span>
-              <div className="flex items-center h-7">
-                <span className="w-6 h-6 rounded-full border-2 border-amber-400 bg-amber-400/20 flex items-center justify-center text-[11px]" aria-hidden>
-                  ★
-                </span>
-              </div>
-              <span className="block px-1 pt-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
-                {header.target_monthly_revenue_cents ? `${money(header.target_monthly_revenue_cents, { compact: true })}/mo` : '—'}
-              </span>
-            </li>
           </ol>
         </div>
       </section>
@@ -703,8 +701,6 @@ export default function ClientRoadmapView({
                   <ul className="space-y-2 -mt-1">
                     {[...metrics, ...contentMetrics].map((m) => {
                       const fmt = (v: number) => (m.money ? money(v) : m.key === 'views' ? compactCount(v) : num(v, 0));
-                      const key = m.override;
-                      const overridden = key ? wk.target_overrides[key] != null : false;
                       return (
                         <li key={m.label}>
                           {m.key === 'posts' ? (
@@ -733,27 +729,14 @@ export default function ClientRoadmapView({
                             <span>
                               This week {fmt(m.actual)}
                               {' / '}
-                              {key ? (
-                                  <Inline
-                                    value={overridden ? String(wk.target_overrides[key]) : ''}
-                                    display={m.target == null ? '—' : `${num(m.target)}${overridden ? '*' : ''}`}
-                                    editable={editLive}
-                                    inputMode="decimal"
-                                    placeholder="auto"
-                                    onSave={(v) => saveWeek({ target_overrides: { ...wk.target_overrides, [key]: v === '' ? null : Math.max(0, Number(v) || 0) } })}
-                                  />
-                              ) : m.target == null ? (
-                                '—'
-                              ) : (
-                                fmt(m.target)
-                              )}
+                              {m.target == null ? '—' : m.count ? num(m.target) : fmt(m.target)}
                             </span>
                           </div>
                         </li>
                       );
                     })}
                   </ul>
-                  {editLive ? <p className="text-[10px] text-gray-400">Click a week target to override it; clear it to go back to the model. * = overridden. Month totals add up the weeks.</p> : null}
+                  {editLive ? <p className="text-[10px] text-gray-400">Targets are worked out from the monthly goal and the funnel rates, and update when either changes.</p> : null}
                   {wk.pro_tip || editLive ? (
                     <div key={`tip-${wk.week_start}`} className={`${weekIn} rounded-md border border-amber-300/50 dark:border-amber-500/30 bg-amber-50/80 dark:bg-amber-950/20 px-2.5 py-1.5`}>
                       <p className="text-[11px] font-semibold text-amber-900 dark:text-amber-200">Pro tip</p>
@@ -788,15 +771,11 @@ export default function ClientRoadmapView({
                   <p className="text-base font-bold text-gray-900 dark:text-gray-100">
                     <Inline value={month.phase_name} display={month.phase_name || (editLive ? '' : `Month ${month.month_index}`)} editable={editLive} maxLength={120} placeholder="Name this phase" onSave={(v) => saveMonth({ phase_name: v })} />
                   </p>
-                  <p className="text-sm font-semibold text-violet-700 dark:text-violet-300">
-                    <Inline
-                      value={dollarsInput(month.revenue_goal_cents)}
-                      display={month.revenue_goal_cents ? `${money(month.revenue_goal_cents)} / month` : editLive ? '' : '—'}
-                      editable={editLive}
-                      inputMode="numeric"
-                      placeholder="Set revenue goal"
-                      onSave={(v) => saveMonth({ revenue_goal_cents: toCents(v) })}
-                    />
+                  <p className="text-sm font-semibold text-violet-700 dark:text-violet-300" title={editLive ? 'Set by the monthly goal at the top' : undefined}>
+                    {month.revenue_goal_cents ? `${money(month.revenue_goal_cents)} goal` : '—'}
+                    {month.state === 'completed' && month.cash_collected_cents != null ? (
+                      <span className="ml-2 font-normal text-gray-500">· {money(month.cash_collected_cents)} collected</span>
+                    ) : null}
                   </p>
                   <span className="text-xs text-gray-500">{shortDate(month.start)} – {shortDate(month.end)}</span>
                 </div>

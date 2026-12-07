@@ -38,6 +38,8 @@ export interface RoadmapMonth {
   phase_name: string;
   focus: string;
   revenue_goal_cents: number;
+  /** Cash collected in the month so far; null before it starts. */
+  cash_collected_cents?: number | null;
   rate_overrides: Partial<Record<RateKey, number>>;
   intangible_goals: IntangibleGoal[];
 }

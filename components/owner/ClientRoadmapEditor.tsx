@@ -37,8 +37,8 @@ function errText(e: unknown): string {
 const today = () => new Date().toISOString().slice(0, 10);
 
 /**
- * Plan inputs that aren't edited inline. Changing dates or revenue re-scales the
- * remaining months on the server; months already over keep their goals.
+ * Plan inputs that aren't edited inline. The monthly goal (edited at the top of the
+ * dashboard) applies to this month and every later one; finished months keep theirs.
  */
 function SetupPanel({ orgId, data, act, busy }: { orgId: string; data: RoadmapView; act: Act; busy: boolean }) {
   const r = data.roadmap;
@@ -66,7 +66,7 @@ function SetupPanel({ orgId, data, act, busy }: { orgId: string; data: RoadmapVi
       if (toCents(baseline) !== r.baseline_monthly_revenue_cents) body.baseline_monthly_revenue_cents = toCents(baseline);
       if (toCents(aov) !== r.aov_cents) body.aov_cents = toCents(aov);
       await upsertRoadmap(orgId, body);
-    }, 'Saved. The plan re-scaled to match.');
+    }, 'Saved.');
 
   return (
     <div className="rounded-lg border border-gray-200 dark:border-white/10 bg-white/40 dark:bg-white/[0.03] p-3 space-y-3">
@@ -80,7 +80,7 @@ function SetupPanel({ orgId, data, act, busy }: { orgId: string; data: RoadmapVi
           <input type="date" className={input} value={endDate} min={startDate} onChange={(e) => setEndDate(e.target.value)} />
         </div>
         <div>
-          <label className={labelCls} title="The plan scales from this to the goal by the end date.">Current $/mo</label>
+          <label className={labelCls} title="Monthly revenue when the program started. Shown at month 0 on the timeline.">Starting $/mo</label>
           <input className={input} inputMode="numeric" value={baseline} onChange={(e) => setBaseline(e.target.value)} />
         </div>
         <div>
@@ -104,14 +104,14 @@ function SetupPanel({ orgId, data, act, busy }: { orgId: string; data: RoadmapVi
           Save
         </button>
         <p className="text-[11px] text-gray-500">
-          Changing the dates, current revenue or goal re-scales this month and every later one. Finished months keep their goals.
+          The monthly goal at the top sets this month and every later one; weekly targets follow it. Finished months keep their goals.
         </p>
       </div>
     </div>
   );
 }
 
-/** Create a roadmap: goal, current revenue and program dates. The plan scales from those. */
+/** Create a roadmap: the monthly goal (every month starts at it), starting revenue and program dates. */
 function CreateBar({ orgId, act, busy, programStart, programEnd }: { orgId: string; act: Act; busy: boolean } & Program) {
   const [goal, setGoal] = useState('');
   const [current, setCurrent] = useState('');
@@ -141,7 +141,7 @@ function CreateBar({ orgId, act, busy, programStart, programEnd }: { orgId: stri
         <input className={input} inputMode="numeric" required value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="30000" />
       </div>
       <div className="w-32">
-        <label className={labelCls}>Current $/mo</label>
+        <label className={labelCls}>Starting $/mo</label>
         <input className={input} inputMode="numeric" value={current} onChange={(e) => setCurrent(e.target.value)} placeholder="Last 30 days" />
       </div>
       <div className="w-36">
