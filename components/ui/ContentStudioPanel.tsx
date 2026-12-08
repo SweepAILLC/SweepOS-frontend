@@ -203,7 +203,9 @@ export default function ContentStudioPanel() {
           onToggleCompleted={toggleCompleted}
         />
       ) : (
-        <PerformanceTab />
+        <DateRangeProvider storageKey="marketing-intel-organic" defaultPreset="last_90" defaultCompare="previous_period">
+          <PerformanceTab />
+        </DateRangeProvider>
       )}
     </div>
   );

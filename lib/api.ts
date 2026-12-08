@@ -298,6 +298,8 @@ export interface InstagramPerformance {
   connected: boolean;
   org_id?: string;
   days?: number;
+  range_start?: string | null;
+  range_end?: string | null;
   summary: InstagramPerformanceSummary | null;
   trend: InstagramTrendPoint[];
   top_posts: InstagramPostCard[];
@@ -2263,13 +2265,19 @@ class ApiClient {
     return response.data as InstagramStatus;
   }
 
-  async getInstagramPerformance(days = 90) {
-    const response = await this.client.get('/instagram/performance', { params: { days } });
+  /** A day count (trailing window) or the shared date-range filter's `{ start?, end, compare_* }`. */
+  async getInstagramPerformance(
+    window: number | { start?: string; end: string; compare_start?: string; compare_end?: string } = 90
+  ) {
+    const params = typeof window === 'number' ? { days: window } : window;
+    const response = await this.client.get('/instagram/performance', { params });
     return response.data as InstagramPerformance;
   }
 
-  async getContentAttribution(days = 180) {
-    const response = await this.client.get('/instagram/content-attribution', { params: { days: Math.max(28, days) } });
+  /** A day count, or the shared date-range filter's `{ start?, end }` (short ranges reach back to 28 days). */
+  async getContentAttribution(window: number | { start?: string; end: string } = 180) {
+    const params = typeof window === 'number' ? { days: Math.max(28, window) } : window;
+    const response = await this.client.get('/instagram/content-attribution', { params });
     return response.data as ContentAttribution;
   }
 
