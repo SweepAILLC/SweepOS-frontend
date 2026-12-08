@@ -10,6 +10,8 @@ import {
 } from '@/lib/api';
 import { formatApiError } from '@/lib/apiError';
 import ContentToClientsCard from '@/components/marketing/ContentToClientsCard';
+import PageDateRange from '@/components/ui/PageDateRange';
+import { useDateRange } from '@/contexts/DateRangeContext';
 
 function fmtNum(n?: number | null): string {
   if (n == null || Number.isNaN(n)) return '—';
@@ -160,12 +162,12 @@ function PostMediaCard({
 }
 
 export default function PerformanceTab() {
+  const { params, compare } = useDateRange();
   const [status, setStatus] = useState<InstagramStatus | null>(null);
   const [perf, setPerf] = useState<InstagramPerformance | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'connect' | 'sync' | null>(null);
-  const [days, setDays] = useState(90);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const [cooldownUntil, setCooldownUntil] = useState<number | null>(null);
   const [, setTick] = useState(0);
@@ -177,7 +179,7 @@ export default function PerformanceTab() {
     try {
       const [st, pf] = await Promise.all([
         apiClient.getInstagramStatus(),
-        apiClient.getInstagramPerformance(days).catch(() => null),
+        apiClient.getInstagramPerformance({ ...params, ...compare }).catch(() => null),
       ]);
       setStatus(st);
       setPerf(pf);
@@ -196,7 +198,8 @@ export default function PerformanceTab() {
     } finally {
       setLoading(false);
     }
-  }, [days]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.start, params.end, compare.compare_start, compare.compare_end]);
 
   useEffect(() => {
     setLoading(true);
@@ -258,11 +261,17 @@ export default function PerformanceTab() {
     }
   };
 
-  const compareLabel = perf?.summary?.comparison_label || `vs prior ${days} days`;
+  const compareLabel = perf?.summary?.comparison_label ?? null;
+  const dateBar = (
+    <div className="flex justify-end">
+      <PageDateRange caption="Applies to every metric, chart and post on this page" />
+    </div>
+  );
 
   if (loading) {
     return (
       <div className="space-y-4 animate-pulse">
+        {dateBar}
         <div className="h-14 bg-gray-200 dark:bg-gray-700 rounded-xl" />
         <div className="h-28 bg-gray-200 dark:bg-gray-700 rounded-xl" />
         <div className="h-56 bg-gray-200 dark:bg-gray-700 rounded-xl" />
@@ -275,6 +284,7 @@ export default function PerformanceTab() {
 
   return (
     <div className="space-y-6">
+      {dateBar}
       {error && (
         <div className="glass-card border border-red-500/30 text-red-700 dark:text-red-300 px-4 py-3 rounded-xl text-sm">
           {error}
@@ -344,17 +354,6 @@ export default function PerformanceTab() {
               </p>
             </div>
             <div className="flex items-center flex-wrap gap-2">
-              <label className="text-[11px] text-gray-500 font-medium">Period</label>
-              <select
-                value={days}
-                onChange={(e) => setDays(Number(e.target.value))}
-                className="text-xs rounded-lg border border-gray-300 dark:border-gray-600 bg-transparent px-2.5 py-1.5"
-              >
-                <option value={7}>7 days</option>
-                <option value={30}>30 days</option>
-                <option value={90}>90 days</option>
-                <option value={180}>180 days</option>
-              </select>
               <button
                 type="button"
                 onClick={() => void handleSync()}
@@ -400,7 +399,8 @@ export default function PerformanceTab() {
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Period comparison</h3>
                 <p className="text-[11px] text-gray-500">
-                  Current {days}d vs previous {days}d ({compareLabel})
+                  {perf?.range_start ? `${perf.range_start} to ${perf.range_end}` : 'Selected range'}
+                  {compareLabel ? ` ${compareLabel}` : ' (no prior period for all time)'}
                 </p>
               </div>
               <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
@@ -450,9 +450,9 @@ export default function PerformanceTab() {
                       <p className="text-xl font-bold text-gray-900 dark:text-gray-100">{m.fmt(m.cur)}</p>
                       <Delta value={m.delta} />
                     </div>
-                    <p className="text-[11px] text-gray-500 dark:text-gray-400">
-                      Prior: {m.fmt(m.prev)}
-                    </p>
+                    {compareLabel ? (
+                      <p className="text-[11px] text-gray-500 dark:text-gray-400">Prior: {m.fmt(m.prev)}</p>
+                    ) : null}
                   </div>
                 ))}
               </div>
@@ -468,7 +468,7 @@ export default function PerformanceTab() {
             </section>
           ) : null}
 
-          <ContentToClientsCard days={days} />
+          <ContentToClientsCard range={params} />
 
           {(perf?.flags || []).length > 0 ? (
             <section className="glass-card rounded-xl p-4">
