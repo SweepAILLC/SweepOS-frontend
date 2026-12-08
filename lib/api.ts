@@ -1293,10 +1293,17 @@ function windowKey(w?: DateWindowParams): string {
 
 export type PipelineNotificationKind = 'went_cold' | 'no_show_reengaged' | 'entered_offboarding';
 
+export type NotificationCategory = 'pipeline' | 'ads' | 'funnel' | 'payment' | 'onboarding';
+
 export interface PipelineNotification {
   id: string;
-  client_id: string;
-  kind: PipelineNotificationKind;
+  /** Null for rows with no client (ads alerts, onboarding surveys). */
+  client_id: string | null;
+  /** Pipeline kinds, or the source event for other categories (e.g. "fatigue", "new_payment"). */
+  kind: PipelineNotificationKind | string;
+  category?: NotificationCategory;
+  /** In-app path the row opens when it has no client card. */
+  link_url?: string | null;
   priority: 'high' | 'normal';
   lead_score?: number | null;
   title: string;
@@ -1665,8 +1672,13 @@ class ApiClient {
   }
 
   // --- Pipeline follow-up notifications (bell + daily digest) ---
-  async getPipelineNotifications(includeRead = false): Promise<PipelineNotification[]> {
-    const response = await this.client.get('/pipeline-notifications', { params: { include_read: includeRead } });
+  async getPipelineNotifications(
+    includeRead = false,
+    category?: NotificationCategory
+  ): Promise<PipelineNotification[]> {
+    const response = await this.client.get('/pipeline-notifications', {
+      params: { include_read: includeRead, ...(category ? { category } : {}) },
+    });
     return response.data as PipelineNotification[];
   }
 
