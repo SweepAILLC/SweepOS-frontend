@@ -450,9 +450,9 @@ export default function PerformanceTab() {
                       <p className="text-xl font-bold text-gray-900 dark:text-gray-100">{m.fmt(m.cur)}</p>
                       <Delta value={m.delta} />
                     </div>
-                    <p className="text-[11px] text-gray-500 dark:text-gray-400">
-                      Prior: {m.fmt(m.prev)}
-                    </p>
+                    {compareLabel ? (
+                      <p className="text-[11px] text-gray-500 dark:text-gray-400">Prior: {m.fmt(m.prev)}</p>
+                    ) : null}
                   </div>
                 ))}
               </div>
