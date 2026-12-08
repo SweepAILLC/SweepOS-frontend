@@ -2,6 +2,9 @@
 
 export type MessagingChannel = 'organic' | 'paid';
 
+/** What the matrix can be ranked by: one of the three pillars (overall when omitted). */
+export type MessagingPillar = 'growth' | MessagingChannel;
+
 export type AwarenessStage = 'unaware' | 'problem_aware' | 'solution_aware' | 'product_aware' | 'most_aware';
 
 export interface MessagingAngle {
@@ -12,9 +15,13 @@ export interface MessagingAngle {
   persona: string | null;
   promise: string | null;
   hook_mechanic: string | null;
+  /** Did its posts grow the business: clients naming the post, follower jump, organic buyers after. */
+  growth_score: number | null;
   organic_score: number | null;
   paid_score: number | null;
+  /** The growth, organic and paid pillars blended equally (only those with evidence). */
   overall_score: number | null;
+  growth_samples: number;
   organic_samples: number;
   paid_samples: number;
   reasoning: string | null;
