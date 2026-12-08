@@ -7,6 +7,7 @@ import type {
   MessagingAngleDetail,
   MessagingAngleDraft,
   MessagingChannel,
+  MessagingPillar,
   MessagingMatrixRefreshStatus,
   MessagingMatrixResponse,
 } from '@/types/messagingMatrix';
@@ -3958,7 +3959,7 @@ class ApiClient {
 
   // Messaging Matrix (Content Engine, consulting tier). Reads for any member;
   // refresh / archive / recreate need an org admin or owner.
-  async getMessagingMatrix(params?: { channel?: MessagingChannel; min_samples?: number; include_archived?: boolean }) {
+  async getMessagingMatrix(params?: { channel?: MessagingPillar; min_samples?: number; include_archived?: boolean }) {
     const response = await this.client.get('/content-studio/messaging-matrix', { params });
     return response.data as MessagingMatrixResponse;
   }

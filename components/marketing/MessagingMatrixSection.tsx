@@ -8,8 +8,23 @@ import type {
   MessagingAngle,
   MessagingAngleDetail,
   MessagingChannel,
+  MessagingPillar,
   MessagingMatrixResponse,
 } from '@/types/messagingMatrix';
+
+const PILLAR_LABEL: Record<MessagingPillar | 'all', string> = {
+  all: 'Overall',
+  growth: 'Growth',
+  organic: 'Organic',
+  paid: 'Paid',
+};
+
+const PILLAR_HINT: Record<MessagingPillar | 'all', string> = {
+  all: 'Growth, organic and paid blended equally. An angle is not marked down for a channel it was never used in.',
+  growth: 'Did its posts grow the business: clients naming the post in the onboarding survey, a follower jump after it, organic buyers soon after.',
+  organic: 'Engagement of its posts against your other posts.',
+  paid: 'What its ads earned: cash collected per dollar spent, else cost per booked call or per result.',
+};
 
 const STAGE_LABEL: Record<string, string> = {
   unaware: 'Unaware',
@@ -276,6 +291,9 @@ function AngleRows({
           ) : null}
         </td>
         <td className="px-3 py-2.5 text-right">
+          <Score value={angle.growth_score} samples={angle.growth_samples} />
+        </td>
+        <td className="px-3 py-2.5 text-right">
           <Score value={angle.organic_score} samples={angle.organic_samples} />
         </td>
         <td className="px-3 py-2.5 text-right">
@@ -287,7 +305,7 @@ function AngleRows({
       </tr>
       {open ? (
         <tr>
-          <td colSpan={4} className="p-0">
+          <td colSpan={5} className="p-0">
             {detail}
           </td>
         </tr>
@@ -300,7 +318,7 @@ export default function MessagingMatrixSection() {
   const [data, setData] = useState<MessagingMatrixResponse | null>(null);
   const [locked, setLocked] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [channel, setChannel] = useState<MessagingChannel | 'all'>('all');
+  const [channel, setChannel] = useState<MessagingPillar | 'all'>('all');
   const [openId, setOpenId] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -408,7 +426,7 @@ export default function MessagingMatrixSection() {
       </div>
 
       <div className="flex gap-1.5" role="tablist" aria-label="Score channel">
-        {(['all', 'organic', 'paid'] as const).map((c) => (
+        {(['all', 'growth', 'organic', 'paid'] as const).map((c) => (
           <button
             key={c}
             type="button"
@@ -419,7 +437,7 @@ export default function MessagingMatrixSection() {
               channel === c ? 'bg-violet-600 text-white' : 'bg-gray-200/70 dark:bg-gray-700/70 text-gray-700 dark:text-gray-300'
             }`}
           >
-            {c === 'all' ? 'Overall' : c === 'organic' ? 'Organic' : 'Paid'}
+            {PILLAR_LABEL[c]}
           </button>
         ))}
       </div>
@@ -443,9 +461,10 @@ export default function MessagingMatrixSection() {
               <thead>
                 <tr className="text-left text-[10px] uppercase tracking-wide text-gray-500 border-b border-gray-200/60 dark:border-gray-700/60">
                   <th className="px-4 py-2 font-semibold">Angle</th>
-                  <th className="px-3 py-2 font-semibold text-right">Organic</th>
-                  <th className="px-3 py-2 font-semibold text-right">Paid</th>
-                  <th className="px-4 py-2 font-semibold text-right">Overall</th>
+                  <th className="px-3 py-2 font-semibold text-right" title={PILLAR_HINT.growth}>Growth</th>
+                  <th className="px-3 py-2 font-semibold text-right" title={PILLAR_HINT.organic}>Organic</th>
+                  <th className="px-3 py-2 font-semibold text-right" title={PILLAR_HINT.paid}>Paid</th>
+                  <th className="px-4 py-2 font-semibold text-right" title={PILLAR_HINT.all}>Overall</th>
                 </tr>
               </thead>
               <tbody>
