@@ -59,7 +59,7 @@ function lagSentence(what: string, lag: ContentAttributionLag | null, minWeeks: 
 }
 
 /** Content volume and a chosen post metric (views, reach, saves, engagement rate) next to organic new clients. Shown on Marketing Intel → Organic. */
-export default function ContentToClientsCard({ days }: { days: number }) {
+export default function ContentToClientsCard({ range }: { range: { start?: string; end: string } }) {
   const [data, setData] = useState<ContentAttribution | null>(null);
   const [error, setError] = useState(false);
   const [lineMetric, setLineMetric] = useState<LineMetric>('views');
@@ -69,7 +69,7 @@ export default function ContentToClientsCard({ days }: { days: number }) {
     let live = true;
     setError(false);
     apiClient
-      .getContentAttribution(Math.max(days, 28))
+      .getContentAttribution(range)
       .then((d) => {
         if (live) setData(d);
       })
@@ -79,7 +79,8 @@ export default function ContentToClientsCard({ days }: { days: number }) {
     return () => {
       live = false;
     };
-  }, [days]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [range.start, range.end]);
 
   const series = useMemo(
     () =>
@@ -131,7 +132,7 @@ export default function ContentToClientsCard({ days }: { days: number }) {
               value={consistency.pct != null ? `${Math.round(consistency.pct)}%` : '—'}
               sub={consistency.weeks ? `${consistency.weeks_on_target}/${consistency.weeks} weeks · streak ${consistency.streak_weeks}` : 'No full weeks yet'}
             />
-            <Tile label="Organic clients" value={String(totals.organic_clients)} sub={`last ${data.window.days} days`} />
+            <Tile label="Organic clients" value={String(totals.organic_clients)} sub={`${data.window.start} to ${data.window.end}`} />
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-1" role="group" aria-label="Metric plotted on the line">
