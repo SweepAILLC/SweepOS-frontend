@@ -1,15 +1,15 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   apiClient,
   InstagramPerformance,
-  InstagramPostCard,
   InstagramStatus,
 } from '@/lib/api';
 import { formatApiError } from '@/lib/apiError';
 import ContentToClientsCard from '@/components/marketing/ContentToClientsCard';
+import ContentGallery from '@/components/marketing/ContentGallery';
 import PageDateRange from '@/components/ui/PageDateRange';
 import { useDateRange } from '@/contexts/DateRangeContext';
 
@@ -31,133 +31,6 @@ function Delta({ value }: { value?: number | null }) {
     <span className={`text-[11px] font-semibold ${up ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
       {fmtPct(value)}
     </span>
-  );
-}
-
-const TRANSCRIBABLE_FORMATS = new Set(['reel', 'reels', 'video']);
-
-function PostMediaCard({
-  post,
-  tone = 'default',
-}: {
-  post: InstagramPostCard;
-  tone?: 'default' | 'under';
-}) {
-  const [imgFailed, setImgFailed] = useState(false);
-  const [transcript, setTranscript] = useState<string | null>(post.transcript ?? null);
-  const [transcriptStatus, setTranscriptStatus] = useState<string | null | undefined>(
-    post.transcript_status
-  );
-  const [transcribing, setTranscribing] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [transcriptNote, setTranscriptNote] = useState<string | null>(null);
-  const border =
-    tone === 'under'
-      ? 'border-rose-400/25 hover:ring-rose-400/30'
-      : 'border-gray-200/40 dark:border-gray-700/40 hover:ring-violet-400/30';
-  const showImg = Boolean(post.thumbnail_url) && !imgFailed;
-  const canTranscribe = Boolean(post.id) && TRANSCRIBABLE_FORMATS.has((post.format_bucket || '').toLowerCase());
-
-  const copyText = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setTranscriptNote('Could not copy — select manually');
-      setTimeout(() => setTranscriptNote(null), 3000);
-    }
-  };
-
-  const handleTranscriptClick = async (e: MouseEvent<HTMLButtonElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (transcript && transcriptStatus === 'ok') {
-      await copyText(transcript);
-      return;
-    }
-    if (!post.id || transcribing) return;
-    setTranscribing(true);
-    setTranscriptNote(null);
-    try {
-      const res = await apiClient.postInstagramTranscribeMedia(post.id);
-      setTranscriptStatus(res.status);
-      setTranscript(res.transcript ?? null);
-      if (res.status === 'ok' && res.transcript) {
-        await copyText(res.transcript);
-      } else {
-        setTranscriptNote(res.error || 'Could not transcribe this reel');
-        setTimeout(() => setTranscriptNote(null), 3000);
-      }
-    } catch {
-      setTranscriptNote('Transcription failed');
-      setTimeout(() => setTranscriptNote(null), 3000);
-    } finally {
-      setTranscribing(false);
-    }
-  };
-
-  const transcriptLabel = copied
-    ? 'Copied!'
-    : transcribing
-      ? 'Transcribing…'
-      : transcriptNote
-        ? transcriptNote
-        : transcript && transcriptStatus === 'ok'
-          ? 'Copy transcript'
-          : 'Transcribe';
-
-  return (
-    <a
-      href={post.permalink || '#'}
-      target="_blank"
-      rel="noreferrer"
-      className={`group glass-card rounded-xl overflow-hidden border ${border} hover:ring-2 transition block`}
-    >
-      <div className="relative w-full aspect-[4/5] bg-gray-200 dark:bg-gray-800">
-        {showImg ? (
-          <img
-            src={post.thumbnail_url!}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            onError={() => setImgFailed(true)}
-            className="absolute inset-0 w-full h-full object-cover"
-          />
-        ) : (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 px-3 text-center">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
-              {post.format_bucket || 'post'}
-            </span>
-            <span className="text-xs text-gray-500 line-clamp-4">
-              {post.hook_text || post.caption || 'Open on Instagram'}
-            </span>
-          </div>
-        )}
-      </div>
-      <div className="p-3 space-y-1.5">
-        <p className="text-[10px] uppercase tracking-wide text-gray-500 font-semibold">
-          {post.format_bucket || 'post'}
-          {post.engagement_rate_pct != null ? ` · ${post.engagement_rate_pct.toFixed(1)}% eng` : ''}
-        </p>
-        <p className="text-sm font-medium text-gray-900 dark:text-gray-100 line-clamp-3 leading-snug">
-          {post.hook_text || post.caption || 'Untitled'}
-        </p>
-        <p className="text-[11px] text-gray-500">
-          {fmtNum(post.reach)} reach · {fmtNum(post.saved)} saves · {fmtNum(post.views)} views
-        </p>
-        {canTranscribe && (
-          <button
-            type="button"
-            onClick={handleTranscriptClick}
-            disabled={transcribing}
-            className="mt-1 w-full truncate rounded-md border border-gray-300/50 dark:border-white/15 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300 hover:bg-gray-100/60 dark:hover:bg-white/5 disabled:opacity-50"
-          >
-            {transcriptLabel}
-          </button>
-        )}
-      </div>
-    </a>
   );
 }
 
@@ -483,31 +356,7 @@ export default function PerformanceTab() {
             </section>
           ) : null}
 
-          <section className="space-y-3">
-            <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Top posts</h3>
-            {(perf?.top_posts || []).length ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                {(perf?.top_posts || []).slice(0, 5).map((p) => (
-                  <PostMediaCard key={p.ig_media_id} post={p} />
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm text-gray-500">No ranked posts in this period yet.</p>
-            )}
-          </section>
-
-          <section className="space-y-3">
-            <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Underperformers</h3>
-            {(perf?.bottom_posts || []).length ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                {(perf?.bottom_posts || []).slice(0, 5).map((p) => (
-                  <PostMediaCard key={p.ig_media_id} post={p} tone="under" />
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm text-gray-500">Not enough posts to rank underperformers yet.</p>
-            )}
-          </section>
+          <ContentGallery range={params} reloadKey={perf?.last_synced_at ?? null} />
         </>
       )}
     </div>
