@@ -48,6 +48,8 @@ export interface MessagingAngleSourceItem {
   quote: string | null;
   item_score: number | null;
   metrics: Record<string, unknown>;
+  /** Organic posts only: whether the post drove growth (survey picks, follower jump, or Jev's read). */
+  drove_growth?: boolean | null;
 }
 
 export interface MessagingAngleDraft {
@@ -63,5 +65,7 @@ export interface MessagingAngleDraft {
 
 export interface MessagingAngleDetail extends MessagingAngle {
   sources: MessagingAngleSourceItem[];
+  /** How many of the angle's organic posts drove growth. */
+  growth_posts?: number;
   last_draft: MessagingAngleDraft | null;
 }

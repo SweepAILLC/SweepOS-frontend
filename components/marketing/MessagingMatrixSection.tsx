@@ -136,7 +136,13 @@ function AngleDetailPanel({
       </div>
 
       <div className="space-y-2">
-        <p className="text-[10px] uppercase tracking-wide text-gray-500 font-semibold">Evidence ({detail.sources.length})</p>
+        <p className="text-[10px] uppercase tracking-wide text-gray-500 font-semibold">Evidence ({detail.sources.length})
+          {detail.growth_posts ? (
+            <span className="ml-2 normal-case tracking-normal text-emerald-600 dark:text-emerald-400">
+              {detail.growth_posts} drove growth
+            </span>
+          ) : null}
+        </p>
         <ul className="space-y-2">
           {detail.sources.map((s) => (
             <li key={`${s.source_type}-${s.source_id}`} className="glass-card rounded-lg p-3 flex gap-3">
@@ -152,6 +158,11 @@ function AngleDetailPanel({
                   <span className="text-gray-500 dark:text-gray-400">
                     Score <Score value={s.item_score} />
                   </span>
+                  {s.drove_growth ? (
+                    <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold">
+                      Drove growth
+                    </span>
+                  ) : null}
                   {s.url ? (
                     <a href={s.url} target="_blank" rel="noreferrer" className="text-violet-600 dark:text-violet-400 underline">
                       Open post

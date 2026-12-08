@@ -202,6 +202,53 @@ export interface InstagramPostCard {
   transcript_status?: string | null;
 }
 
+export type InstagramPostTier = 'top' | 'under' | null;
+
+/** Growth read for one post: Jev's when on and confident, else rules (survey picks, follower jump). */
+export interface InstagramPostGrowth {
+  drove_growth: boolean;
+  source: 'jev' | 'rules';
+  reasons: string[];
+  /** Jev only: P(contributed to growth). */
+  probability?: number;
+  /** Jev only. */
+  role?: 'audience' | 'sales' | 'none' | null;
+  evidence: {
+    survey_picks: number;
+    follower_gain: number | null;
+    typical_follower_gain: number | null;
+    organic_clients_after: number;
+    other_posts_in_window: number;
+    client_window_complete: boolean;
+    typical_views: number | null;
+    typical_reach: number | null;
+  };
+}
+
+export interface InstagramGalleryPost extends InstagramPostCard {
+  id: string;
+  tier: InstagramPostTier;
+  /** 1 = best in the range; null when the post has too little reach to rank. */
+  rank: number | null;
+  posted_at?: string | null;
+  growth?: InstagramPostGrowth | null;
+}
+
+export type InstagramGallerySort = 'newest' | 'oldest' | 'best' | 'worst';
+export type InstagramGalleryFilter = 'all' | 'top' | 'under' | 'growth' | 'transcribed';
+
+/** GET /instagram/posts */
+export interface InstagramGallery {
+  items: InstagramGalleryPost[];
+  total: number;
+  offset: number;
+  limit: number;
+  ranked: number;
+  counts: Record<InstagramGalleryFilter, number>;
+  sort: InstagramGallerySort;
+  tier: InstagramGalleryFilter;
+}
+
 export interface InstagramTranscriptResponse {
   media_id: string;
   status: string; // ok | failed | unavailable
@@ -2279,6 +2326,16 @@ class ApiClient {
     const params = typeof window === 'number' ? { days: Math.max(28, window) } : window;
     const response = await this.client.get('/instagram/content-attribution', { params });
     return response.data as ContentAttribution;
+  }
+
+  /** Every post in the range, paged (Organic gallery). */
+  async getInstagramPosts(
+    window: number | { start?: string; end: string },
+    opts: { sort?: InstagramGallerySort; tier?: InstagramGalleryFilter; offset?: number; limit?: number } = {}
+  ) {
+    const range = typeof window === 'number' ? { days: window } : window;
+    const response = await this.client.get('/instagram/posts', { params: { ...range, ...opts } });
+    return response.data as InstagramGallery;
   }
 
   async postInstagramTranscribeMedia(mediaId: string) {
