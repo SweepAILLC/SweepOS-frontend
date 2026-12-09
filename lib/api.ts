@@ -1568,8 +1568,14 @@ class ApiClient {
     return promise;
   }
 
-  async completeOnboardingForm(formId: 'cal_onboarding' | 'product_tour') {
+  async completeOnboardingForm(formId: 'cal_onboarding' | 'product_tour' | 'intelligence_setup') {
     const response = await this.client.post('/auth/me/onboarding-forms', { form_id: formId });
+    return response.data;
+  }
+
+  /** New-org Intelligence setup modal: remember the step (0-5) to resume at. */
+  async saveIntelligenceSetupStep(step: number) {
+    const response = await this.client.post('/auth/me/onboarding-forms', { form_id: 'intelligence_setup_step', step });
     return response.data;
   }
 
