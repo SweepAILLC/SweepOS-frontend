@@ -379,7 +379,7 @@ export default function OffersSection({ profile, update }: SectionProps) {
                 type="text"
                 value={referral.incentive || ''}
                 onChange={(e) => setReferral('incentive', e.target.value)}
-                placeholder="Incentive (e.g. 1 month free for both)"
+                placeholder="Incentive, e.g. 1 month free"
                 className={inputCls}
                 aria-label="Referral incentive"
               />
@@ -387,7 +387,7 @@ export default function OffersSection({ profile, update }: SectionProps) {
                 type="text"
                 value={referral.eligibility || ''}
                 onChange={(e) => setReferral('eligibility', e.target.value)}
-                placeholder="Who can refer (e.g. active 60+ days)"
+                placeholder="Who can refer"
                 className={inputCls}
                 aria-label="Referral eligibility"
               />
