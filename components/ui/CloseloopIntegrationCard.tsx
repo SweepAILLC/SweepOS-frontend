@@ -117,7 +117,7 @@ export default function CloseloopIntegrationCard({
       <div>
         <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Closeloop</h3>
         <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-          Pull your Closeloop AI setter&apos;s numbers into Sweep every 6 hours. Leads, conversations, pitches,
+          Pull your Closeloop AI setter&apos;s numbers into Sweep every hour. Leads, conversations, pitches,
           follow-ups and bookings fill your KPIs and the organic funnel automatically; anything setters log in their
           EODs adds on top. Outbound outreach stays manual.
         </p>
