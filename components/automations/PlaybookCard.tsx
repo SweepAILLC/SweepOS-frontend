@@ -394,7 +394,7 @@ export default function PlaybookCard({ rule, onSaved, previewClientId, embedded 
 
       <Section
         title="Content"
-        description="Subject line and body source. AI mode uses your Intelligence voice; template mode uses a saved writing sample."
+        description="Subject line and body source. AI mode uses your Intelligence voice; template mode uses one of your saved email templates."
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="text-xs text-gray-600 dark:text-gray-300 space-y-1.5 sm:col-span-2">
@@ -405,7 +405,7 @@ export default function PlaybookCard({ rule, onSaved, previewClientId, embedded 
               className={fieldClass}
             >
               <option value="ai_generated">AI-generated (Intelligence voice)</option>
-              <option value="html_template">HTML template (writing samples)</option>
+              <option value="html_template">HTML template (email templates)</option>
             </select>
           </label>
 
@@ -452,7 +452,7 @@ export default function PlaybookCard({ rule, onSaved, previewClientId, embedded 
                     : `Auto-pick by playbook (no ${SAMPLE_KIND_LABEL[autoSampleKind] || autoSampleKind} sample yet)`}
                 </option>
                 {samples.length > 0 ? (
-                  <optgroup label="Your writing samples">
+                  <optgroup label="Your email templates">
                     {samples.map((s, i) => {
                       const titleOrLabel = (s.title || '').trim() || SAMPLE_KIND_LABEL[s.kind] || s.kind;
                       const value = (s.title || '').trim()
@@ -481,7 +481,7 @@ export default function PlaybookCard({ rule, onSaved, previewClientId, embedded 
                   <>
                     Manage in{' '}
                     <Link className="text-violet-600 dark:text-violet-400 underline" href="/?tab=intelligence">
-                      Intelligence → Writing Samples
+                      Intelligence → Email Templates
                     </Link>
                     .
                   </>

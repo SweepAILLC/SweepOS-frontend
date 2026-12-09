@@ -734,6 +734,26 @@ export interface OrgSalesContentTheme {
   distinct_client_count: number;
   occurrence_count: number;
   sample_quotes: string[];
+  /** Present only when fetched with `detail: true`. */
+  kind?: 'objection' | 'question' | 'other' | null;
+  closed_won_count?: number;
+  first_seen_at?: string | null;
+  last_seen_at?: string | null;
+}
+
+export type IntelligenceDocSection = 'voice' | 'business' | 'offers' | 'templates' | 'sales' | 'brand';
+
+export interface IntelligenceDocument {
+  id: string;
+  section: IntelligenceDocSection;
+  filename: string;
+  size_bytes: number;
+  char_count: number;
+  /** processing: summary being written; ready: used in prompts; failed: see error. */
+  status: 'processing' | 'ready' | 'failed';
+  brief: string | null;
+  error: string | null;
+  created_at: string | null;
 }
 
 /** Performance tab — matches backend `PerformanceSnapshotResponse` / task rows. */
@@ -1548,8 +1568,14 @@ class ApiClient {
     return promise;
   }
 
-  async completeOnboardingForm(formId: 'cal_onboarding' | 'product_tour') {
+  async completeOnboardingForm(formId: 'cal_onboarding' | 'product_tour' | 'intelligence_setup') {
     const response = await this.client.post('/auth/me/onboarding-forms', { form_id: formId });
+    return response.data;
+  }
+
+  /** New-org Intelligence setup modal: remember the step (0-5) to resume at. */
+  async saveIntelligenceSetupStep(step: number) {
+    const response = await this.client.post('/auth/me/onboarding-forms', { form_id: 'intelligence_setup_step', step });
     return response.data;
   }
 
@@ -2046,8 +2072,31 @@ class ApiClient {
     });
   }
 
-  async getOrgSalesContentThemes(): Promise<{ themes: OrgSalesContentTheme[] }> {
-    const response = await this.client.get('/auth/me/sales-content-themes');
+  async listIntelligenceDocuments(section?: IntelligenceDocSection): Promise<IntelligenceDocument[]> {
+    const response = await this.client.get('/intelligence/documents', { params: section ? { section } : undefined });
+    return response.data?.documents ?? [];
+  }
+
+  async uploadIntelligenceDocument(section: IntelligenceDocSection, file: File): Promise<IntelligenceDocument> {
+    const form = new FormData();
+    form.append('section', section);
+    form.append('file', file);
+    // Override the JSON default so axios sends multipart with a boundary instead of JSON-encoding the form.
+    const response = await this.client.post('/intelligence/documents', form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 60000,
+    });
+    return response.data;
+  }
+
+  async deleteIntelligenceDocument(id: string): Promise<void> {
+    await this.client.delete(`/intelligence/documents/${encodeURIComponent(id)}`);
+  }
+
+  async getOrgSalesContentThemes(opts: { detail?: boolean } = {}): Promise<{ themes: OrgSalesContentTheme[] }> {
+    const response = await this.client.get('/auth/me/sales-content-themes', {
+      params: opts.detail ? { detail: true } : undefined,
+    });
     return response.data;
   }
 

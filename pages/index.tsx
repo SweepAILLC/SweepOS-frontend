@@ -40,6 +40,7 @@ import {
 import { useLoading } from '@/contexts/LoadingContext';
 import { clearSessionCaches } from '@/lib/cache';
 import { startOnboardingTour } from '@/lib/onboardingTour';
+import IntelligenceSetupModal from '@/components/intelligence/IntelligenceSetupModal';
 
 export default function Dashboard() {
   const router = useRouter();
@@ -102,6 +103,11 @@ export default function Dashboard() {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [onboardingCallBooked, setOnboardingCallBooked] = useState(true);
   const [onboardingTourComplete, setOnboardingTourComplete] = useState(true);
+  // New-org Intelligence setup modal (server decides: flagged org, owner/admin, not finished).
+  const [intelSetupPending, setIntelSetupPending] = useState(false);
+  const [intelSetupStep, setIntelSetupStep] = useState<number | null>(null);
+  // "Finish later" hides it for this session; the server still has it pending for next time.
+  const [intelSetupDeferred, setIntelSetupDeferred] = useState(false);
 
   // Read tab from localStorage only after mount. Loading shell is shown until auth
   // finishes, so useEffect is enough and avoids SSR useLayoutEffect hydration warnings.
@@ -178,9 +184,13 @@ export default function Dashboard() {
         const uOnboard = user as {
           onboarding_call_booked?: boolean;
           onboarding_tour_completed?: boolean;
+          intelligence_setup_pending?: boolean;
+          onboarding_intelligence_step?: number | null;
         };
         setOnboardingCallBooked(uOnboard.onboarding_call_booked !== false);
         setOnboardingTourComplete(uOnboard.onboarding_tour_completed !== false);
+        setIntelSetupPending(uOnboard.intelligence_setup_pending === true);
+        setIntelSetupStep(uOnboard.onboarding_intelligence_step ?? null);
         const userIsOwner = String(user.role || '').toLowerCase().trim() === 'owner';
         setIsOwner(userIsOwner);
         setIsSystemOwner(Boolean((user as { is_system_owner?: boolean }).is_system_owner));
@@ -480,7 +490,10 @@ export default function Dashboard() {
   // First-run product tour — once per org-user (DB flag), after gated forms + call booking.
   const tourStartedRef = useRef(false);
   useEffect(() => {
-    if (loading || !currentUserId || !onboardingCallBooked || onboardingTourComplete) return;
+    // The Intelligence setup modal (new orgs only) comes first; the tour waits until it closes.
+    // Same condition that renders the modal, so a user who can never see it still gets the tour.
+    const intelSetupShowing = intelSetupPending && !intelSetupDeferred && !isSystemOwner;
+    if (loading || !currentUserId || !onboardingCallBooked || onboardingTourComplete || intelSetupShowing) return;
     if (tourStartedRef.current) return;
     tourStartedRef.current = true;
     const timer = setTimeout(() => {
@@ -496,7 +509,7 @@ export default function Dashboard() {
     }, 400);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, currentUserId, onboardingCallBooked, onboardingTourComplete, isOwner, userRole, consultingTier, isSystemOwner]);
+  }, [loading, currentUserId, onboardingCallBooked, onboardingTourComplete, intelSetupPending, intelSetupDeferred, isOwner, userRole, consultingTier, isSystemOwner]);
 
   // Integrations live under Settings → Integrations.
   useEffect(() => {
@@ -771,6 +784,14 @@ export default function Dashboard() {
             if (!next) setSopTargetId(null);
           }}
           openResourceId={sopTargetId}
+        />
+      ) : null}
+
+      {!loading && onboardingCallBooked && intelSetupPending && !intelSetupDeferred && !isSystemOwner ? (
+        <IntelligenceSetupModal
+          initialStep={intelSetupStep}
+          onDone={() => setIntelSetupPending(false)}
+          onLater={() => setIntelSetupDeferred(true)}
         />
       ) : null}
     </div>

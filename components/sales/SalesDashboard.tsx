@@ -10,6 +10,7 @@ import {
 } from '@/lib/api';
 import { formatApiError } from '@/lib/apiError';
 import { useDateRange } from '@/contexts/DateRangeContext';
+import RecurringObjectionThemes from '@/components/sales/RecurringObjectionThemes';
 import RepScorecards from '@/components/sales/RepScorecards';
 
 const card = 'rounded-xl border border-gray-200 dark:border-gray-700/70 bg-white/80 dark:bg-gray-900/40 p-4';
@@ -325,6 +326,8 @@ export default function SalesDashboard() {
               ) : null}
             </section>
           </div>
+
+          {!salesperson ? <RecurringObjectionThemes /> : null}
 
           <section className={card}>
             <SectionTitle
