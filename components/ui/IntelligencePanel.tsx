@@ -75,7 +75,7 @@ export default function IntelligencePanel({
                       )
                     );
                   }
-                  case 'sales': return !!(profile.sales_framework || profile.sales_tactics);
+                  case 'sales': return !!(profile.sales_tactics || '').trim();
                   case 'brand': return !!(
                     profile.unique_selling_proposition ||
                     profile.personal_story ||

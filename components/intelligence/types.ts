@@ -84,7 +84,7 @@ export const SECTIONS: { id: SectionId; title: string; subtitle: string }[] = [
   { id: 'business', title: 'Your Business', subtitle: 'Help the AI understand what you do' },
   { id: 'offers', title: 'Offers & Ladder', subtitle: 'Core offer, upsells and add-ons, and referral offer' },
   { id: 'samples', title: 'Email Templates', subtitle: 'Your voice, plus the templates your automations send' },
-  { id: 'sales', title: 'Sales', subtitle: 'Frameworks and tactics — also used to lens call analysis' },
+  { id: 'sales', title: 'Sales', subtitle: 'Talk tracks and tactics, also used to read your calls' },
   { id: 'brand', title: 'Your Brand', subtitle: 'USP, story, and mission that shape your voice' },
 ];
 
@@ -115,15 +115,6 @@ export const COACHING_STYLE_OPTIONS = [
   'Systems & process-oriented',
 ];
 
-export const SALES_FRAMEWORK_OPTIONS = [
-  'Consultative selling',
-  'SPIN selling',
-  'Challenger sale',
-  'Value-based selling',
-  'Relationship selling',
-  'Social selling',
-  'None / custom',
-];
 
 export type UpdateProfile = <K extends keyof AIProfile>(key: K, value: AIProfile[K]) => void;
 
