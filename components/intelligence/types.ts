@@ -81,13 +81,9 @@ export const MAX_WRITING_SAMPLES = 12;
 
 export const SECTIONS: { id: SectionId; title: string; subtitle: string }[] = [
   { id: 'voice', title: 'Voice & Coaching', subtitle: 'How emails and copy should sound on your behalf' },
-  {
-    id: 'samples',
-    title: 'Writing Samples',
-    subtitle: 'Voice examples plus optional branded HTML for referral, upsell, and re-sign campaigns',
-  },
   { id: 'business', title: 'Your Business', subtitle: 'Help the AI understand what you do' },
   { id: 'offers', title: 'Offers & Ladder', subtitle: 'Core offer, upsells and add-ons, and referral offer' },
+  { id: 'samples', title: 'Email Templates', subtitle: 'Your voice, plus the templates your automations send' },
   { id: 'sales', title: 'Sales', subtitle: 'Frameworks and tactics — also used to lens call analysis' },
   { id: 'brand', title: 'Your Brand', subtitle: 'USP, story, and mission that shape your voice' },
 ];
@@ -135,4 +131,66 @@ export type UpdateProfile = <K extends keyof AIProfile>(key: K, value: AIProfile
 export interface SectionProps {
   profile: AIProfile;
   update: UpdateProfile;
+}
+
+export type TemplateGroupId = 'voice' | 'onboarding' | 'referral' | 'upsell' | 're_sign';
+
+/** Email templates grouped by what uses them. Kinds map to `writing_samples[].kind` (stored key unchanged). */
+export const TEMPLATE_GROUPS: {
+  id: TemplateGroupId;
+  title: string;
+  usedBy: string;
+  addKind: WritingSampleKind;
+  empty: string;
+}[] = [
+  {
+    id: 'voice',
+    title: 'Voice examples',
+    usedBy: 'Every AI draft copies your tone from these.',
+    addKind: 'email',
+    empty: 'None yet. One real email you sent is enough to start.',
+  },
+  {
+    id: 'onboarding',
+    title: 'Onboarding',
+    usedBy: 'Sent by the Post-booking, Pre-meeting and Onboarding automations.',
+    addKind: 'onboarding_email',
+    empty: 'None yet. Add the welcome email new clients get.',
+  },
+  {
+    id: 'referral',
+    title: 'Referral',
+    usedBy: 'Sent by the Referral ask and Combined ask automations.',
+    addKind: 'referral_campaign',
+    empty: 'None yet. Add how you ask happy clients for an intro.',
+  },
+  {
+    id: 'upsell',
+    title: 'Upsell',
+    usedBy: 'Used when the AI recommends a next offer to a client.',
+    addKind: 'upsell_campaign',
+    empty: 'None yet. Add how you pitch your next step.',
+  },
+  {
+    id: 're_sign',
+    title: 'Re-sign',
+    usedBy: 'Sent by the Recap & ask automation when a client is finishing.',
+    addKind: 're_sign_campaign',
+    empty: 'None yet. Add how you invite clients to keep going.',
+  },
+];
+
+export function templateGroupOf(kind: string | undefined): TemplateGroupId {
+  switch (kind) {
+    case 'onboarding_email':
+      return 'onboarding';
+    case 'referral_campaign':
+      return 'referral';
+    case 'upsell_campaign':
+      return 'upsell';
+    case 're_sign_campaign':
+      return 're_sign';
+    default:
+      return 'voice';
+  }
 }
