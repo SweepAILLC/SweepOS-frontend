@@ -8,7 +8,8 @@ import OffersSection from '@/components/intelligence/OffersSection';
 import SalesSection from '@/components/intelligence/SalesSection';
 import TemplatesSection from '@/components/intelligence/TemplatesSection';
 import VoiceSection from '@/components/intelligence/VoiceSection';
-import { SECTIONS, type SectionId } from '@/components/intelligence/types';
+import SaveStatusLine from '@/components/intelligence/SaveStatusLine';
+import { SECTIONS, sectionFill, type SectionId } from '@/components/intelligence/types';
 import { useIntelligenceProfile } from '@/components/intelligence/useIntelligenceProfile';
 
 export default function IntelligencePanel({
@@ -18,9 +19,13 @@ export default function IntelligencePanel({
 } = {}) {
   const { setLoading: setGlobalLoading } = useLoading();
   const onLoaded = useCallback(() => setGlobalLoading(false), [setGlobalLoading]);
-  const { loading, saving, saved, error, profile, dirty, update, save } = useIntelligenceProfile({ onLoaded });
+  const { loading, status, error, profile, update, save } = useIntelligenceProfile({ onLoaded });
   const [activeSection, setActiveSection] = useState<SectionId>('voice');
-  const handleSave = () => void save();
+  const goTo = (id: SectionId) => {
+    void save(); // flush the section being left
+    setActiveSection(id);
+  };
+  const nextSection = SECTIONS[SECTIONS.findIndex((x) => x.id === activeSection) + 1];
 
   if (loading) {
     return (
@@ -52,56 +57,51 @@ export default function IntelligencePanel({
         {/* Section sidebar */}
         <aside className="flex-shrink-0 w-full sm:w-56 lg:w-64">
           <nav className="glass-card p-2 space-y-0.5">
-            {SECTIONS.map((s) => {
-              const filled = (() => {
-                switch (s.id) {
-                  case 'voice': return !!(
-                    profile.writing_style ||
-                    profile.writing_tone ||
-                    profile.coaching_style ||
-                    profile.client_management_philosophy
-                  );
-                  case 'samples': return (profile.writing_samples || []).some(
-                    (s) => (s.body || '').trim().length > 0 || (s.html_template || '').trim().length > 0
-                  );
-                  case 'business': return !!(profile.business_description || profile.target_audience);
-                  case 'offers': {
-                    const l = profile.offer_ladder;
-                    return !!(
-                      l && (
-                        (l.core_offer && (l.core_offer.name || l.core_offer.promise)) ||
-                        (l.upsells || []).length > 0 ||
-                        (l.referral_offer && (l.referral_offer.incentive || l.referral_offer.ask_script_hints))
-                      )
-                    );
-                  }
-                  case 'sales': return !!(profile.sales_tactics || '').trim();
-                  case 'brand': return !!(
-                    profile.unique_selling_proposition ||
-                    profile.personal_story ||
-                    profile.mission_statement
-                  );
-                  default: return false;
-                }
-              })();
+            {SECTIONS.map((s, i) => {
+              const fill = sectionFill(profile, s.id);
+              const complete = fill.done === fill.total;
+              const active = activeSection === s.id;
               return (
                 <button
                   key={s.id}
                   type="button"
-                  onClick={() => setActiveSection(s.id)}
-                  className={`w-full text-left px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
-                    activeSection === s.id
+                  onClick={() => goTo(s.id)}
+                  aria-current={active ? 'step' : undefined}
+                  className={`w-full text-left px-3 py-2.5 rounded-lg text-sm transition-colors ${
+                    active
                       ? 'bg-white/20 dark:bg-white/10 text-gray-900 dark:text-gray-100'
                       : 'text-gray-600 dark:text-gray-400 hover:bg-white/10 hover:text-gray-900 dark:hover:text-gray-100'
                   }`}
                 >
-                  <span className="flex items-center gap-2">
-                    <span>{s.title}</span>
-                    {filled && !dirty && (
-                      <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 flex-shrink-0" title="Saved" />
-                    )}
+                  <span className="flex items-center gap-2.5">
+                    <span
+                      className={`flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${
+                        complete
+                          ? 'bg-emerald-500 text-white'
+                          : 'border border-gray-300 dark:border-white/20 text-gray-500 dark:text-gray-400'
+                      }`}
+                      aria-hidden
+                    >
+                      {complete ? '✓' : i + 1}
+                    </span>
+                    <span className="flex-1 min-w-0 font-medium truncate">{s.title}</span>
+                    <span className="text-[11px] tabular-nums text-gray-400 dark:text-gray-500">
+                      {fill.done}/{fill.total}
+                    </span>
                   </span>
-                  <span className="block text-[11px] font-normal text-gray-500 dark:text-gray-500 mt-0.5">{s.subtitle}</span>
+                  <span
+                    className="mt-1.5 ml-[1.875rem] block h-1 rounded-full bg-gray-200 dark:bg-white/10 overflow-hidden"
+                    role="meter"
+                    aria-label={`${s.title} filled in`}
+                    aria-valuemin={0}
+                    aria-valuemax={fill.total}
+                    aria-valuenow={fill.done}
+                  >
+                    <span
+                      className={`block h-full rounded-full ${complete ? 'bg-emerald-500' : 'bg-violet-500'}`}
+                      style={{ width: `${(fill.done / fill.total) * 100}%` }}
+                    />
+                  </span>
                 </button>
               );
             })}
@@ -159,20 +159,17 @@ export default function IntelligencePanel({
             {activeSection === 'sales' && <SalesSection profile={profile} update={update} />}
             {activeSection === 'brand' && <BrandSection profile={profile} update={update} />}
 
-            {/* Resource Library moved to the dedicated Resources tab */}
-
-            {/* Save bar */}
-            <div className="flex items-center gap-3 pt-4 border-t border-gray-200 dark:border-white/10">
-              <button
-                type="button"
-                onClick={handleSave}
-                disabled={saving || !dirty}
-                className="glass-button neon-glow px-5 py-2 text-sm font-medium rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {saving ? 'Saving...' : 'Save Profile'}
-              </button>
-              {saved && <span className="text-sm text-emerald-600 dark:text-emerald-400">Saved</span>}
-              {dirty && !saved && <span className="text-xs text-gray-400 dark:text-gray-500">Unsaved changes</span>}
+            <div className="flex items-center justify-between gap-3 pt-4 border-t border-gray-200 dark:border-white/10">
+              <SaveStatusLine status={status} onRetry={() => void save()} />
+              {nextSection ? (
+                <button
+                  type="button"
+                  onClick={() => goTo(nextSection.id)}
+                  className="text-sm font-medium text-violet-700 dark:text-violet-300 hover:underline"
+                >
+                  Next: {nextSection.title} →
+                </button>
+              ) : null}
             </div>
           </div>
         </div>

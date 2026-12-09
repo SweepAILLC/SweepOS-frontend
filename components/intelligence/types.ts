@@ -185,3 +185,44 @@ export function templateGroupOf(kind: string | undefined): TemplateGroupId {
       return 'voice';
   }
 }
+
+const has = (v: unknown) => typeof v === 'string' && v.trim().length > 0;
+
+/** How much of a section is filled in: the key fields the AI leans on, counted. */
+export function sectionFill(profile: AIProfile, id: SectionId): { done: number; total: number } {
+  const count = (checks: boolean[]) => ({ done: checks.filter(Boolean).length, total: checks.length });
+  switch (id) {
+    case 'voice':
+      return count([
+        has(profile.writing_style),
+        has(profile.writing_tone),
+        has(profile.coaching_style),
+        has(profile.client_management_philosophy),
+      ]);
+    case 'business':
+      return count([has(profile.business_description), has(profile.target_audience)]);
+    case 'offers': {
+      const l = profile.offer_ladder || {};
+      return count([
+        has(l.core_offer?.name),
+        has(l.core_offer?.promise),
+        (l.upsells || []).some((u) => has(u.name)),
+        has(l.referral_offer?.incentive),
+      ]);
+    }
+    case 'samples': {
+      const filled = (profile.writing_samples || []).filter((s) => has(s.body) || has(s.html_template));
+      return count(TEMPLATE_GROUPS.map((g) => filled.some((s) => templateGroupOf(s.kind) === g.id)));
+    }
+    case 'sales':
+      return count([has(profile.sales_tactics)]);
+    case 'brand':
+      return count([
+        has(profile.unique_selling_proposition),
+        has(profile.personal_story),
+        has(profile.mission_statement),
+      ]);
+    default:
+      return { done: 0, total: 1 };
+  }
+}
