@@ -559,6 +559,10 @@ export default function Navbar({
           })}
         {shouldShowTab('terminal') && tabBtn('terminal', 'Terminal')}
         {shouldShowTab('pipeline') && tabBtn('pipeline', 'Pipeline')}
+        {shouldShowTab('sweep_setter') &&
+          iconBtn('sweep_setter', 'SWEEP Setter', TAB_ICONS.sweep_setter!, {
+            title: 'AI DM setter: leads, bookings and pipeline',
+          })}
         {shouldShowTab('funnels') && tabBtn('funnels', 'Funnels')}
         {shouldShowTab('content_studio') &&
           navGroup({
@@ -579,10 +583,6 @@ export default function Navbar({
             currentSub: salesSub,
             open: salesOpen,
             setOpen: setSalesOpen,
-          })}
-        {shouldShowTab('sweep_setter') &&
-          iconBtn('sweep_setter', 'SWEEP Setter', TAB_ICONS.sweep_setter!, {
-            title: 'AI DM setter: leads, bookings and pipeline',
           })}
         {shouldShowTab('automations') &&
           iconBtn('automations', 'Automations', TAB_ICONS.automations!, {
