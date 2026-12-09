@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Dialog, Transition } from '@headlessui/react';
 import { apiClient } from '@/lib/api';
 import BrandSection from './BrandSection';
@@ -51,6 +51,8 @@ export default function IntelligenceSetupModal({
   const [step, setStep] = useState(() => Math.min(Math.max(initialStep ?? 0, 0), SECTIONS.length - 1));
   const [finishing, setFinishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Focus the panel itself on open, not the first button, so no control looks pre-selected.
+  const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (step < SUMMARY_STEP) void apiClient.saveIntelligenceSetupStep(step).catch(() => {});
@@ -88,7 +90,7 @@ export default function IntelligenceSetupModal({
   return (
     <Transition appear show as={Fragment}>
       {/* Closing needs a button: a stray backdrop click should not end setup. */}
-      <Dialog as="div" className="relative z-[70]" onClose={() => {}}>
+      <Dialog as="div" className="relative z-[70]" onClose={() => {}} initialFocus={panelRef}>
         <Transition.Child
           as={Fragment}
           enter="ease-out duration-200"
@@ -113,7 +115,9 @@ export default function IntelligenceSetupModal({
               leaveTo="opacity-0 scale-95"
             >
               <Dialog.Panel
-                className="w-full max-w-4xl rounded-2xl bg-white dark:bg-gray-900 shadow-xl flex flex-col max-h-[92vh]"
+                ref={panelRef}
+                tabIndex={-1}
+                className="w-full max-w-4xl rounded-2xl bg-white dark:bg-gray-900 shadow-xl flex flex-col max-h-[92vh] focus:outline-none"
                 data-testid="intelligence-setup-modal"
               >
                 {/* Header + progress */}
@@ -127,13 +131,15 @@ export default function IntelligenceSetupModal({
                         Six short sections. Skip any you like; the more you fill in, the more every draft sounds like you.
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => goTo(SUMMARY_STEP)}
-                      className="flex-shrink-0 text-xs text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
-                    >
-                      Finish later
-                    </button>
+                    {!onSummary ? (
+                      <button
+                        type="button"
+                        onClick={() => goTo(SUMMARY_STEP)}
+                        className="flex-shrink-0 text-xs text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
+                      >
+                        Finish later
+                      </button>
+                    ) : null}
                   </div>
                   <ol className="mt-4 grid grid-cols-6 gap-1.5" aria-label="Setup progress">
                     {SECTIONS.map((s, i) => {
