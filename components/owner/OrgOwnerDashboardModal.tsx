@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -11,15 +11,11 @@ import {
   Legend,
 } from 'recharts';
 import type { HealthTrendPeriod, Organization, OrganizationDashboardSummary } from '@/types/admin';
-import { PIPELINE_COLUMNS, normalizeLifecycleColumn } from '@/lib/pipelineColumns';
-import { buildPipelineFunnelPath } from '@/lib/pipelineFunnel';
 import { healthTrendPeriodsWithFinancesCash } from '@/lib/healthTrendMetrics';
 import { ApiCostsTrendChart } from '@/components/owner/ApiCostsTrendChart';
 import { CashAndLtvTrendChart } from '@/components/owner/OwnerHealthTrendCharts';
 import SharedTypingPad from '@/components/portal/SharedTypingPad';
 import PortalKpiSnapshot from '@/components/portal/PortalKpiSnapshot';
-import KpiRepPerformancePanel from '@/components/kpi/KpiRepPerformancePanel';
-import { formatProgramDateRange } from '@/lib/dashboardTimeRange';
 import { apiClient, type DateWindowParams } from '@/lib/api';
 import {
   calComEventTypesToNodes,
@@ -52,88 +48,6 @@ function formatUsd(n: number | null | undefined, digits = 0) {
 function formatPct(n: number | null | undefined) {
   if (n == null || Number.isNaN(n)) return '—';
   return `${n.toFixed(1)}%`;
-}
-
-function OrgPipelineDiagram({
-  clientsByStatus,
-  totalClients,
-  programStart,
-  programEnd,
-}: {
-  clientsByStatus: Record<string, number>;
-  totalClients: number;
-  programStart?: string | null;
-  programEnd?: string | null;
-}) {
-  const gradientId = `orgPipeGrad-${useId().replace(/:/g, '')}`;
-  const counts = useMemo(() => {
-    const map: Record<string, number> = {};
-    for (const col of PIPELINE_COLUMNS) map[col.id] = 0;
-    for (const [raw, count] of Object.entries(clientsByStatus || {})) {
-      const id = normalizeLifecycleColumn(raw);
-      if (id) map[id] = (map[id] || 0) + Number(count || 0);
-      else if (raw) map[raw] = Number(count || 0);
-    }
-    return map;
-  }, [clientsByStatus]);
-
-  const maxCount = Math.max(...Object.values(counts), 1);
-  const heights = PIPELINE_COLUMNS.map((col) => {
-    const c = counts[col.id] || 0;
-    return c === 0 ? 0 : (c / maxCount) * 100;
-  });
-  const pathD = buildPipelineFunnelPath(heights);
-  const segmentWidth = 100 / PIPELINE_COLUMNS.length;
-  const programRange = formatProgramDateRange(programStart, programEnd);
-
-  return (
-    <section className="glass-card p-4 rounded-xl border border-gray-200 dark:border-white/10">
-      <div className="flex items-baseline justify-between gap-2 mb-3">
-        <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 digitized-text">
-          Pipeline
-        </h3>
-        <span className="text-xs text-gray-500 dark:text-gray-400 tabular-nums text-right">
-          {programRange ? <span className="block">{programRange}</span> : null}
-          {totalClients} clients
-        </span>
-      </div>
-      <div className="flex gap-0 mb-1 min-w-0 overflow-x-auto">
-        {PIPELINE_COLUMNS.map((column) => (
-          <div
-            key={column.id}
-            className="flex-1 min-w-[3.25rem] flex flex-col items-center justify-center gap-0 py-1 px-0.5"
-          >
-            <span className="text-[9px] sm:text-[10px] font-medium text-gray-600 dark:text-gray-400 truncate w-full text-center">
-              {column.shortTitle}
-            </span>
-            <span className="text-sm sm:text-lg font-bold text-gray-900 dark:text-gray-100 tabular-nums">
-              {counts[column.id] || 0}
-            </span>
-          </div>
-        ))}
-      </div>
-      <div className="relative overflow-hidden rounded-xl border border-gray-300 dark:border-white/20 h-28 sm:h-32 bg-gray-100 dark:bg-gray-800/50">
-        <svg className="absolute inset-0 w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-          <defs>
-            <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="0" gradientUnits="objectBoundingBox">
-              <stop offset="0%" stopColor="#93c5fd" />
-              <stop offset="50%" stopColor="#3b82f6" />
-              <stop offset="100%" stopColor="#1d4ed8" />
-            </linearGradient>
-          </defs>
-          <path d={pathD} fill={`url(#${gradientId})`} />
-        </svg>
-        {PIPELINE_COLUMNS.map((column, index) => (
-          <div
-            key={column.id}
-            className="absolute inset-0"
-            style={{ left: `${index * segmentWidth}%`, width: `${segmentWidth}%` }}
-            title={`${column.title}: ${counts[column.id] || 0}`}
-          />
-        ))}
-      </div>
-    </section>
-  );
 }
 
 function OrgTerminalTrendChart({ periods }: { periods: HealthTrendPeriod[] }) {
@@ -394,13 +308,32 @@ function OrgOwnerDashboardInner({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose, previewOpen]);
 
-  // KPI snapshot + By Rep panel read the same header range as every other metric here.
+  // KPI snapshot reads the same header range as every other metric here.
   const kpiRangeStart = range.start ?? '2000-01-01';
   const kpiRangeEnd = range.end;
 
-  const llm = dashboardData.llm_usage_last_30d;
   const periods = dashboardData.monthly_health_since_onboarding ?? [];
   const rangeLabel = rangeTitle(range);
+
+  // Every funnel once, with its conversion metrics for the range when it has any.
+  const funnelCards = useMemo(() => {
+    const metricsById = new Map(
+      (dashboardData.funnel_conversion_metrics ?? []).map((m) => [m.funnel_id, m]),
+    );
+    const cards = (dashboardData.recent_funnels ?? []).map((f) => ({
+      id: f.id,
+      name: f.name,
+      domain: f.domain,
+      metrics: metricsById.get(f.id) ?? null,
+    }));
+    const listed = new Set(cards.map((c) => c.id));
+    for (const m of dashboardData.funnel_conversion_metrics ?? []) {
+      if (!listed.has(m.funnel_id)) {
+        cards.push({ id: m.funnel_id, name: m.funnel_name, domain: null, metrics: m });
+      }
+    }
+    return cards;
+  }, [dashboardData.funnel_conversion_metrics, dashboardData.recent_funnels]);
 
   // One deduplicated set of org metrics, shown inside the roadmap's KPI column.
   const orgMetrics: RoadmapMetric[] = [
@@ -654,21 +587,6 @@ function OrgOwnerDashboardInner({
           {/* KPI Snapshot for this org */}
           <PortalKpiSnapshot isActive orgId={orgId} rangeStart={kpiRangeStart} rangeEnd={kpiRangeEnd} />
 
-          {/* By-rep (setter/closer) performance for this org */}
-          <KpiRepPerformancePanel
-            isActive
-            orgId={orgId}
-            rangeStart={kpiRangeStart}
-            rangeEnd={kpiRangeEnd}
-          />
-
-          <OrgPipelineDiagram
-            clientsByStatus={dashboardData.clients_by_status || {}}
-            totalClients={dashboardData.total_clients}
-            programStart={dashboardData.program_start_date}
-            programEnd={dashboardData.program_end_date}
-          />
-
           {/* Trends since platform onboarding (headline numbers live in the roadmap KPI column) */}
           <section className="space-y-2">
             <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 digitized-text">
@@ -691,198 +609,150 @@ function OrgOwnerDashboardInner({
             refreshToken={refreshToken}
           />
 
-          {llm ? (
-            <section className="glass-card p-4 rounded-xl border border-gray-200 dark:border-white/10">
-              <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 digitized-text mb-3">
-                API usage (30d)
+          {/* Funnels & analytics: one card per funnel with its metrics and controls */}
+          <section className="glass-card p-4 rounded-xl border border-gray-200 dark:border-white/10 space-y-3">
+            <div>
+              <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 digitized-text">
+                Funnels &amp; analytics
               </h3>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <div className="rounded-lg border border-gray-200 dark:border-white/10 p-3">
-                  <p className="text-xs text-gray-500">Calls</p>
-                  <p className="text-lg font-bold tabular-nums">{llm.calls.toLocaleString()}</p>
-                </div>
-                <div className="rounded-lg border border-gray-200 dark:border-white/10 p-3">
-                  <p className="text-xs text-gray-500">Tokens</p>
-                  <p className="text-lg font-bold tabular-nums">{llm.total_tokens.toLocaleString()}</p>
-                </div>
-                <div className="rounded-lg border border-gray-200 dark:border-white/10 p-3">
-                  <p className="text-xs text-gray-500">Prompt / out</p>
-                  <p className="text-sm font-semibold tabular-nums">
-                    {llm.prompt_tokens.toLocaleString()} / {llm.completion_tokens.toLocaleString()}
-                  </p>
-                </div>
-                <div className="rounded-lg border border-amber-200/80 dark:border-amber-500/25 p-3">
-                  <p className="text-xs text-amber-800 dark:text-amber-200">Est. cost</p>
-                  <p className="text-lg font-bold tabular-nums text-amber-900 dark:text-amber-100">
-                    $
-                    {llm.estimated_cost_usd.toLocaleString(undefined, {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
-                  </p>
-                </div>
-              </div>
-            </section>
-          ) : null}
-
-                    {/* Combined funnels section */}
-          <section className="glass-card p-4 rounded-xl border border-gray-200 dark:border-white/10 space-y-4">
-            <div className="flex flex-wrap items-end justify-between gap-2">
-              <div>
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 digitized-text">
-                  Funnels & analytics
-                </h3>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                  {dashboardData.total_events.toLocaleString()} events ·{' '}
-                  {dashboardData.total_visitors.toLocaleString()} visitors ·{' '}
-                  {dashboardData.active_funnels} active
-                </p>
-              </div>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                {dashboardData.total_events.toLocaleString()} events ·{' '}
+                {dashboardData.total_visitors.toLocaleString()} visitors ·{' '}
+                {dashboardData.active_funnels} active
+              </p>
             </div>
 
-            {(dashboardData.funnel_conversion_metrics?.length ?? 0) > 0 ? (
-              <div className="space-y-3">
-                {dashboardData.funnel_conversion_metrics.map((funnel) => (
+            {funnelCards.length === 0 ? (
+              <p className="text-sm text-gray-500 text-center py-2">No funnels yet.</p>
+            ) : (
+              funnelCards.map(({ id, name, domain, metrics }) => {
+                const isEditing = editingFunnel === id;
+                return (
                   <div
-                    key={funnel.funnel_id}
-                    className="rounded-lg border border-gray-200 dark:border-white/10 bg-white/40 dark:bg-white/5 p-3"
+                    key={id}
+                    className="rounded-lg border border-gray-200 dark:border-white/10 bg-white/40 dark:bg-white/5 p-3 space-y-2"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                      <h4 className="font-medium text-gray-900 dark:text-gray-100">{funnel.funnel_name}</h4>
-                      <span className="text-sm tabular-nums text-gray-700 dark:text-gray-300">
-                        {funnel.overall_conversion_rate.toFixed(1)}% conversion
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap gap-3 text-xs text-gray-600 dark:text-gray-400 mb-2">
-                      <span>{funnel.total_visitors.toLocaleString()} visitors</span>
-                      <span>{funnel.total_conversions.toLocaleString()} conversions</span>
-                    </div>
-                    {funnel.step_counts?.length > 0 ? (
-                      <div className="flex flex-wrap gap-1.5">
-                        {funnel.step_counts.map((step, idx) => (
-                          <span
-                            key={idx}
-                            className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] bg-gray-100 dark:bg-white/10 text-gray-800 dark:text-gray-200"
-                          >
-                            {step.label || step.event_name}: {step.count.toLocaleString()}
-                            {step.conversion_rate != null ? (
-                              <span className="ml-1 text-emerald-600 dark:text-emerald-400">
-                                ({step.conversion_rate.toFixed(0)}%)
-                              </span>
-                            ) : null}
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <h4 className="font-medium text-gray-900 dark:text-gray-100 truncate">{name}</h4>
+                        {domain ? <p className="text-xs text-gray-500 truncate">{domain}</p> : null}
+                      </div>
+                      <div className="flex items-center gap-3 text-sm">
+                        {metrics ? (
+                          <span className="tabular-nums text-gray-700 dark:text-gray-300">
+                            {metrics.overall_conversion_rate.toFixed(1)}% conversion
                           </span>
-                        ))}
+                        ) : null}
+                        {!isEditing ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingFunnel(id);
+                              setFunnelFormData({ name, client_id: '', slug: '', domain: domain || '', env: '' });
+                            }}
+                            className="text-blue-500 hover:text-blue-400"
+                          >
+                            Edit
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          onClick={() => onDeleteFunnel(id)}
+                          className="text-red-500 hover:text-red-400"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+
+                    {metrics ? (
+                      <>
+                        <div className="flex flex-wrap gap-3 text-xs text-gray-600 dark:text-gray-400">
+                          <span>{metrics.total_visitors.toLocaleString()} visitors</span>
+                          <span>{metrics.total_conversions.toLocaleString()} conversions</span>
+                        </div>
+                        {metrics.step_counts?.length > 0 ? (
+                          <div className="flex flex-wrap gap-1.5">
+                            {metrics.step_counts.map((step, idx) => (
+                              <span
+                                key={idx}
+                                className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] bg-gray-100 dark:bg-white/10 text-gray-800 dark:text-gray-200"
+                              >
+                                {step.label || step.event_name}: {step.count.toLocaleString()}
+                                {step.conversion_rate != null ? (
+                                  <span className="ml-1 text-emerald-600 dark:text-emerald-400">
+                                    ({step.conversion_rate.toFixed(0)}%)
+                                  </span>
+                                ) : null}
+                              </span>
+                            ))}
+                          </div>
+                        ) : null}
+                      </>
+                    ) : (
+                      <p className="text-xs text-gray-500 dark:text-gray-400">No activity in this range.</p>
+                    )}
+
+                    {isEditing ? (
+                      <div className="pt-2 border-t border-gray-200/70 dark:border-white/10 space-y-2">
+                        <input
+                          type="text"
+                          value={funnelFormData.name}
+                          onChange={(e) => setFunnelFormData({ ...funnelFormData, name: e.target.value })}
+                          className="w-full px-3 py-2 glass-input rounded-md text-sm"
+                          placeholder="Name"
+                        />
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <input
+                            type="text"
+                            value={funnelFormData.domain}
+                            onChange={(e) => setFunnelFormData({ ...funnelFormData, domain: e.target.value })}
+                            className="w-full px-3 py-2 glass-input rounded-md text-sm"
+                            placeholder="Domain"
+                          />
+                          <input
+                            type="text"
+                            value={funnelFormData.slug}
+                            onChange={(e) => setFunnelFormData({ ...funnelFormData, slug: e.target.value })}
+                            className="w-full px-3 py-2 glass-input rounded-md text-sm"
+                            placeholder="Slug"
+                          />
+                        </div>
+                        <select
+                          value={funnelFormData.env}
+                          onChange={(e) => setFunnelFormData({ ...funnelFormData, env: e.target.value })}
+                          className="w-full px-3 py-2 glass-input rounded-md text-sm"
+                        >
+                          <option value="">Select environment</option>
+                          <option value="production">Production</option>
+                          <option value="staging">Staging</option>
+                          <option value="development">Development</option>
+                        </select>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => onUpdateFunnel(id)}
+                            className="glass-button neon-glow px-3 py-1.5 rounded-md text-sm"
+                          >
+                            Update
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingFunnel(null);
+                              setFunnelFormData({ name: '', client_id: '', slug: '', domain: '', env: '' });
+                            }}
+                            className="glass-button-secondary px-3 py-1.5 rounded-md text-sm"
+                          >
+                            Cancel
+                          </button>
+                        </div>
                       </div>
                     ) : null}
                   </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm text-gray-500">No conversion metrics in the last 30 days.</p>
+                );
+              })
             )}
-
-            {editingFunnel ? (
-              <div className="rounded-lg border border-gray-200 dark:border-white/10 p-3 space-y-2">
-                <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Edit funnel</p>
-                <input
-                  type="text"
-                  value={funnelFormData.name}
-                  onChange={(e) => setFunnelFormData({ ...funnelFormData, name: e.target.value })}
-                  className="w-full px-3 py-2 glass-input rounded-md text-sm"
-                  placeholder="Name"
-                />
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <input
-                    type="text"
-                    value={funnelFormData.domain}
-                    onChange={(e) => setFunnelFormData({ ...funnelFormData, domain: e.target.value })}
-                    className="w-full px-3 py-2 glass-input rounded-md text-sm"
-                    placeholder="Domain"
-                  />
-                  <input
-                    type="text"
-                    value={funnelFormData.slug}
-                    onChange={(e) => setFunnelFormData({ ...funnelFormData, slug: e.target.value })}
-                    className="w-full px-3 py-2 glass-input rounded-md text-sm"
-                    placeholder="Slug"
-                  />
-                </div>
-                <select
-                  value={funnelFormData.env}
-                  onChange={(e) => setFunnelFormData({ ...funnelFormData, env: e.target.value })}
-                  className="w-full px-3 py-2 glass-input rounded-md text-sm"
-                >
-                  <option value="">Select environment</option>
-                  <option value="production">Production</option>
-                  <option value="staging">Staging</option>
-                  <option value="development">Development</option>
-                </select>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onUpdateFunnel(editingFunnel)}
-                    className="glass-button neon-glow px-3 py-1.5 rounded-md text-sm"
-                  >
-                    Update
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingFunnel(null);
-                      setFunnelFormData({ name: '', client_id: '', slug: '', domain: '', env: '' });
-                    }}
-                    className="glass-button-secondary px-3 py-1.5 rounded-md text-sm"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            ) : null}
-
-            <div className="space-y-2">
-              {dashboardData.recent_funnels.length > 0 ? (
-                dashboardData.recent_funnels.map((funnel) => (
-                  <div
-                    key={funnel.id}
-                    className="flex justify-between items-center py-2 px-3 rounded-lg border border-gray-200/60 dark:border-white/10"
-                  >
-                    <div>
-                      <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{funnel.name}</p>
-                      {funnel.domain ? (
-                        <p className="text-xs text-gray-500">{funnel.domain}</p>
-                      ) : null}
-                    </div>
-                    <div className="flex gap-2 text-sm">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingFunnel(funnel.id);
-                          setFunnelFormData({
-                            name: funnel.name,
-                            client_id: '',
-                            slug: '',
-                            domain: funnel.domain || '',
-                            env: '',
-                          });
-                        }}
-                        className="text-blue-500 hover:text-blue-400"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onDeleteFunnel(funnel.id)}
-                        className="text-red-500 hover:text-red-400"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <p className="text-sm text-gray-500 text-center py-2">No funnels yet.</p>
-              )}
-            </div>
           </section>
 
       </div>
