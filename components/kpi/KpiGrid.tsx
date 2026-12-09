@@ -545,7 +545,7 @@ export default function KpiGrid({
                           onClick={() => startEdit(d, col, raw)}
                           title={
                             closeloopLocked
-                              ? 'Synced from Closeloop every 6 hours; setters\' EODs add on top'
+                              ? 'Synced from Closeloop every hour; setters\' EODs add on top'
                               : teamLocked
                               ? `Includes ${teamPart(d, col.key)} from team EODs — edit the org-only part from the calendar`
                               : col.dataSource === 'calculated'

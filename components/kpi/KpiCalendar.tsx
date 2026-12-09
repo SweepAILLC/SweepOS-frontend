@@ -625,7 +625,7 @@ export default function KpiCalendar({
               {dmLocked ? (
                 <div className="col-span-full rounded-md border border-cyan-400/30 bg-cyan-500/10 px-2.5 py-1.5 text-[11px] text-cyan-800 dark:text-cyan-200">
                   Leads, conversations, pitches, follow-ups and bookings for this day are synced from Closeloop
-                  (every 6 hours). Setters&apos; EODs add on top — pick a rep above to edit their part.
+                  (every hour). Setters&apos; EODs add on top — pick a rep above to edit their part.
                 </div>
               ) : null}
               {!scopedRepId && !modalRepId && selected?.team_eod_totals && Object.keys(selected.team_eod_totals).length ? (
