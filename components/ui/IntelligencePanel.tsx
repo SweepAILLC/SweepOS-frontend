@@ -20,7 +20,7 @@ export default function IntelligencePanel({
 } = {}) {
   const { setLoading: setGlobalLoading } = useLoading();
   const onLoaded = useCallback(() => setGlobalLoading(false), [setGlobalLoading]);
-  const { loading, status, error, profile, update, save } = useIntelligenceProfile({ onLoaded });
+  const { loading, loaded, status, error, profile, update, save, reload } = useIntelligenceProfile({ onLoaded });
   const [activeSection, setActiveSection] = useState<SectionId>('voice');
   const goTo = (id: SectionId) => {
     void save(); // flush the section being left
@@ -34,6 +34,23 @@ export default function IntelligencePanel({
         <div className="text-center">
           <div className="inline-block animate-spin rounded-full h-10 w-10 border-b-2 border-gray-900 dark:border-gray-100" />
           <p className="mt-3 text-gray-600 dark:text-gray-400">Loading your AI profile...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!loaded) {
+    // Never render editable (empty) sections after a failed load: a save would replace the
+    // stored profile with them.
+    return (
+      <div className="flex items-center justify-center min-h-[400px]" role="alert">
+        <div className="text-center space-y-3">
+          <p className="text-sm text-red-700 dark:text-red-300">
+            Could not load your Intelligence profile{error ? `: ${error}` : ''}.
+          </p>
+          <button type="button" onClick={() => void reload()} className="glass-button px-4 py-2 text-sm font-medium rounded-md">
+            Try again
+          </button>
         </div>
       </div>
     );

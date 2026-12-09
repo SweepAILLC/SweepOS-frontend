@@ -106,6 +106,8 @@ export default function Dashboard() {
   // New-org Intelligence setup modal (server decides: flagged org, owner/admin, not finished).
   const [intelSetupPending, setIntelSetupPending] = useState(false);
   const [intelSetupStep, setIntelSetupStep] = useState<number | null>(null);
+  // "Finish later" hides it for this session; the server still has it pending for next time.
+  const [intelSetupDeferred, setIntelSetupDeferred] = useState(false);
 
   // Read tab from localStorage only after mount. Loading shell is shown until auth
   // finishes, so useEffect is enough and avoids SSR useLayoutEffect hydration warnings.
@@ -489,7 +491,9 @@ export default function Dashboard() {
   const tourStartedRef = useRef(false);
   useEffect(() => {
     // The Intelligence setup modal (new orgs only) comes first; the tour waits until it closes.
-    if (loading || !currentUserId || !onboardingCallBooked || onboardingTourComplete || intelSetupPending) return;
+    // Same condition that renders the modal, so a user who can never see it still gets the tour.
+    const intelSetupShowing = intelSetupPending && !intelSetupDeferred && !isSystemOwner;
+    if (loading || !currentUserId || !onboardingCallBooked || onboardingTourComplete || intelSetupShowing) return;
     if (tourStartedRef.current) return;
     tourStartedRef.current = true;
     const timer = setTimeout(() => {
@@ -505,7 +509,7 @@ export default function Dashboard() {
     }, 400);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, currentUserId, onboardingCallBooked, onboardingTourComplete, intelSetupPending, isOwner, userRole, consultingTier, isSystemOwner]);
+  }, [loading, currentUserId, onboardingCallBooked, onboardingTourComplete, intelSetupPending, intelSetupDeferred, isOwner, userRole, consultingTier, isSystemOwner]);
 
   // Integrations live under Settings → Integrations.
   useEffect(() => {
@@ -783,10 +787,11 @@ export default function Dashboard() {
         />
       ) : null}
 
-      {!loading && onboardingCallBooked && intelSetupPending && !isSystemOwner ? (
+      {!loading && onboardingCallBooked && intelSetupPending && !intelSetupDeferred && !isSystemOwner ? (
         <IntelligenceSetupModal
           initialStep={intelSetupStep}
           onDone={() => setIntelSetupPending(false)}
+          onLater={() => setIntelSetupDeferred(true)}
         />
       ) : null}
     </div>

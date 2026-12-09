@@ -37,17 +37,21 @@ const SUMMARY_STEP = SECTIONS.length;
 /**
  * New-org Intelligence setup, shown once to owners and admins of orgs created after the
  * Intelligence overhaul, right after they book their onboarding call and before the product
- * tour. Every section can be skipped; edits save as they are made, so closing mid-way loses
- * nothing and the modal resumes at the same step next time.
+ * tour. Every section can be skipped; edits save as they are made. "Finish later" closes it
+ * without marking setup done, so it comes back at the same step next session.
  */
 export default function IntelligenceSetupModal({
   initialStep,
   onDone,
+  onLater,
 }: {
   initialStep?: number | null;
+  /** Setup finished: recorded on the server, never shown again. */
   onDone: () => void;
+  /** Closed for now: progress is saved and it returns next session. */
+  onLater: () => void;
 }) {
-  const { loading, status, profile, update, save } = useIntelligenceProfile();
+  const { loading, loaded, status, error: loadError, profile, update, save, reload } = useIntelligenceProfile();
   const [step, setStep] = useState(() => Math.min(Math.max(initialStep ?? 0, 0), SECTIONS.length - 1));
   const [finishing, setFinishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,6 +61,11 @@ export default function IntelligenceSetupModal({
   useEffect(() => {
     if (step < SUMMARY_STEP) void apiClient.saveIntelligenceSetupStep(step).catch(() => {});
   }, [step]);
+
+  const later = async () => {
+    await save();
+    onLater();
+  };
 
   const goTo = (next: number) => {
     void save();
@@ -134,7 +143,7 @@ export default function IntelligenceSetupModal({
                     {!onSummary ? (
                       <button
                         type="button"
-                        onClick={() => goTo(SUMMARY_STEP)}
+                        onClick={() => void later()}
                         className="flex-shrink-0 text-xs text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
                       >
                         Finish later
@@ -173,6 +182,21 @@ export default function IntelligenceSetupModal({
                 <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
                   {loading ? (
                     <p className="text-sm text-gray-500">Loading…</p>
+                  ) : !loaded ? (
+                    // Never show editable (empty) sections after a failed load: saving them would
+                    // replace the stored profile.
+                    <div className="space-y-3" role="alert">
+                      <p className="text-sm text-red-700 dark:text-red-300">
+                        Could not load your Intelligence profile{loadError ? `: ${loadError}` : ''}.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => void reload()}
+                        className="glass-button px-4 py-2 text-sm font-medium rounded-md"
+                      >
+                        Try again
+                      </button>
+                    </div>
                   ) : onSummary ? (
                     <div className="space-y-4">
                       <div>
@@ -244,7 +268,7 @@ export default function IntelligenceSetupModal({
                   ) : (
                     <SaveStatusLine status={status} onRetry={() => void save()} />
                   )}
-                  <div className="ml-auto flex items-center gap-2">
+                  <div className={`ml-auto flex items-center gap-2 ${loaded ? '' : 'invisible'}`}>
                     {step > 0 ? (
                       <button
                         type="button"

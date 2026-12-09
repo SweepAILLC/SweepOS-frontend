@@ -8,7 +8,8 @@ const MAX_DOCS = 5;
 const MAX_BYTES = 10 * 1024 * 1024;
 const ACCEPT = '.pdf,.docx,.txt,.md';
 const POLL_MS = 3000;
-const POLL_MAX = 40;
+const POLL_FAST_COUNT = 40; // about 2 minutes at POLL_MS, then slow down instead of stopping
+const POLL_SLOW_MS = 15000;
 
 function fmtSize(n: number) {
   return n >= 1024 * 1024 ? `${(n / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
@@ -21,7 +22,9 @@ function fmtSize(n: number) {
 export default function DocumentDropZone({ section, hint }: { section: IntelligenceDocSection; hint?: string }) {
   const [docs, setDocs] = useState<IntelligenceDocument[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [uploading, setUploading] = useState<string[]>([]);
+  // Each in-progress upload gets its own id, so two files with the same name stay separate.
+  const [uploading, setUploading] = useState<{ id: number; name: string }[]>([]);
+  const uploadSeq = useRef(0);
   const [over, setOver] = useState(false);
   const [openBrief, setOpenBrief] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -43,14 +46,14 @@ export default function DocumentDropZone({ section, hint }: { section: Intellige
     void load();
   }, [load]);
 
-  // While a summary is being written, check back every few seconds.
+  // While a summary is being written, check back every few seconds, then every 15 s for slow files.
   const processing = (docs || []).some((d) => d.status === 'processing');
   useEffect(() => {
-    if (!processing || polls.current >= POLL_MAX) return;
+    if (!processing) return;
     const t = setTimeout(() => {
       polls.current += 1;
       void load();
-    }, POLL_MS);
+    }, polls.current < POLL_FAST_COUNT ? POLL_MS : POLL_SLOW_MS);
     return () => clearTimeout(t);
   }, [processing, docs, load]);
 
@@ -71,7 +74,8 @@ export default function DocumentDropZone({ section, hint }: { section: Intellige
         setError(`${f.name} is over 10 MB.`);
         continue;
       }
-      setUploading((u) => [...u, f.name]);
+      const uid = ++uploadSeq.current;
+      setUploading((u) => [...u, { id: uid, name: f.name }]);
       try {
         const doc = await apiClient.uploadIntelligenceDocument(section, f);
         setDocs((d) => [...(d || []), doc]);
@@ -79,7 +83,7 @@ export default function DocumentDropZone({ section, hint }: { section: Intellige
       } catch (err) {
         setError(`${f.name}: ${formatApiError(err, 'Upload failed.')}`);
       } finally {
-        setUploading((u) => u.filter((n) => n !== f.name));
+        setUploading((u) => u.filter((x) => x.id !== uid));
       }
     }
   };
@@ -201,8 +205,8 @@ export default function DocumentDropZone({ section, hint }: { section: Intellige
               ) : null}
             </li>
           ))}
-          {uploading.map((name) => (
-            <li key={`up-${name}`} className="flex items-center gap-2 px-3 py-2 text-xs text-gray-500">
+          {uploading.map(({ id, name }) => (
+            <li key={`up-${id}`} className="flex items-center gap-2 px-3 py-2 text-xs text-gray-500">
               <span className="flex-1 truncate">{name}</span>
               <span>Uploading…</span>
             </li>

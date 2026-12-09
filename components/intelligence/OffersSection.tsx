@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { OfferEntry, OfferLadder, ReferralOffer } from '@/lib/offerLadder';
 import TriggerInput from './TriggerInput';
 import type { SectionProps } from './types';
@@ -58,6 +58,11 @@ export default function OffersSection({ profile, update }: SectionProps) {
   const [coreOpen, setCoreOpen] = useState(!hasContent(core));
   const [referralOpen, setReferralOpen] = useState(!(referral.incentive || '').trim());
   const [openRungs, setOpenRungs] = useState<boolean[]>(() => upsells.map((u) => !hasContent(u)));
+  // Stable key per rung: moves with the rung so per-rung UI state (a half-typed trigger) follows its offer.
+  const nextKey = useRef(0);
+  const newKey = () => `rung-${nextKey.current++}`;
+  const [rungKeys, setRungKeys] = useState<string[]>(() => upsells.map(() => newKey()));
+  const keyFor = (idx: number) => rungKeys[idx] ?? `rung-fallback-${idx}`;
 
   const setLadder = (next: OfferLadder) => update('offer_ladder', { ...next, version: 2 });
 
@@ -77,11 +82,13 @@ export default function OffersSection({ profile, update }: SectionProps) {
     if (upsells.length >= MAX_UPSELLS) return;
     setLadder({ ...ladder, upsells: [...upsells, { name: '', promise: '', triggers: [] }] });
     setOpenRungs((prev) => [...prev, true]);
+    setRungKeys((prev) => [...prev, newKey()]);
   };
 
   const removeUpsell = (idx: number) => {
     setLadder({ ...ladder, upsells: upsells.filter((_, i) => i !== idx) });
     setOpenRungs((prev) => prev.filter((_, i) => i !== idx));
+    setRungKeys((prev) => prev.filter((_, i) => i !== idx));
   };
 
   /** Swap a rung with its neighbour. Index 0 sits right above the core offer. */
@@ -91,11 +98,13 @@ export default function OffersSection({ profile, update }: SectionProps) {
     const items = [...upsells];
     [items[idx], items[to]] = [items[to], items[idx]];
     setLadder({ ...ladder, upsells: items });
-    setOpenRungs((prev) => {
+    const swap = <T,>(prev: T[]) => {
       const next = [...prev];
       [next[idx], next[to]] = [next[to], next[idx]];
       return next;
-    });
+    };
+    setOpenRungs(swap);
+    setRungKeys(swap);
   };
 
   const toggleRung = (idx: number) =>
@@ -152,7 +161,7 @@ export default function OffersSection({ profile, update }: SectionProps) {
                 const open = !!openRungs[idx];
                 return (
                   <li
-                    key={idx}
+                    key={keyFor(idx)}
                     className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 space-y-3"
                   >
                     <div className="flex items-start gap-3">
