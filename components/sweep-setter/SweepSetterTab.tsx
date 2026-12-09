@@ -4,13 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { DateRangeProvider } from '@/contexts/DateRangeContext';
 import { apiClient } from '@/lib/api';
 import type { SweepSetterStatus } from '@/types/sweepSetter';
-import SweepSetterComingSoon from './SweepSetterComingSoon';
 import SweepSetterDashboard from './SweepSetterDashboard';
 import SweepSetterOffer from './SweepSetterOffer';
-
-// Beta: the sales page stays behind the "in development" page until this is set.
-// Platform owners can still open the sales page (and the demo onboarding) from either view.
-const SALES_OPEN = process.env.NEXT_PUBLIC_SWEEP_SETTER_SALES_OPEN === 'true';
 
 // While provisioning (~15 min) re-check this often; the backend throttles partner calls.
 const PROVISIONING_POLL_MS = 15000;
@@ -101,7 +96,7 @@ function SweepSetterTabInner() {
   const [status, setStatus] = useState<SweepSetterStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Owner preview: start on the dashboard, toggle to the sales page and back.
-  const [ownerView, setOwnerView] = useState<'dashboard' | 'offer' | 'soon'>('dashboard');
+  const [ownerView, setOwnerView] = useState<'dashboard' | 'offer'>('dashboard');
 
   const load = useCallback(async () => {
     try {
@@ -171,13 +166,9 @@ function SweepSetterTabInner() {
         <SweepSetterOffer
           status={st}
           onViewDashboard={() => setOwnerView('dashboard')}
-          onViewComingSoon={SALES_OPEN ? undefined : () => setOwnerView('soon')}
           onStartDemo={startDemo}
         />
       );
-    }
-    if (st.can_preview && ownerView === 'soon') {
-      return <SweepSetterComingSoon onViewSales={() => setOwnerView('offer')} />;
     }
     const toOffer = st.can_preview ? () => setOwnerView('offer') : undefined;
     if (st.status === 'live' || st.status === 'paused' || st.closeloop_connected) {
@@ -186,6 +177,6 @@ function SweepSetterTabInner() {
     if (st.status === 'provisioning') return <Provisioning host={st.host} demo={st.demo} />;
     if (st.status === 'failed') return <Failed error={st.last_error} demo={st.demo} />;
     if (st.can_preview) return <SweepSetterDashboard status={st} onViewOffer={toOffer} />;
-    return SALES_OPEN ? <SweepSetterOffer status={st} /> : <SweepSetterComingSoon />;
+    return <SweepSetterOffer status={st} />;
   }
 }
