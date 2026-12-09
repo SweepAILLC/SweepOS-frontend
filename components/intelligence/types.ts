@@ -226,3 +226,18 @@ export function sectionFill(profile: AIProfile, id: SectionId): { done: number; 
       return { done: 0, total: 1 };
   }
 }
+
+/** Backend document section for each tab section (Email Templates is "templates" server-side). */
+export function docSectionFor(id: SectionId): 'voice' | 'business' | 'offers' | 'templates' | 'sales' | 'brand' {
+  return id === 'samples' ? 'templates' : id;
+}
+
+/** What to drop into each section. */
+export const DOC_HINTS: Record<SectionId, string> = {
+  voice: 'Drop emails, posts or scripts you wrote, so the AI picks up how you sound.',
+  business: 'Drop a one-pager, about page or pitch deck.',
+  offers: 'Drop sales pages, offer docs or price sheets.',
+  samples: 'Drop email sequences or newsletters you already send.',
+  sales: 'Drop call scripts, objection notes or a sales playbook.',
+  brand: 'Drop your brand guide, story or positioning doc.',
+};

@@ -9,7 +9,8 @@ import SalesSection from '@/components/intelligence/SalesSection';
 import TemplatesSection from '@/components/intelligence/TemplatesSection';
 import VoiceSection from '@/components/intelligence/VoiceSection';
 import SaveStatusLine from '@/components/intelligence/SaveStatusLine';
-import { SECTIONS, sectionFill, type SectionId } from '@/components/intelligence/types';
+import DocumentDropZone from '@/components/intelligence/DocumentDropZone';
+import { DOC_HINTS, SECTIONS, docSectionFor, sectionFill, type SectionId } from '@/components/intelligence/types';
 import { useIntelligenceProfile } from '@/components/intelligence/useIntelligenceProfile';
 
 export default function IntelligencePanel({
@@ -158,6 +159,10 @@ export default function IntelligencePanel({
             {activeSection === 'offers' && <OffersSection profile={profile} update={update} />}
             {activeSection === 'sales' && <SalesSection profile={profile} update={update} />}
             {activeSection === 'brand' && <BrandSection profile={profile} update={update} />}
+
+            <div className="pt-4 border-t border-gray-200 dark:border-white/10">
+              <DocumentDropZone key={activeSection} section={docSectionFor(activeSection)} hint={DOC_HINTS[activeSection]} />
+            </div>
 
             <div className="flex items-center justify-between gap-3 pt-4 border-t border-gray-200 dark:border-white/10">
               <SaveStatusLine status={status} onRetry={() => void save()} />
