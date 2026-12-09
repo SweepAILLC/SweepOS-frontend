@@ -153,11 +153,47 @@ export function PhoneDemo() {
 
 const FEATURES = [
   'Replies in your voice in under 90s',
+  'Unlimited messages. No meter on the inbox',
+  'Custom voice notes, in your voice',
   'Books calls into your calendar',
   'Follows up so no lead goes cold',
   'Steps back when you jump in',
   'Instagram, Facebook and iMessage',
   'Results flow into your KPIs',
+];
+
+const COMPARE: { label: string; human: string; sweep: string }[] = [
+  { label: 'First reply', human: 'Whenever they next check the inbox', sweep: 'Under 90 seconds, including at 1am' },
+  { label: 'Overnight DMs', human: 'Sit until the morning shift', sweep: 'Answered before you wake up' },
+  { label: 'Follow-up', human: 'Depends on how buried they are', sweep: 'Every lead, on the same cadence' },
+  { label: 'A day off', human: 'The inbox waits', sweep: 'The inbox does not' },
+  { label: 'You jump in', human: 'You hope they notice and stop', sweep: 'It steps back and leaves the chat to you' },
+  { label: 'The voice', human: 'Theirs, after they learn yours', sweep: 'Yours, from the framework you set' },
+  { label: 'Messages', human: 'A quota, then it costs more', sweep: 'Unlimited. Every DM, no meter' },
+  { label: 'Voice notes', human: 'Only if they sit down and record one', sweep: 'Custom voice notes, in your voice' },
+];
+
+const ONBOARDING: { title: string; body: string }[] = [
+  {
+    title: 'Install and create your account',
+    body: 'Checkout opens your setter. You get a login, connect Instagram, and the inbox is yours.',
+  },
+  {
+    title: 'Onboard with the Sweep team',
+    body: 'One working session with us: who belongs on a call, the offer, and which calendar the setter should book.',
+  },
+  {
+    title: 'Customize your AI DM framework',
+    body: 'Your voice, the questions you actually ask, when to offer a time, and when to hand the chat back to you.',
+  },
+  {
+    title: 'Test and iterate',
+    body: 'Run a few conversations yourself. Change the lines that do not sound like you before a lead ever sees them.',
+  },
+  {
+    title: 'Deploy',
+    body: 'Turn it on. New DMs get a reply, booked calls land on your calendar, and the results show up in Sweep.',
+  },
 ];
 
 /** Graphic: a chat bubble in the same round glass badge as the locked-tab view. */
@@ -223,8 +259,8 @@ export default function SweepSetterOffer({
   };
 
   return (
-    <div className="min-h-[calc(100vh-1.5rem)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl w-full space-y-10">
+    <div className="py-10 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-5xl w-full mx-auto space-y-14">
         {onViewDashboard ? (
           <div className="flex flex-wrap items-center justify-end gap-4">
             {onViewComingSoon ? (
@@ -316,6 +352,85 @@ export default function SweepSetterOffer({
             </div>
           </div>
         </div>
+
+        <section className="space-y-4" aria-labelledby="setter-compare-heading">
+          <h3 id="setter-compare-heading" className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+            A setter that does not clock out
+          </h3>
+          <div className="glass-card overflow-hidden">
+            <div className="hidden sm:grid sm:grid-cols-[9.5rem_1fr_1fr] gap-4 px-5 py-3 text-xs font-medium text-gray-500 dark:text-gray-400 border-b border-white/10">
+              <span aria-hidden="true" />
+              <span>Human setter</span>
+              <span>SWEEP Setter</span>
+            </div>
+            <ul>
+              {COMPARE.map((row) => (
+                <li
+                  key={row.label}
+                  className="grid grid-cols-1 sm:grid-cols-[9.5rem_1fr_1fr] gap-1 sm:gap-4 px-5 py-3.5 border-t border-white/10 first:border-t-0"
+                >
+                  <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{row.label}</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    <span className="sm:hidden font-medium text-gray-400 dark:text-gray-500">Human setter. </span>
+                    {row.human}
+                  </p>
+                  <p className="text-sm text-gray-800 dark:text-gray-100">
+                    <span className="sm:hidden font-medium text-violet-600 dark:text-violet-300">SWEEP Setter. </span>
+                    {row.sweep}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section className="space-y-4" aria-labelledby="setter-cost-heading">
+          <h3 id="setter-cost-heading" className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+            What you pay either way
+          </h3>
+          <div className="grid md:grid-cols-2 gap-4">
+            <div className="glass-card p-5 space-y-2">
+              <p className="text-sm text-gray-500 dark:text-gray-400">A dedicated setter</p>
+              <p className="text-3xl font-semibold tracking-tight text-gray-900 dark:text-gray-100">
+                $1,500<span className="text-base font-medium text-gray-500 dark:text-gray-400">+/mo</span>
+              </p>
+              <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
+                Base plus commission. The base is the floor. Commission on every booked call is the variable, and it climbs with the calendar.
+              </p>
+            </div>
+            <div className="glass-card p-5 space-y-2 ring-1 ring-violet-500/40">
+              <p className="text-sm text-violet-600 dark:text-violet-300">SWEEP Setter</p>
+              <p className="text-3xl font-semibold tracking-tight text-gray-900 dark:text-gray-100">
+                $299<span className="text-base font-medium text-gray-500 dark:text-gray-400">/mo</span>
+              </p>
+              <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
+                Flat. Unlimited messages and custom voice notes. Cancel any time, including the DMs that land while you sleep.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section className="space-y-4" aria-labelledby="setter-onboarding-heading">
+          <h3 id="setter-onboarding-heading" className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+            From checkout to live DMs
+          </h3>
+          <ol className="glass-card px-5 py-5">
+            {ONBOARDING.map((step, i) => (
+              <li key={step.title} className="grid grid-cols-[2rem_1fr] gap-4">
+                <div className="flex flex-col items-center">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-violet-500/15 text-sm font-semibold text-violet-700 dark:text-violet-200">
+                    {i + 1}
+                  </span>
+                  {i < ONBOARDING.length - 1 ? <span className="w-px flex-1 bg-violet-500/25 my-1" aria-hidden /> : null}
+                </div>
+                <div className={i < ONBOARDING.length - 1 ? 'pb-6' : ''}>
+                  <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{step.title}</h4>
+                  <p className="mt-1 text-sm text-gray-600 dark:text-gray-300 leading-relaxed">{step.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
       </div>
     </div>
   );
