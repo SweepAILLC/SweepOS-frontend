@@ -18,6 +18,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { useRouter } from 'next/router';
 import { apiClient } from '@/lib/api';
 import { MAIN_ORG_ID } from '@/lib/orgScope';
 import {
@@ -38,6 +39,7 @@ import { useSopCategories } from '@/hooks/useSopCategories';
 import { CreateSopModal, ResourceModal } from '@/components/ui/ResourcesPanel';
 import SopThumb from '@/components/portal/SopThumb';
 import SopCategoryManager from '@/components/portal/SopCategoryManager';
+import { SOP_LINK_PARAM, clearPendingSopLink, peekPendingSopLink, sopLinkUrl } from '@/lib/sopLink';
 
 /**
  * Ask whichever SOP drawer is mounted to open an SOP (resource_id). For views with no
@@ -338,6 +340,13 @@ export default function PortalSopDrawer({
   const [videoUrls, setVideoUrls] = useState<string[]>([]);
   const [contentLoading, setContentLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
+  /** SOP from a shared link (/?sop=…). Only the main right-hand rail answers these. */
+  const [linkedSopId, setLinkedSopId] = useState<string | null>(null);
+  const [linkNotice, setLinkNotice] = useState<string | null>(null);
+  const [docsLoaded, setDocsLoaded] = useState(false);
+  const router = useRouter();
+  const answersSopLinks = !isPage && !asOrgId;
   const [canManage, setCanManage] = useState(false);
   const [manageOpen, setManageOpen] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
@@ -354,6 +363,7 @@ export default function PortalSopDrawer({
     try {
       const rows = await apiClient.listDocs({ includeLocked: true, asOrgId });
       setDocs(rows.map(docMetaToResource));
+      setDocsLoaded(true);
     } catch {
       setDocs([]);
     }
@@ -561,6 +571,46 @@ export default function PortalSopDrawer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openResourceId, docs]);
 
+  // Shared link: pick up ?sop=… (or the one saved before a login redirect) and tidy the URL.
+  useEffect(() => {
+    if (!answersSopLinks || !isActive || !router.isReady) return;
+    const id = peekPendingSopLink();
+    if (!id) return;
+    setLinkedSopId(id);
+    if (typeof router.query[SOP_LINK_PARAM] === 'string') {
+      const rest = { ...router.query };
+      delete rest[SOP_LINK_PARAM];
+      void router.replace({ pathname: router.pathname, query: rest }, undefined, { shallow: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [answersSopLinks, isActive, router.isReady, router.query[SOP_LINK_PARAM]]);
+
+  // Open the linked SOP once the catalog has loaded (a failed load keeps the link for a retry).
+  useEffect(() => {
+    if (!linkedSopId || !docsLoaded) return;
+    const hit = docs.find((d) => d.id === linkedSopId);
+    clearPendingSopLink();
+    setLinkedSopId(null);
+    onOpenChange(true);
+    if (!hit) {
+      setLinkNotice('That SOP link isn’t available to your organization.');
+    } else if (hit.locked) {
+      setLinkNotice(`“${hit.title}” is in a category that’s locked for your organization.`);
+    } else {
+      setLinkNotice(null);
+      setActiveSop(hit);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkedSopId, docsLoaded, docs]);
+
+  const handleCopyLink = () => {
+    if (!activeSop) return;
+    void copyToClipboard(sopLinkUrl(activeSop.id)).then(() => {
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 1400);
+    });
+  };
+
   const handleDeleteActive = async () => {
     if (!activeSop || !canManage) return;
     if (!confirm(`Delete "${activeSop.title}"? It will be removed from the SOP library for every organization.`)) return;
@@ -712,6 +762,19 @@ export default function PortalSopDrawer({
                 </div>
 
                 <div className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
+                  {linkNotice ? (
+                    <div className="flex items-start gap-2 rounded-lg border border-amber-300/60 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-950/30 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-200">
+                      <span className="flex-1">{linkNotice}</span>
+                      <button
+                        type="button"
+                        onClick={() => setLinkNotice(null)}
+                        className="font-semibold hover:underline"
+                        aria-label="Dismiss"
+                      >
+                        Dismiss
+                      </button>
+                    </div>
+                  ) : null}
                   {loading ? (
                     <p className="text-xs text-gray-500 py-8 text-center">Loading SOPs…</p>
                   ) : sops.length === 0 ? (
@@ -831,6 +894,14 @@ export default function PortalSopDrawer({
                   >
                     {copied ? 'Copied' : 'Copy'}
                   </button>
+                  <button
+                    type="button"
+                    onClick={handleCopyLink}
+                    title="Copy a link that opens this SOP in Sweep"
+                    className="px-2 py-1 rounded-md text-[11px] font-semibold bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-200"
+                  >
+                    {linkCopied ? 'Link copied' : 'Copy link'}
+                  </button>
                   {canManage ? (
                     <button
                       type="button"
@@ -908,20 +979,15 @@ export default function PortalSopDrawer({
         <ResourceModal
           resource={editResource}
           canEditDocs={canManage}
+          startInEditing
           onClose={() => setEditResource(null)}
           onSaved={async () => {
+            const editedId = editResource.id;
             await loadDocs();
             const rows = await apiClient.listDocs();
-            const updated = rows.find((r) => r.resource_id === editResource.id);
-            if (updated) {
-              const next = docMetaToResource(updated);
-              setEditResource(next);
-              setActiveSop(next);
-            } else {
-              // Deleted from the modal: leave the reader for the list.
-              setEditResource(null);
-              setActiveSop(null);
-            }
+            const updated = rows.find((r) => r.resource_id === editedId);
+            // Deleted from the modal: leave the reader for the list.
+            setActiveSop(updated ? docMetaToResource(updated) : null);
           }}
         />
       ) : null}

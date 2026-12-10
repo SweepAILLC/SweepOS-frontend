@@ -48,9 +48,11 @@ interface ResourceModalProps {
   canEditDocs: boolean;
   onClose: () => void;
   onSaved: () => void;
+  /** Open straight into the edit form; Cancel and Save then close the modal. */
+  startInEditing?: boolean;
 }
 
-export function ResourceModal({ resource, canEditDocs, onClose, onSaved }: ResourceModalProps) {
+export function ResourceModal({ resource, canEditDocs, onClose, onSaved, startInEditing = false }: ResourceModalProps) {
   const { categories: sopCategories, labelFor, styleFor } = useSopCategories();
   const isEditableDoc = resource.category === 'SOP' || resource.category === 'AI Skill' || resource.category === 'Guide' || resource.category === 'Template';
   const canEdit = canEditDocs && isEditableDoc;
@@ -60,7 +62,8 @@ export function ResourceModal({ resource, canEditDocs, onClose, onSaved }: Resou
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [editing, setEditing] = useState(false);
+  const editOnly = startInEditing && canEdit;
+  const [editing, setEditing] = useState(editOnly);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [draftTitle, setDraftTitle] = useState(resource.title);
@@ -160,6 +163,10 @@ export function ResourceModal({ resource, canEditDocs, onClose, onSaved }: Resou
   };
 
   const handleCancelEdit = () => {
+    if (editOnly) {
+      onClose();
+      return;
+    }
     setEditing(false);
     setSaveError(null);
   };
@@ -191,8 +198,12 @@ export function ResourceModal({ resource, canEditDocs, onClose, onSaved }: Resou
       });
       setContent(draftContent);
       setVideoUrls(urls);
-      setEditing(false);
       onSaved();
+      if (editOnly) {
+        onClose();
+        return;
+      }
+      setEditing(false);
     } catch (err: unknown) {
       const msg =
         err && typeof err === 'object' && 'response' in err
@@ -312,7 +323,9 @@ export function ResourceModal({ resource, canEditDocs, onClose, onSaved }: Resou
         </div>
 
         <div className="flex-1 overflow-y-auto px-6 py-5">
-          {editing ? (
+          {editing && loading ? (
+            <p className="py-16 text-center text-xs text-gray-400">Loading SOP…</p>
+          ) : editing ? (
             <div className="space-y-4">
               {resource.category === 'SOP' && (
                 <div>
