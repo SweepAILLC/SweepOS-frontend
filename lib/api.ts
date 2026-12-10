@@ -1361,7 +1361,7 @@ function windowKey(w?: DateWindowParams): string {
 
 export type PipelineNotificationKind = 'went_cold' | 'no_show_reengaged' | 'entered_offboarding';
 
-export type NotificationCategory = 'pipeline' | 'ads' | 'funnel' | 'payment' | 'onboarding';
+export type NotificationCategory = 'pipeline' | 'ads' | 'funnel' | 'payment' | 'onboarding' | 'security';
 
 export interface PipelineNotification {
   id: string;

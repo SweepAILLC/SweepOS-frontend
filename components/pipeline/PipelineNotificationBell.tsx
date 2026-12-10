@@ -18,6 +18,7 @@ const CATEGORY_LABEL: Record<NotificationCategory, string> = {
   funnel: 'Funnel lead',
   payment: 'Payment',
   onboarding: 'Onboarding',
+  security: 'Security',
 };
 
 const FILTERS: { id: NotificationCategory | 'all'; label: string }[] = [
