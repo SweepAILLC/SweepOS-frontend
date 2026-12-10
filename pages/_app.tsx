@@ -15,11 +15,16 @@ import { apiClient, isSweepSessionAuthFailure } from '@/lib/api';
 import { pingActivityHeartbeat } from '@/lib/consultingNotices';
 import { clearSessionCaches } from '@/lib/cache';
 import MandatoryOnboardingGate from '@/components/ui/MandatoryOnboardingGate';
+import { captureSopLinkFromUrl } from '@/lib/sopLink';
 
 export default function App({ Component, pageProps }: AppProps) {
   const keepAliveIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
+    // A shared SOP link (/?sop=…) must survive the redirect to /login.
+    captureSopLinkFromUrl();
+
+
     // Global error handler to catch unhandled promise rejections (like auth errors)
     const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
       const error = event.reason;

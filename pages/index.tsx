@@ -24,6 +24,7 @@ import PortalSopDrawer, {
   SOP_DRAWER_WIDTH_COLLAPSED,
   SOP_DRAWER_WIDTH_OPEN,
 } from '@/components/portal/PortalSopDrawer';
+import { peekPendingSopLink } from '@/lib/sopLink';
 import type { ConsultingTier } from '@/types/admin';
 import {
   resolveLegacyTab,
@@ -468,6 +469,15 @@ export default function Dashboard() {
       setGlobalLoading(false);
     }
   }, [loading, activeTab, isSystemOwner, setGlobalLoading]);
+
+  // Shared SOP link (/?sop=…): system owners' SOP library lives in the Owner Panel, and
+  // everyone else's rail is hidden on the owner tab, so move to where the drawer is.
+  useEffect(() => {
+    if (loading || !router.isReady || !peekPendingSopLink()) return;
+    if (isSystemOwner && activeTab !== 'org_portal') setActiveTab('org_portal');
+    else if (!isSystemOwner && activeTab === 'owner') setActiveTab('terminal');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, router.isReady, isSystemOwner]);
 
   // Shared by the Navbar's own clicks and the onboarding tour, so the tour opens
   // the real tab content behind each step instead of just pointing at the button.
