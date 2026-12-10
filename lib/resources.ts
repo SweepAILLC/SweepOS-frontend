@@ -290,6 +290,18 @@ function renderGfmTables(src: string): string {
   return out.join('\n');
 }
 
+/**
+ * Link target for a markdown link, or null to render the label as plain text.
+ * Only http(s), mailto and in-app paths; quotes are escaped so the URL cannot leave the
+ * href attribute (the markdown has already been HTML-escaped, so & < > are entities).
+ */
+function safeLinkHref(raw: string): string | null {
+  const href = raw.trim().replace(/&amp;/g, '&');
+  const ok = /^(https?:\/\/|mailto:)/i.test(href) || (href.startsWith('/') && !href.startsWith('//')) || href.startsWith('#');
+  if (!ok) return null;
+  return href.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
 export function renderMarkdown(md: string): string {
   let html = md.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -307,10 +319,12 @@ export function renderMarkdown(md: string): string {
   html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
   html = html.replace(/^- (.+)$/gm, '<li class="md-li">$1</li>');
   html = html.replace(/^\d+\.\s(.+)$/gm, '<li class="md-li md-ol">$1</li>');
-  html = html.replace(
-    /\[([^\]]+)\]\(([^)]+)\)/g,
-    '<a href="$2" target="_blank" rel="noopener noreferrer" class="md-link">$1</a>'
-  );
+  html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, label: string, href: string) => {
+    const safe = safeLinkHref(href);
+    return safe
+      ? `<a href="${safe}" target="_blank" rel="noopener noreferrer" class="md-link">${label}</a>`
+      : label;
+  });
   html = renderGfmTables(html);
   html = html.replace(/\n\n/g, '</p><p class="md-p">');
   html = html.replace(/(?<!<\/pre>)\n(?!<)/g, '<br/>');

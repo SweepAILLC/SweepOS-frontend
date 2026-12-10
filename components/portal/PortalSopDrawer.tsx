@@ -342,6 +342,9 @@ export default function PortalSopDrawer({
   const [manageOpen, setManageOpen] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
   const [editResource, setEditResource] = useState<Resource | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  useEffect(() => setDeleteError(null), [activeSop?.id]);
   const [reordering, setReordering] = useState(false);
   const [showCategories, setShowCategories] = useState(false);
   const [loomThumbs, setLoomThumbs] = useState<Record<string, string | null>>({});
@@ -557,6 +560,22 @@ export default function PortalSopDrawer({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openResourceId, docs]);
+
+  const handleDeleteActive = async () => {
+    if (!activeSop || !canManage) return;
+    if (!confirm(`Delete "${activeSop.title}"? It will be removed from the SOP library for every organization.`)) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await apiClient.deleteDoc(activeSop.id);
+      setActiveSop(null);
+      await loadDocs();
+    } catch {
+      setDeleteError('Failed to delete. Try again.');
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const handleCreated = async (resourceId: string) => {
     setShowCreate(false);
@@ -821,7 +840,18 @@ export default function PortalSopDrawer({
                       Edit
                     </button>
                   ) : null}
+                  {canManage ? (
+                    <button
+                      type="button"
+                      disabled={deleting}
+                      onClick={() => void handleDeleteActive()}
+                      className="px-2 py-1 rounded-md text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 disabled:opacity-40"
+                    >
+                      {deleting ? 'Deleting…' : 'Delete'}
+                    </button>
+                  ) : null}
                 </div>
+                {deleteError ? <p className="text-[11px] text-rose-500 mb-3">{deleteError}</p> : null}
 
                 {embeds.length > 0 ? (
                   <div className="mb-3 space-y-3">
@@ -887,6 +917,10 @@ export default function PortalSopDrawer({
               const next = docMetaToResource(updated);
               setEditResource(next);
               setActiveSop(next);
+            } else {
+              // Deleted from the modal: leave the reader for the list.
+              setEditResource(null);
+              setActiveSop(null);
             }
           }}
         />

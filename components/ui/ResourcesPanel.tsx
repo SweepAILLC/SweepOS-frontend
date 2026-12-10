@@ -209,7 +209,7 @@ export function ResourceModal({ resource, canEditDocs, onClose, onSaved }: Resou
     if (!confirm('Reset this SOP to the default version? Your edits will be removed.')) return;
     setSaving(true);
     try {
-      await apiClient.deleteDoc(resource.id);
+      await apiClient.resetDoc(resource.id);
       await loadContent();
       onSaved();
     } catch {
@@ -220,15 +220,16 @@ export function ResourceModal({ resource, canEditDocs, onClose, onSaved }: Resou
   };
 
   const handleDelete = async () => {
-    if (!resource.isCustom) return;
-    if (!confirm('Delete this SOP permanently?')) return;
+    if (!canEdit) return;
+    const what = resource.category === 'SOP' ? 'SOP' : 'document';
+    if (!confirm(`Delete "${resource.title}"? It will be removed from the ${what} library for every organization.`)) return;
     setSaving(true);
     try {
       await apiClient.deleteDoc(resource.id);
       onSaved();
       onClose();
     } catch {
-      setSaveError('Failed to delete SOP.');
+      setSaveError('Failed to delete. Try again.');
     } finally {
       setSaving(false);
     }
@@ -269,6 +270,15 @@ export function ResourceModal({ resource, canEditDocs, onClose, onSaved }: Resou
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-700/60 hover:bg-gray-600/60 text-gray-200 text-xs font-semibold transition-colors"
               >
                 Edit
+              </button>
+            )}
+            {canEdit && !editing && (
+              <button
+                onClick={() => void handleDelete()}
+                disabled={saving}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-rose-400 hover:bg-rose-500/10 text-xs font-semibold transition-colors disabled:opacity-50"
+              >
+                {saving ? 'Deleting…' : 'Delete'}
               </button>
             )}
             {!editing && (
@@ -394,19 +404,18 @@ export function ResourceModal({ resource, canEditDocs, onClose, onSaved }: Resou
                     Reset to default
                   </button>
                 )}
-                {resource.isCustom && (
-                  <button
-                    onClick={handleDelete}
-                    disabled={saving}
-                    className="px-4 py-2 text-xs font-semibold rounded-lg text-rose-400 hover:bg-rose-500/10 transition-colors disabled:opacity-50 ml-auto"
-                  >
-                    Delete SOP
-                  </button>
-                )}
+                <button
+                  onClick={handleDelete}
+                  disabled={saving}
+                  className={`px-4 py-2 text-xs font-semibold rounded-lg text-rose-400 hover:bg-rose-500/10 transition-colors disabled:opacity-50 ${resource.isBuiltin ? '' : 'ml-auto'}`}
+                >
+                  Delete
+                </button>
               </div>
             </div>
           ) : (
             <>
+              {saveError && <p className="mb-4 text-xs text-red-400">{saveError}</p>}
               {videoUrls.length > 0 && (
                 <div className="mb-5 space-y-3">
                   {videoUrls.map((raw) => {

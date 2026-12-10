@@ -1361,7 +1361,7 @@ function windowKey(w?: DateWindowParams): string {
 
 export type PipelineNotificationKind = 'went_cold' | 'no_show_reengaged' | 'entered_offboarding';
 
-export type NotificationCategory = 'pipeline' | 'ads' | 'funnel' | 'payment' | 'onboarding';
+export type NotificationCategory = 'pipeline' | 'ads' | 'funnel' | 'payment' | 'onboarding' | 'security';
 
 export interface PipelineNotification {
   id: string;
@@ -4514,9 +4514,18 @@ class ApiClient {
     return response.data as { resource_id: string; title: string; content: string };
   }
 
+  /** Remove a platform doc for every org (built-ins included). System owners only. */
   async deleteDoc(resourceId: string): Promise<{ resource_id: string; deleted: boolean }> {
-    const response = await this.client.delete(`/resources/docs/${resourceId}`);
+    const response = await this.client.delete(`/resources/docs/${resourceId}`, {
+      params: { permanent: true },
+    });
     return response.data as { resource_id: string; deleted: boolean };
+  }
+
+  /** Reset a built-in doc to its default content. System owners only. */
+  async resetDoc(resourceId: string): Promise<{ resource_id: string; reset: boolean }> {
+    const response = await this.client.post(`/resources/docs/${resourceId}/reset`);
+    return response.data as { resource_id: string; reset: boolean };
   }
 
   async reorderDocs(resourceIds: string[]): Promise<ResourceDocSummary[]> {
