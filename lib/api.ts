@@ -2811,6 +2811,26 @@ class ApiClient {
     return response.data as { status: string | null };
   }
 
+  async getInstagramDmStatus() {
+    const response = await this.client.get('/instagram-dm/status');
+    return response.data as import('@/types/instagramInbox').InstagramDmStatus;
+  }
+
+  async getInstagramInboxThreads(params: { filter?: import('@/types/instagramInbox').InboxFilter; limit?: number; offset?: number }) {
+    const response = await this.client.get('/instagram-dm/inbox/threads', { params });
+    return response.data as import('@/types/instagramInbox').InboxThreadList;
+  }
+
+  async getInstagramInboxThread(threadId: string) {
+    const response = await this.client.get(`/instagram-dm/inbox/threads/${encodeURIComponent(threadId)}`);
+    return response.data as import('@/types/instagramInbox').InboxThreadDetail;
+  }
+
+  async getInstagramInboxStats(days = 30) {
+    const response = await this.client.get('/instagram-dm/inbox/stats', { params: { days } });
+    return response.data as import('@/types/instagramInbox').InboxStats;
+  }
+
   // Closeloop (AI DM setter) — dashboard URL, no key; feeds KPI DM fields
   async connectCloseloop(dashboardUrl: string) {
     const response = await this.client.post('/integrations/closeloop/connect', {
