@@ -1390,6 +1390,29 @@ export interface PipelineDigestSettings {
   send_hour: number;
 }
 
+export interface OrgReportSettings {
+  enabled: boolean;
+  /** 0 = Monday ... 6 = Sunday, in the org's timezone */
+  weekday: number;
+  send_hour: number;
+  timezone: string;
+  last_sent_at?: string | null;
+  last_period_start?: string | null;
+  last_period_end?: string | null;
+  last_status?: 'generated' | 'sent' | 'skipped' | 'failed' | null;
+}
+
+export interface OrgReportLatest {
+  period_start: string;
+  period_end: string;
+  status: 'generated' | 'sent' | 'skipped' | 'failed';
+  ai_used: boolean;
+  subject?: string | null;
+  html?: string | null;
+  sent_at?: string | null;
+  created_at: string;
+}
+
 class ApiClient {
   private client: AxiosInstance;
   /**
@@ -1788,6 +1811,29 @@ class ApiClient {
   async sendPipelineDigestTest(): Promise<{ success: boolean; message: string; recipients: string[] }> {
     const response = await this.client.post('/pipeline-notifications/settings/test');
     return response.data;
+  }
+
+  async getOrgReportSettings(): Promise<OrgReportSettings> {
+    const response = await this.client.get('/org-reports/settings');
+    return response.data;
+  }
+
+  async updateOrgReportSettings(
+    patch: Partial<Pick<OrgReportSettings, 'enabled' | 'weekday' | 'send_hour'>>
+  ): Promise<OrgReportSettings> {
+    const response = await this.client.patch('/org-reports/settings', patch);
+    return response.data;
+  }
+
+  async sendOrgReportTest(): Promise<{ success: boolean; message: string; recipients: string[]; ai_used?: boolean }> {
+    // Builds the real report (one AI call), so allow longer than the default timeout.
+    const response = await this.client.post('/org-reports/test', undefined, { timeout: 180000 });
+    return response.data;
+  }
+
+  async getLatestOrgReport(): Promise<OrgReportLatest | null> {
+    const response = await this.client.get('/org-reports/latest');
+    return response.data ?? null;
   }
 
   async updateClient(id: string, data: any) {

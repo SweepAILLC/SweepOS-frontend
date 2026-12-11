@@ -61,8 +61,9 @@ export default function PipelineDigestSettings() {
       <div>
         <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">Pipeline follow-ups</h3>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          One email a day listing leads that went cold, no-shows to rebook and clients entering offboarding. The
-          same items appear under the bell in the app. Sent to the recipients above.
+          One email a day listing leads that went cold, no-shows to rebook and clients entering offboarding, with
+          their contact details. Skipped on the weekly report&apos;s day, since that report lists them. The same
+          items appear under the bell in the app. Sent to the recipients above.
         </p>
       </div>
 
