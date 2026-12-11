@@ -35,6 +35,13 @@ const SOURCE_CLASS: Record<ThreadSource, string> = {
   dm: 'bg-gray-500/10 text-gray-600 dark:text-gray-300',
 };
 
+const STARTED_FROM: Record<ThreadSource, string> = {
+  ad: 'Started from an ad',
+  link: 'Started from a link',
+  story: 'Started from a story reply',
+  dm: 'Started as a direct message',
+};
+
 function ago(iso: string | null): string {
   if (!iso) return '';
   const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
@@ -162,7 +169,8 @@ function ThreadView({ detail, loading }: { detail: InboxThreadDetail | null; loa
       <div className="border-b border-gray-200/60 dark:border-white/5 px-4 py-3">
         <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{name(t)}</p>
         <p className="text-xs text-gray-500">
-          {t.source_type === 'ad' ? `Started from an ad${t.ad_id ? ` (${t.ad_id})` : ''}` : t.source_type ? `Started from a ${SOURCE_LABEL[t.source_type].toLowerCase()}` : ''}
+          {t.source_type ? STARTED_FROM[t.source_type] : ''}
+          {t.source_type === 'ad' && t.ad_id ? ` (ad ${t.ad_id})` : ''}
           {t.message_count ? ` · ${t.message_count} messages` : ''}
         </p>
       </div>
