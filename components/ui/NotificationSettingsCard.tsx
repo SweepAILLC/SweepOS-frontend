@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { apiClient } from '@/lib/api';
 import ToggleSwitch from '@/components/ui/ToggleSwitch';
 import PipelineDigestSettings from '@/components/ui/PipelineDigestSettings';
+import OrgReportSettings from '@/components/ui/OrgReportSettings';
 
 const WINDOW_OPTIONS = [
   { value: 5, label: '5 minutes' },
@@ -330,6 +331,7 @@ export default function NotificationSettingsCard({ orgId }: NotificationSettings
         </button>
       </div>
 
+      <OrgReportSettings />
       <PipelineDigestSettings />
     </div>
   );
