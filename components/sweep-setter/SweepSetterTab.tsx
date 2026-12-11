@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { DateRangeProvider } from '@/contexts/DateRangeContext';
 import { apiClient } from '@/lib/api';
 import type { SweepSetterStatus } from '@/types/sweepSetter';
+import ConversationsInbox from './ConversationsInbox';
 import SweepSetterDashboard from './SweepSetterDashboard';
 import SweepSetterOffer from './SweepSetterOffer';
 
@@ -84,6 +85,34 @@ function DemoBar({ onReset }: { onReset: () => Promise<void> }) {
   );
 }
 
+type View = 'setter' | 'conversations';
+
+/** Setter (results or sales page) and the read-only Instagram inbox that sells it. */
+function ViewSwitch({ view, onChange }: { view: View; onChange: (v: View) => void }) {
+  const opts: { key: View; label: string }[] = [
+    { key: 'setter', label: 'SWEEP Setter' },
+    { key: 'conversations', label: 'Conversations' },
+  ];
+  return (
+    <div className="mb-4 inline-flex gap-1 rounded-lg bg-gray-500/10 p-1" role="tablist">
+      {opts.map((o) => (
+        <button
+          key={o.key}
+          type="button"
+          role="tab"
+          aria-selected={view === o.key}
+          onClick={() => onChange(o.key)}
+          className={`rounded-md px-3 py-1.5 text-sm font-medium ${
+            view === o.key ? 'bg-white text-gray-900 shadow-sm dark:bg-white/15 dark:text-white' : 'text-gray-600 dark:text-gray-300'
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function SweepSetterTab() {
   return (
     <DateRangeProvider storageKey="sweep-setter" defaultPreset="last_90" defaultCompare={null}>
@@ -97,6 +126,7 @@ function SweepSetterTabInner() {
   const [error, setError] = useState<string | null>(null);
   // Owner preview: start on the dashboard, toggle to the sales page and back.
   const [ownerView, setOwnerView] = useState<'dashboard' | 'offer'>('dashboard');
+  const [view, setView] = useState<View>('setter');
 
   const load = useCallback(async () => {
     try {
@@ -149,14 +179,18 @@ function SweepSetterTabInner() {
   if (!status) {
     return <div className="text-sm text-gray-500 p-4">Loading…</div>;
   }
-  const body = route(status);
-  return status.can_preview && status.demo ? (
+  const body =
+    view === 'conversations' ? (
+      <ConversationsInbox setter={status} onOpenSetter={() => setView('setter')} />
+    ) : (
+      route(status)
+    );
+  return (
     <div>
-      <DemoBar onReset={resetDemo} />
+      {status.can_preview && status.demo ? <DemoBar onReset={resetDemo} /> : null}
+      <ViewSwitch view={view} onChange={setView} />
       {body}
     </div>
-  ) : (
-    body
   );
 
   function route(st: SweepSetterStatus) {
