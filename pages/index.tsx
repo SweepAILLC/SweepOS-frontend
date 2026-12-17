@@ -20,6 +20,7 @@ import ResourcesPanel from '@/components/ui/ResourcesPanel';
 import AutomationsTab from '@/components/automations/AutomationsTab';
 import SweepSetterTab from '@/components/sweep-setter/SweepSetterTab';
 import OrgPortalPanel, { parsePortalSection } from '@/components/portal/OrgPortalPanel';
+import PortalCtaNoticeBanner from '@/components/portal/PortalCtaNoticeBanner';
 import { peekPendingSopLink } from '@/lib/sopLink';
 import type { ConsultingTier } from '@/types/admin';
 import {
@@ -644,6 +645,7 @@ export default function Dashboard() {
           activeTab === 'call_library' && salesDataSub === 'library' ? callLibraryPaddingClass : mainPaddingClass
         }`}
       >
+        <PortalCtaNoticeBanner />
         <main
           className={`min-w-0 mx-auto px-3 sm:px-4 lg:px-5 py-3 sm:py-6 overflow-x-hidden ${
             activeTab === 'pipeline' || activeTab === 'terminal' || activeTab === 'org_portal' || activeTab === 'kpi_command_center'

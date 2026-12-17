@@ -5,6 +5,7 @@ import {
   GlobalHealth,
   OrganizationDashboardSummary,
   Invitation,
+  type ConsultingTier,
 } from '@/types/admin';
 import ShinyButton from './ui/ShinyButton';
 import { useLoading } from '@/contexts/LoadingContext';
@@ -82,7 +83,7 @@ export default function AdminPanel() {
   });
   const [pendingInvitations, setPendingInvitations] = useState<Invitation[]>([]);
   const [maxUserSeatsInput, setMaxUserSeatsInput] = useState('');
-  const [consultingTierInput, setConsultingTierInput] = useState<'' | 'consulting'>('');
+  const [consultingTierInput, setConsultingTierInput] = useState<'' | ConsultingTier>('');
   const [bookingUrlInput, setBookingUrlInput] = useState('');
   const [savingOrgSettings, setSavingOrgSettings] = useState(false);
   const [sopDrawerOpen, setSopDrawerOpen] = useState(false);
@@ -209,7 +210,7 @@ export default function AdminPanel() {
     setError(null);
     try {
       const payload: {
-        consulting_tier: '' | 'consulting';
+        consulting_tier: '' | ConsultingTier;
         booking_url: string;
         max_user_seats?: number;
       } = {

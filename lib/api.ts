@@ -4230,7 +4230,15 @@ class ApiClient {
     return response.data;
   }
 
-  async updateOrganization(orgId: string, data: { name?: string; max_user_seats?: number | null }) {
+  async updateOrganization(
+    orgId: string,
+    data: {
+      name?: string;
+      max_user_seats?: number | null;
+      consulting_tier?: string | null;
+      booking_url?: string | null;
+    },
+  ) {
     const response = await this.client.patch(`/admin/organizations/${orgId}`, data);
     return response.data;
   }

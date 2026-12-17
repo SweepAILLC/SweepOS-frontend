@@ -10,7 +10,12 @@ import {
   Tooltip,
   Legend,
 } from 'recharts';
-import type { HealthTrendPeriod, Organization, OrganizationDashboardSummary } from '@/types/admin';
+import type {
+  ConsultingTier,
+  HealthTrendPeriod,
+  Organization,
+  OrganizationDashboardSummary,
+} from '@/types/admin';
 import { healthTrendPeriodsWithFinancesCash } from '@/lib/healthTrendMetrics';
 import { ApiCostsTrendChart } from '@/components/owner/ApiCostsTrendChart';
 import { CashAndLtvTrendChart } from '@/components/owner/OwnerHealthTrendCharts';
@@ -28,7 +33,7 @@ import PageDateRange from '@/components/ui/PageDateRange';
 import { rangeTitle } from '@/lib/dateRange';
 import ShinyButton from '@/components/ui/ShinyButton';
 import ToggleSwitch from '@/components/ui/ToggleSwitch';
-import { ORG_TOGGLEABLE_TAB_IDS, sopLockKey } from '@/lib/tabAccess';
+import { CONSULTING_TIER_OPTIONS, ORG_TOGGLEABLE_TAB_IDS, sopLockKey } from '@/lib/tabAccess';
 import { useSopCategories } from '@/hooks/useSopCategories';
 import { sopColorStyle } from '@/lib/resources';
 import OrgPortalPreview from '@/components/owner/OrgPortalPreview';
@@ -151,8 +156,8 @@ export type OrgOwnerDashboardModalProps = {
   // seats
   maxUserSeatsInput: string;
   setMaxUserSeatsInput: (v: string) => void;
-  consultingTierInput: '' | 'consulting';
-  setConsultingTierInput: (v: '' | 'consulting') => void;
+  consultingTierInput: '' | ConsultingTier;
+  setConsultingTierInput: (v: '' | ConsultingTier) => void;
   bookingUrlInput: string;
   setBookingUrlInput: (v: string) => void;
   savingOrgSettings: boolean;
@@ -449,6 +454,26 @@ function OrgOwnerDashboardInner({
                   className="w-28 px-3 py-1.5 glass-input rounded-md text-sm"
                 />
               </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">
+                  Offer ladder
+                </label>
+                <select
+                  value={consultingTierInput}
+                  onChange={(e) => setConsultingTierInput(e.target.value as '' | ConsultingTier)}
+                  className="w-full px-3 py-2 glass-input rounded-md text-sm"
+                  aria-label="Consulting offer ladder tier"
+                >
+                  {CONSULTING_TIER_OPTIONS.map((opt) => (
+                    <option key={opt.value || 'none'} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1">
+                  Turns on the org portal for any paid tier. Click Save to apply.
+                </p>
+              </div>
               {consultingTierInput ? (
                 <div className="space-y-2">
                   <label className="block text-sm font-medium text-gray-900 dark:text-gray-100">
@@ -518,69 +543,57 @@ function OrgOwnerDashboardInner({
                   ))}
                 </div>
               )}
-              <div className="mt-2 space-y-2">
-              <div className="flex items-center justify-between gap-3 py-2 px-3 rounded-lg border border-gray-200/60 dark:border-white/10">
-                <div>
-                  <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Consulting</p>
-                  <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
-                    Turns on the org portal. Click Save under Seats & consulting to apply.
-                  </p>
-                </div>
-                <ToggleSwitch
-                  checked={Boolean(consultingTierInput)}
-                  onChange={(on) =>
-                    setConsultingTierInput(on ? 'consulting' : '')
-                  }
-                  onLabel="On"
-                  offLabel="Off"
-                />
-              </div>
               {consultingTierInput ? (
-                <details className="group rounded-lg border border-gray-200/60 dark:border-white/10">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 text-sm font-medium text-gray-900 dark:text-gray-100">
-                    <span>
-                      SOP categories
-                      <span className="ml-2 text-[11px] font-normal text-gray-500 dark:text-gray-400">
-                        {sopCategories.filter((c) => moduleEnabled(sopLockKey(c.slug))).length} of {sopCategories.length} on
+                <div className="mt-2 space-y-2">
+                  <details className="group rounded-lg border border-gray-200/60 dark:border-white/10">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 text-sm font-medium text-gray-900 dark:text-gray-100">
+                      <span>
+                        SOP categories
+                        <span className="ml-2 text-[11px] font-normal text-gray-500 dark:text-gray-400">
+                          {sopCategories.filter((c) => moduleEnabled(sopLockKey(c.slug))).length} of{' '}
+                          {sopCategories.length} on
+                        </span>
                       </span>
-                    </span>
-                    <svg
-                      className="h-4 w-4 text-gray-400 transition-transform group-open:rotate-180"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                      aria-hidden
-                    >
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                    </svg>
-                  </summary>
-                  <div className="space-y-1 border-t border-gray-200/60 dark:border-white/10 px-3 py-2">
-                    <p className="pb-1 text-[11px] text-gray-500 dark:text-gray-400">
-                      Off shows the category blurred behind a lock in this org&apos;s SOP library. Applies immediately.
-                    </p>
-                    {loadingTabPermissions ? (
-                      <p className="text-sm text-gray-500">Loading…</p>
-                    ) : (
-                      sopCategories.map((c) => (
-                        <div key={c.slug} className="flex items-center justify-between gap-3 py-1.5">
-                          <div className="flex min-w-0 items-center gap-2">
-                            <span className={`h-2.5 w-2.5 flex-shrink-0 rounded-full ${sopColorStyle(c.color).dot}`} />
-                            <p className="truncate text-sm text-gray-900 dark:text-gray-100">{c.label}</p>
+                      <svg
+                        className="h-4 w-4 text-gray-400 transition-transform group-open:rotate-180"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        aria-hidden
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </summary>
+                    <div className="space-y-1 border-t border-gray-200/60 dark:border-white/10 px-3 py-2">
+                      <p className="pb-1 text-[11px] text-gray-500 dark:text-gray-400">
+                        Off shows the category blurred behind a lock in this org&apos;s SOP library. Applies
+                        immediately.
+                      </p>
+                      {loadingTabPermissions ? (
+                        <p className="text-sm text-gray-500">Loading…</p>
+                      ) : (
+                        sopCategories.map((c) => (
+                          <div key={c.slug} className="flex items-center justify-between gap-3 py-1.5">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <span
+                                className={`h-2.5 w-2.5 flex-shrink-0 rounded-full ${sopColorStyle(c.color).dot}`}
+                              />
+                              <p className="truncate text-sm text-gray-900 dark:text-gray-100">{c.label}</p>
+                            </div>
+                            <ToggleSwitch
+                              checked={moduleEnabled(sopLockKey(c.slug))}
+                              onChange={(on) => onToggleTabPermission(sopLockKey(c.slug), on)}
+                              id={`sop-${c.slug}`}
+                              onLabel="On"
+                              offLabel="Off"
+                            />
                           </div>
-                          <ToggleSwitch
-                            checked={moduleEnabled(sopLockKey(c.slug))}
-                            onChange={(on) => onToggleTabPermission(sopLockKey(c.slug), on)}
-                            id={`sop-${c.slug}`}
-                            onLabel="On"
-                            offLabel="Off"
-                          />
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </details>
+                        ))
+                      )}
+                    </div>
+                  </details>
+                </div>
               ) : null}
-              </div>
             </section>
           </div>
 

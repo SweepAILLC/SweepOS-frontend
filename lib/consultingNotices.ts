@@ -1,6 +1,6 @@
 import axios from 'axios';
 import Cookies from 'js-cookie';
-import type { OwnerOrgNotice } from '@/types/admin';
+import type { OwnerOrgNotice, PortalNotice } from '@/types/admin';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000';
 
@@ -9,9 +9,7 @@ function authHeaders() {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-export async function listPortalNotices(): Promise<
-  Array<{ id: string; title: string; body: string; created_at?: string; read?: boolean }>
-> {
+export async function listPortalNotices(): Promise<PortalNotice[]> {
   const response = await axios.get(`${API_BASE_URL}/portal/notices`, { headers: authHeaders() });
   return Array.isArray(response.data) ? response.data : [];
 }

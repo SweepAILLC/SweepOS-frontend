@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { ConsultingTier } from '@/types/admin';
+import type { ConsultingTier, PortalNotice } from '@/types/admin';
 import { listOwnerNotices, listPortalNotices, markPortalNoticeRead } from '@/lib/consultingNotices';
+import { consultingTierBadgeClass, consultingTierDisplayLabel } from '@/lib/tabAccess';
 import SharedTypingPad from '@/components/portal/SharedTypingPad';
 import PortalBookingEmbed from '@/components/portal/PortalBookingEmbed';
 import PortalSopDrawer from '@/components/portal/PortalSopDrawer';
@@ -52,7 +53,7 @@ export interface OrgPortalPanelProps {
 }
 
 function tierLabel(tier: ConsultingTier | null): string | null {
-  return tier ? 'Consulting' : null;
+  return consultingTierDisplayLabel(tier);
 }
 
 function Segmented<T extends string>({
@@ -95,11 +96,12 @@ export default function OrgPortalPanel({
   onOpenSop,
 }: OrgPortalPanelProps) {
   const label = tierLabel(consultingTier);
+  const badgeClass = consultingTierBadgeClass(consultingTier);
   const canBook = Boolean(bookingUrl?.trim());
   const [ownSection, setOwnSection] = useState<PortalSection>('roadmap');
   const [learningTab, setLearningTab] = useState<LearningTab>('shared');
   const [openSop, setOpenSop] = useState<string | null>(null);
-  const [notices, setNotices] = useState<Array<{ id: string; title: string; body: string; created_at?: string; read?: boolean }>>([]);
+  const [notices, setNotices] = useState<PortalNotice[]>([]);
 
   const controlled = section !== undefined;
   const active: PortalSection = controlled ? section : ownSection;
@@ -161,9 +163,9 @@ export default function OrgPortalPanel({
             {organizationName ? (
               <span className="text-sm text-gray-500 dark:text-gray-400">{organizationName}</span>
             ) : null}
-            {label ? (
+            {label && badgeClass ? (
               <span
-                className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-violet-500/20 text-violet-900 dark:text-violet-100 border-violet-400/40"
+                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badgeClass}`}
               >
                 {label}
               </span>
@@ -223,9 +225,19 @@ export default function OrgPortalPanel({
                   className="rounded-lg border border-amber-300/50 dark:border-amber-500/30 bg-amber-50/80 dark:bg-amber-950/20 px-4 py-3"
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-sm font-semibold text-amber-950 dark:text-amber-100">{n.title}</p>
                       <p className="text-sm text-amber-900/80 dark:text-amber-100/80 mt-1 whitespace-pre-wrap">{n.body}</p>
+                      {n.cta_url ? (
+                        <a
+                          href={n.cta_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex mt-2 text-xs font-semibold text-amber-900 dark:text-amber-100 underline underline-offset-2 hover:opacity-80"
+                        >
+                          {n.cta_label?.trim() || 'Open'}
+                        </a>
+                      ) : null}
                     </div>
                     {previewOrgId ? null : (
                       <button

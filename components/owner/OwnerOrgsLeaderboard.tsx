@@ -1,6 +1,11 @@
 import { useMemo, useState } from 'react';
 import type { Organization } from '@/types/admin';
-import { hasConsultingTier } from '@/lib/tabAccess';
+import {
+  consultingTierBadgeClass,
+  consultingTierShortLabel,
+  hasConsultingTier,
+  normalizeConsultingTier,
+} from '@/lib/tabAccess';
 
 type SortKey =
   | 'cash_30d'
@@ -10,7 +15,7 @@ type SortKey =
   | 'name'
   | 'created';
 
-type TierFilter = 'all' | 'consulting' | 'none';
+type TierFilter = 'all' | 'consulting' | 'dfy' | 'retainer' | 'none';
 type CashFilter = 'all' | 'positive' | '1k' | '10k';
 
 function formatUsd(n: number | null | undefined, digits = 0) {
@@ -38,8 +43,10 @@ function cashDeltaPct(curr: number, prev: number): number | null {
 }
 
 function tierBadge(tier: string | null | undefined) {
-  if (hasConsultingTier(tier)) return { label: 'Consulting', className: 'bg-violet-500/20 text-violet-900 dark:text-violet-100 border-violet-400/40' };
-  return null;
+  const label = consultingTierShortLabel(tier);
+  const className = consultingTierBadgeClass(tier);
+  if (!label || !className) return null;
+  return { label, className };
 }
 
 type Props = {
@@ -83,8 +90,13 @@ export default function OwnerOrgsLeaderboard({
         const tier = String(org.consulting_tier || '').toLowerCase();
         if (!name.includes(q) && !id.includes(q) && !tier.includes(q)) return false;
       }
-      if (tierFilter === 'consulting' && !hasConsultingTier(org.consulting_tier)) return false;
       if (tierFilter === 'none' && hasConsultingTier(org.consulting_tier)) return false;
+      if (
+        (tierFilter === 'consulting' || tierFilter === 'dfy' || tierFilter === 'retainer') &&
+        normalizeConsultingTier(org.consulting_tier) !== tierFilter
+      ) {
+        return false;
+      }
       const cash = org.cash_collected_30d_usd ?? 0;
       if (cashFilter === 'positive' && cash <= 0) return false;
       if (cashFilter === '1k' && cash < 1000) return false;
@@ -151,7 +163,9 @@ export default function OwnerOrgsLeaderboard({
           aria-label="Filter by consulting tier"
         >
           <option value="all">All tiers</option>
-          <option value="consulting">Consulting only</option>
+          <option value="consulting">Consulting</option>
+          <option value="dfy">Done-For-You</option>
+          <option value="retainer">Retainer</option>
           <option value="none">No consulting tier</option>
         </select>
         <select

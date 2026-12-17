@@ -1,5 +1,11 @@
-/** One consulting program: on ('consulting') or off (null). */
-export type ConsultingTier = 'consulting';
+/**
+ * Offer-ladder tier for an org's consulting program.
+ * - `consulting` — Business Accelerator
+ * - `dfy` — Full Stack OS (Done-For-You)
+ * - `retainer` — Systems Accelerator (Continuation Retainer)
+ * - `null` — none
+ */
+export type ConsultingTier = 'consulting' | 'dfy' | 'retainer';
 
 export interface Organization {
   id: string;
@@ -164,6 +170,20 @@ export interface OwnerOrgNotice {
   body: string;
   created_at: string;
   read?: boolean;
+  /** Optional CTA for fulfillment VSL / automation notices (backend may omit). */
+  cta_url?: string | null;
+  cta_label?: string | null;
+}
+
+/** Portal-facing notice row (client org members). */
+export interface PortalNotice {
+  id: string;
+  title: string;
+  body: string;
+  created_at?: string;
+  read?: boolean;
+  cta_url?: string | null;
+  cta_label?: string | null;
 }
 
 export interface GlobalSettings {
