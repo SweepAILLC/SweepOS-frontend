@@ -96,6 +96,13 @@ interface KpiCommandCenterPanelProps {
   /** Organic only: heading and one-line description, when shown somewhere other than Funnels. */
   title?: string;
   subtitle?: string;
+  /**
+   * Organic only: the parent owns the Calendar / Grid choice (the Funnels header switcher).
+   * Leave out to let the panel show its own switcher.
+   */
+  view?: 'calendar' | 'grid';
+  /** Organic only: the parent already shows the page title and view switcher, so hide this panel's. */
+  embedded?: boolean;
 }
 
 export default function KpiCommandCenterPanel({
@@ -104,11 +111,14 @@ export default function KpiCommandCenterPanel({
   hideTeam = false,
   title,
   subtitle,
+  view: controlledView,
+  embedded = false,
 }: KpiCommandCenterPanelProps = {}) {
   const isOrganic = variant === 'organic';
   const showTeam = isOrganic && !hideTeam;
   const router = useRouter();
-  const [view, setView] = useState<ViewId>('calendar');
+  const [ownView, setView] = useState<ViewId>('calendar');
+  const view: ViewId = isOrganic && controlledView ? controlledView : ownView;
   const [entries, setEntries] = useState<KpiDailyEntry[]>([]);
   const [rollups, setRollups] = useState<KpiMonthlyRollup[]>([]);
   const [benchmarks, setBenchmarks] = useState<KpiBenchmarks | null>(null);
@@ -148,6 +158,11 @@ export default function KpiCommandCenterPanel({
   // else that rep's own EOD rows — their logging pattern and consistency.
   const [repFilter, setRepFilter] = useState<string | null>(null);
   const [salesReps, setSalesReps] = useState<TeamMember[]>([]);
+  // Lets the team cards tell apart two people with the same display name.
+  const repEmails = useMemo(
+    () => Object.fromEntries(salesReps.map((r) => [r.user_id, r.email])),
+    [salesReps],
+  );
 
   const visibleMonth = useMemo(() => monthFromYmd(rangeEnd), [rangeEnd]);
   const visibleWindowLabel = monthTitle(visibleMonth.year, visibleMonth.month);
@@ -180,6 +195,13 @@ export default function KpiCommandCenterPanel({
     setEntries([]);
     setRepFilter(next);
   };
+
+  // The rep filter only exists on the calendar; when the parent switches to Grid, drop it
+  // (the panel's own switcher does the same in setViewAndUrl).
+  useEffect(() => {
+    if (controlledView && controlledView !== 'calendar' && repFilter) changeRepFilter(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on a parent view change
+  }, [controlledView]);
 
   // Deep-link: /?tab=kpi_command_center&view=settings|calendar|by-rep|grid
   useEffect(() => {
@@ -416,6 +438,7 @@ export default function KpiCommandCenterPanel({
 
   return (
     <div className="w-full space-y-4">
+      {embedded && isOrganic ? null : (
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
@@ -464,6 +487,7 @@ export default function KpiCommandCenterPanel({
           </div>
         </div>
       </div>
+      )}
 
       {isOrganic && (
         // Range-level rates, shaded by the same benchmark tiers as the calendar's Color by.
@@ -515,7 +539,9 @@ export default function KpiCommandCenterPanel({
                   <option value="">All (org + team EODs)</option>
                   {salesReps.map((r) => (
                     <option key={r.user_id} value={r.user_id}>
-                      {r.name}
+                      {r.email && salesReps.some((o) => o.user_id !== r.user_id && o.name === r.name)
+                        ? `${r.name} (${r.email})`
+                        : r.name}
                     </option>
                   ))}
                 </select>
@@ -525,6 +551,13 @@ export default function KpiCommandCenterPanel({
         )}
 
         <div className="flex-1 min-w-0" />
+
+        {embedded && isOrganic && (loading || refreshing || softUpdating) ? (
+          <span className="inline-flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
+            <span className="inline-block h-2 w-2 rounded-full bg-sky-500 animate-pulse" />
+            {loading ? 'Loading…' : refreshing ? 'Refreshing…' : 'Updating…'}
+          </span>
+        ) : null}
 
         <button
           type="button"
@@ -625,6 +658,7 @@ export default function KpiCommandCenterPanel({
                     range={pageStart && pageEnd ? { start: pageStart, end: pageEnd } : null}
                     onAttentionChange={setTeamAttention}
                     onlyUserId={repFilter}
+                    emailById={repEmails}
                     onOpenRoster={() =>
                       void router.push({ pathname: '/', query: { tab: 'settings', section: 'team' } }, undefined, {
                         shallow: true,

@@ -211,7 +211,10 @@ export default function TeamOverviewView({
   onAttentionChange,
   onlyUserId = null,
   range = null,
+  emailById,
 }: {
+  /** user_id → email, to tell apart two people with the same display name. */
+  emailById?: Record<string, string | null>;
   /** Page date range (Funnels → Organic): any inclusive span; overrides `month`. */
   range?: { start: string; end: string } | null;
   /** Organic calendar rep filter: show just this person's card (null = everyone). */
@@ -296,6 +299,25 @@ export default function TeamOverviewView({
     [data, onlyUserId],
   );
 
+  // The team's real EOD rate for the cards on screen (not how far through the period we are).
+  const eodTotals = useMemo(() => {
+    let submitted = 0;
+    let required = 0;
+    for (const m of members) {
+      if (!m.eod) continue;
+      submitted += m.eod.submitted_days;
+      required += m.eod.required_days;
+    }
+    return required > 0 ? { submitted, required } : null;
+  }, [members]);
+
+  // Names that more than one person shares; those cards also show the email.
+  const sharedNames = useMemo(() => {
+    const seen = new Map<string, number>();
+    for (const m of data?.members ?? []) seen.set(m.name, (seen.get(m.name) ?? 0) + 1);
+    return new Set(Array.from(seen).filter(([, n]) => n > 1).map(([name]) => name));
+  }, [data]);
+
   return (
     <div className="space-y-3">
       <div className="glass-card rounded-xl border border-white/10 px-3 py-2.5 flex flex-wrap items-center gap-2">
@@ -310,9 +332,13 @@ export default function TeamOverviewView({
           nextDisabled={isCurrent}
         />
         )}
-        {data && isCurrent ? (
-          <span className="text-[10px] text-gray-500 dark:text-gray-400">
-            {Math.round(data.pace * 100)}% of required days in
+        {eodTotals ? (
+          <span
+            className="text-xs text-gray-500 dark:text-gray-400"
+            title="Days with an EOD submitted, out of the days one was required, across the people below"
+          >
+            EODs in: {eodTotals.submitted} of {eodTotals.required} required days (
+            {Math.round((eodTotals.submitted / eodTotals.required) * 100)}%)
           </span>
         ) : null}
         <span className="ml-auto flex flex-wrap items-center gap-3 text-[10px] text-gray-500 dark:text-gray-400">
@@ -350,7 +376,12 @@ export default function TeamOverviewView({
               }`}
             >
               <div className="flex items-baseline justify-between gap-2">
-                <div className="font-semibold text-gray-900 dark:text-gray-100 truncate">{m.name}</div>
+                <div className="min-w-0 truncate">
+                  <span className="font-semibold text-gray-900 dark:text-gray-100">{m.name}</span>
+                  {sharedNames.has(m.name) && emailById?.[m.user_id] ? (
+                    <span className="ml-1.5 text-xs text-gray-500 dark:text-gray-400">{emailById[m.user_id]}</span>
+                  ) : null}
+                </div>
                 <div className="text-[11px] text-gray-500 dark:text-gray-400">{ROLE_LABEL[m.team_role] ?? m.team_role}</div>
               </div>
 

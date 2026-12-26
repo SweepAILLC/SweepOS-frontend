@@ -351,6 +351,9 @@ export default function FunnelDashboard({
   useEffect(() => {
     if (wantsSnapshots(router.query.funnelView)) setView('snapshots');
   }, [router.query.funnelView]);
+  // Organic's non-Snapshots view: the daily calendar or the grid. One header switcher
+  // (Calendar | Grid | Snapshots) drives both this and `view`.
+  const [organicView, setOrganicView] = useState<'calendar' | 'grid'>('calendar');
   // Owners/admins: business economics for the scorecard's break-even rows (403 for members → none).
   // Only the all-funnels scorecard shows those rows, so a funnel or Organic view skips the call.
   const [economics, setEconomics] = useState<BusinessEconomics | null>(null);
@@ -545,38 +548,60 @@ export default function FunnelDashboard({
           </span>
           )}
           {hasSnapshots ? (
-            <div className="inline-flex rounded-lg border border-white/10 bg-white/5 p-0.5" role="tablist" aria-label="Funnel view">
-              {(
-                [
-                  ['scorecard', isOrganicView ? 'KPI grid' : 'Scorecard'],
-                  ['snapshots', '📸 Snapshots'],
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeView === id}
-                  onClick={() => setView(id)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-medium ${
-                    activeView === id
-                      ? 'bg-indigo-500/20 text-indigo-700 dark:text-indigo-200'
-                      : 'text-gray-600 dark:text-gray-300 hover:bg-white/10'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
+            <div
+              className="inline-flex rounded-lg border border-white/10 bg-white/5 p-0.5"
+              role="tablist"
+              aria-label={isOrganicView ? 'Organic view' : 'Funnel view'}
+            >
+              {(isOrganicView
+                ? ([
+                    ['calendar', 'Calendar'],
+                    ['grid', 'Grid'],
+                    ['snapshots', 'Snapshots'],
+                  ] as const)
+                : ([
+                    ['scorecard', 'Scorecard'],
+                    ['snapshots', 'Snapshots'],
+                  ] as const)
+              ).map(([id, label]) => {
+                const selected =
+                  id === 'calendar' || id === 'grid'
+                    ? activeView === 'scorecard' && organicView === id
+                    : activeView === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => {
+                      if (id === 'calendar' || id === 'grid') {
+                        setOrganicView(id);
+                        setView('scorecard');
+                      } else {
+                        setView(id);
+                      }
+                    }}
+                    className={`rounded-md px-2.5 py-1 text-xs font-medium ${
+                      selected
+                        ? 'bg-sky-500/20 text-sky-800 dark:text-sky-200'
+                        : 'text-gray-600 dark:text-gray-300 hover:bg-white/10'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
             </div>
           ) : null}
-          {hasSnapshots ? null : (
+          {hasSnapshots && !isOrganicView ? null : (
           <button
             type="button"
             onClick={() => setTargetsOpen(true)}
             title="Org KPI targets and closer targets — the same from every view"
-            className="rounded-lg border border-indigo-400/40 bg-indigo-500/10 px-2.5 py-1.5 text-xs font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/20"
+            className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-white/10"
           >
-            🎯 Targets
+            Targets
           </button>
           )}
           {funnelId ? (
@@ -622,23 +647,27 @@ export default function FunnelDashboard({
           ) : null}
           {paneSeen('scorecard') ? (
             <div hidden={activeView === 'snapshots'} className="space-y-4">
+          {/* The model only feeds the grid's targets, so its picker lives on Grid alone. Kept
+              mounted (hidden) on Calendar so the chosen snapshot survives a switch. */}
+          <div hidden={organicView !== 'grid'}>
           <div className="glass-card rounded-xl border border-white/10 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-            <div className="text-[11px] text-gray-500 dark:text-gray-400">
-              <span className="font-semibold uppercase tracking-wide">Financial model</span>
+            <div className="text-xs text-gray-500 dark:text-gray-400">
               {organicSnapshot
-                ? ' · targets show under each month in Grid view'
-                : ' · pick a snapshot in Compare to, or build one in Snapshots'}
+                ? 'Targets from this snapshot show under each month.'
+                : 'Pick a snapshot to show its targets under each month, or build one in Snapshots.'}
             </div>
             <FunnelSnapshotPicker
               mode="organic_dm"
               funnelId={null}
+              label="Model"
               noneLabel="No model"
               onChange={setOrganicSnapshot}
               refreshKey={pickerRefreshN}
               preferId={pickerRefresh.preferId}
             />
           </div>
-          <KpiCommandCenterPanel variant="organic" organicModel={organicSnapshot} />
+          </div>
+          <KpiCommandCenterPanel variant="organic" organicModel={organicSnapshot} view={organicView} embedded />
             </div>
           ) : null}
         </>
@@ -983,7 +1012,7 @@ export default function FunnelDashboard({
           onRenamed={(name) => setFunnels((prev) => prev.map((f) => (f.id === funnelId ? { ...f, name } : f)))}
         />
       ) : null}
-      {targetsOpen && !hasSnapshots ? <TargetsModal onClose={() => setTargetsOpen(false)} /> : null}
+      {targetsOpen && (!hasSnapshots || isOrganicView) ? <TargetsModal onClose={() => setTargetsOpen(false)} /> : null}
     </div>
   );
 }
