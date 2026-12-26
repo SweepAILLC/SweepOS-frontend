@@ -119,7 +119,7 @@ function OrgTerminalTrendChart({ periods }: { periods: HealthTrendPeriod[] }) {
               type="monotone"
               dataKey="show_up_rate_pct"
               name="Show-up %"
-              stroke="#8b5cf6"
+              stroke="#ec4899"
               strokeWidth={2}
               dot={false}
               connectNulls

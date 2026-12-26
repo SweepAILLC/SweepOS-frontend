@@ -123,7 +123,7 @@ export default function TemplatesSection({ profile, update }: SectionProps) {
               onClick={() => updateWritingSample(idx, { format: 'html' })}
               className={`px-3 py-1.5 font-medium border-l border-gray-300 dark:border-white/10 transition-colors ${
                 fmt === 'html'
-                  ? 'bg-violet-600 text-white'
+                  ? 'bg-primary-600 text-white'
                   : 'bg-transparent text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5'
               }`}
             >

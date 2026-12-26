@@ -591,7 +591,7 @@ export default function PlaybookCard({ rule, onSaved, previewClientId, embedded 
                   onClick={() => setPreviewView('rendered')}
                   className={`px-2 py-0.5 ${
                     previewView === 'rendered'
-                      ? 'bg-violet-600 text-white'
+                      ? 'bg-primary-600 text-white'
                       : 'bg-transparent text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
                   } ${!preview.html ? 'opacity-40 cursor-not-allowed' : ''}`}
                   title={preview.html ? 'Render the HTML body the worker will send' : 'No HTML in this draft'}
@@ -605,7 +605,7 @@ export default function PlaybookCard({ rule, onSaved, previewClientId, embedded 
                   onClick={() => setPreviewView('plain')}
                   className={`px-2 py-0.5 border-l border-gray-300 dark:border-gray-600 ${
                     previewView === 'plain'
-                      ? 'bg-violet-600 text-white'
+                      ? 'bg-primary-600 text-white'
                       : 'bg-transparent text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
                   }`}
                 >
@@ -619,7 +619,7 @@ export default function PlaybookCard({ rule, onSaved, previewClientId, embedded 
                   onClick={() => setPreviewView('source')}
                   className={`px-2 py-0.5 border-l border-gray-300 dark:border-gray-600 ${
                     previewView === 'source'
-                      ? 'bg-violet-600 text-white'
+                      ? 'bg-primary-600 text-white'
                       : 'bg-transparent text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
                   } ${!preview.html ? 'opacity-40 cursor-not-allowed' : ''}`}
                 >

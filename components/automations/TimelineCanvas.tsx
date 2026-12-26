@@ -899,7 +899,7 @@ function CanvasHeader({
             type="button"
             onClick={() => void runTest()}
             disabled={testing}
-            className="shrink-0 inline-flex items-center justify-center rounded-lg bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-violet-500 disabled:opacity-60"
+            className="shrink-0 inline-flex items-center justify-center rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-primary-700 disabled:opacity-60"
           >
             {testing ? 'Sending…' : 'Send test'}
           </button>

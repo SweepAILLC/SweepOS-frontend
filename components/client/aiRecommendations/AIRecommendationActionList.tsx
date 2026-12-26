@@ -65,7 +65,7 @@ export default function AIRecommendationActionList({
               checked={action.completed}
               disabled={pendingIds.has(action.id)}
               onChange={(e) => onToggle(action.id, e.target.checked)}
-              className={`rounded border-gray-300 text-violet-600 focus:ring-primary-500 disabled:opacity-50 ${
+              className={`rounded border-gray-300 text-primary-600 focus:ring-primary-500 disabled:opacity-50 ${
                 compact ? 'mt-0.5 h-3.5 w-3.5' : 'mt-0.5 h-4 w-4'
               }`}
             />

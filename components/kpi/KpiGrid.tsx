@@ -378,7 +378,7 @@ export default function KpiGrid({
             </select>
           </label>
           {savingDate && (
-            <span className="text-xs text-primary-500">Saving {savingDate}…</span>
+            <span className="text-xs text-primary-600 dark:text-primary-400">Saving {savingDate}…</span>
           )}
           {saveError && (
             <span className="text-xs text-red-500">{saveError}</span>
@@ -569,7 +569,7 @@ export default function KpiGrid({
                                     e.stopPropagation();
                                     setContributorsDate(d);
                                   }}
-                                  className="text-[10px] text-primary-500 hover:text-primary-400 underline"
+                                  className="text-[10px] text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300 underline"
                                   title="View which clients contributed"
                                 >
                                   who?
@@ -586,7 +586,7 @@ export default function KpiGrid({
                                     e.stopPropagation();
                                     setBookedPickerDate(d);
                                   }}
-                                  className="text-[10px] text-primary-500 hover:text-primary-400 underline"
+                                  className="text-[10px] text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300 underline"
                                   title="Tag which specific clients you booked"
                                 >
                                   {entry.setter_booked_client_ids?.length ? 'tagged' : 'tag'}
@@ -608,14 +608,14 @@ export default function KpiGrid({
               {visibleRollups.map((r) => (
                 <tr
                   key={r.period_label}
-                  className="border-t border-gray-200 dark:border-white/20 bg-primary-500/10 font-medium"
+                  className="border-t border-gray-200 dark:border-white/20 bg-gray-500/10 font-medium"
                 >
                   {COLUMNS.map((col, i) => {
                     if (i === 0) {
                       return (
                         <td
                           key={col.key}
-                          className={`px-2 py-2 whitespace-nowrap ${stickyDateColClass('z-20 bg-primary-100 dark:bg-primary-950')}`}
+                          className={`px-2 py-2 whitespace-nowrap ${stickyDateColClass('z-20 bg-gray-100 dark:bg-gray-800')}`}
                           colSpan={2}
                         >
                           {r.period_label} totals ({r.days_with_data}d)
@@ -639,14 +639,14 @@ export default function KpiGrid({
                     return (
                       <tr
                         key={`model-${r.period_label}`}
-                        className="border-t border-violet-300/40 dark:border-violet-400/20 bg-violet-500/10 text-violet-800 dark:text-violet-200"
+                        className="border-t border-primary-300/40 dark:border-primary-400/20 bg-primary-500/10 text-primary-800 dark:text-primary-200"
                       >
                         {COLUMNS.map((col, i) => {
                           if (i === 0) {
                             return (
                               <td
                                 key={col.key}
-                                className={`px-2 py-2 whitespace-nowrap font-medium ${stickyDateColClass('z-20 bg-violet-100 dark:bg-violet-950')}`}
+                                className={`px-2 py-2 whitespace-nowrap font-medium ${stickyDateColClass('z-20 bg-primary-100 dark:bg-primary-950')}`}
                                 colSpan={2}
                                 title={`Snapshot "${model.name}" prorated to ${days} day${days === 1 ? '' : 's'} of ${r.period_label}`}
                               >

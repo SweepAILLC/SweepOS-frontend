@@ -152,7 +152,7 @@ export default function KpiCsvImportModal({ open, onClose, onImported }: Props) 
               }`}
             >
               <p className="text-sm text-gray-600 dark:text-gray-300">
-                Drop a CSV here, or <span className="font-medium text-primary-500">click to browse</span>
+                Drop a CSV here, or <span className="font-medium text-primary-600 dark:text-primary-400">click to browse</span>
               </p>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Max 500 rows · date required</p>
               <input

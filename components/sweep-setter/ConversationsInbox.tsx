@@ -765,13 +765,13 @@ function ThreadRow({
       onClick={onOpen}
       aria-label={`${name(t)}, ${chip.label}`}
       className={`relative w-full text-left px-4 py-3 border-b border-gray-200/60 dark:border-white/5 transition-colors ${
-        active ? 'bg-violet-500/10' : unread ? 'bg-sky-500/[0.07] hover:bg-sky-500/10' : 'hover:bg-gray-500/5'
+        active ? 'bg-primary-500/15' : unread ? 'bg-primary-500/[0.05] hover:bg-primary-500/10' : 'hover:bg-gray-500/5'
       } ${state === 'not_lead' ? 'opacity-60' : ''}`}
     >
-      {unread ? <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-sky-500" /> : null}
+      {unread ? <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-primary-500" /> : null}
       <div className="flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-1.5">
-          {unread ? <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-sky-500" /> : null}
+          {unread ? <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-primary-500" /> : null}
           <span
             className={`truncate text-sm ${
               unread ? 'font-bold text-gray-900 dark:text-white' : 'font-medium text-gray-900 dark:text-gray-100'
@@ -786,7 +786,7 @@ function ThreadRow({
               <Avatar member={owner} size="xs" />
             </span>
           ) : null}
-          <span className={`text-xs ${unread ? 'font-semibold text-sky-600 dark:text-sky-400' : 'text-gray-500'}`}>
+          <span className={`text-xs ${unread ? 'font-semibold text-primary-700 dark:text-primary-300' : 'text-gray-500'}`}>
             {ago(t.last_message_at)}
           </span>
         </span>
@@ -1268,7 +1268,7 @@ function ThreadView({
           )}
           <div className="flex items-center gap-3">
             {t.awaiting_reply && t.is_lead && !t.unread ? (
-              <button type="button" onClick={onMarkUnread} className="text-xs font-medium text-sky-600 hover:underline dark:text-sky-400">
+              <button type="button" onClick={onMarkUnread} className="text-xs font-medium text-primary-700 hover:underline dark:text-primary-300">
                 Mark unread
               </button>
             ) : null}

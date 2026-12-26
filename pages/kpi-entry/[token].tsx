@@ -292,7 +292,7 @@ function KpiEntryFormClient() {
     return (
       <SurveyShell>
         <div className="rounded-xl border border-white/10 bg-white/5 p-8 text-center space-y-3">
-          <div className="mx-auto h-8 w-8 rounded-full border-2 border-primary-400/40 border-t-indigo-300 animate-spin" />
+          <div className="mx-auto h-8 w-8 rounded-full border-2 border-primary-400/40 border-t-primary-300 animate-spin" />
           <p className="text-sm text-gray-200 font-medium">Submitting…</p>
           <p className="text-xs text-gray-500">Adding your numbers to today&apos;s totals.</p>
         </div>

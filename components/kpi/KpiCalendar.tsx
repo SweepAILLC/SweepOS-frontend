@@ -810,7 +810,7 @@ export default function KpiCalendar({
                 <button
                   type="button"
                   onClick={() => setShowContributors(true)}
-                  className="text-primary-500 hover:text-primary-400 underline"
+                  className="text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300 underline"
                 >
                   who contributed?
                 </button>

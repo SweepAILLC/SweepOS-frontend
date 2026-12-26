@@ -69,7 +69,7 @@ export interface ClientRoadmapViewProps {
 
 const card = 'glass-card rounded-xl border border-gray-200 dark:border-white/10';
 const fieldCls =
-  'w-full rounded-md border border-violet-400/60 bg-white dark:bg-gray-900 px-2 py-1 text-sm text-gray-900 dark:text-gray-100 outline-none focus:ring-1 focus:ring-primary-500';
+  'w-full rounded-md border border-primary-400/60 bg-white dark:bg-gray-900 px-2 py-1 text-sm text-gray-900 dark:text-gray-100 outline-none focus:ring-1 focus:ring-primary-500';
 
 const PACE_STYLE: Record<PaceStatus, { box: string; dot: string; text: string }> = {
   ahead: { box: 'bg-emerald-500/15 border-emerald-400/40', dot: 'bg-emerald-500', text: 'text-emerald-900 dark:text-emerald-100' },

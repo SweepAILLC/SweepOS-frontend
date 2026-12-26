@@ -440,7 +440,7 @@ export default function ClientProfileRail({
                     {payment.type === 'manual_payment' ? (
                       <span className="ml-1 text-primary-600 dark:text-primary-400">(M)</span>
                     ) : payment.type === 'whop' ? (
-                      <span className="ml-1 text-violet-600 dark:text-violet-400">(W)</span>
+                      <span className="ml-1 text-amber-600 dark:text-amber-400">(W)</span>
                     ) : null}
                   </span>
                   <span
