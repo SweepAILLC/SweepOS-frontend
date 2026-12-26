@@ -211,16 +211,23 @@ function SettingsModal({
               { key: 'steps', label: 'Steps', count: funnel.steps?.length ?? 0 },
             ]}
           />
+          {/* Both panels stay mounted (the inactive one hidden) so switching tabs
+              keeps unsaved edits in either form. */}
           <div
             role="tabpanel"
-            id={`funnel-settings-panel-${section}`}
-            aria-labelledby={`funnel-settings-tab-${section}`}
+            id="funnel-settings-panel-details"
+            aria-labelledby="funnel-settings-tab-details"
+            hidden={section !== 'details'}
           >
-            {section === 'details' ? (
-              <FunnelOverviewTab funnel={funnel} onReload={() => void load()} onRenamed={onRenamed} />
-            ) : (
-              <FunnelStepsTab funnel={funnel} onReload={() => void load()} />
-            )}
+            <FunnelOverviewTab funnel={funnel} onReload={() => void load()} onRenamed={onRenamed} />
+          </div>
+          <div
+            role="tabpanel"
+            id="funnel-settings-panel-steps"
+            aria-labelledby="funnel-settings-tab-steps"
+            hidden={section !== 'steps'}
+          >
+            <FunnelStepsTab funnel={funnel} onReload={() => void load()} />
           </div>
         </>
       ) : !error ? (
