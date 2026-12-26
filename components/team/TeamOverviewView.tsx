@@ -266,12 +266,26 @@ export default function TeamOverviewView({
     setAnchor(toYmd(d));
   };
 
-  // Names that more than one person shares; those people also show their email.
+  // Names that more than one person shares, where their emails tell them apart. (One person
+  // can hold two accounts with the same email in different orgs; the email adds nothing then.)
   const sharedNames = useMemo(() => {
-    const seen = new Map<string, number>();
-    for (const m of data?.members ?? []) seen.set(m.name, (seen.get(m.name) ?? 0) + 1);
-    return new Set(Array.from(seen).filter(([, n]) => n > 1).map(([name]) => name));
-  }, [data]);
+    const emailsByName = new Map<string, Set<string>>();
+    const countByName = new Map<string, number>();
+    for (const m of data?.members ?? []) {
+      countByName.set(m.name, (countByName.get(m.name) ?? 0) + 1);
+      const email = emailById?.[m.user_id];
+      if (email) {
+        const set = emailsByName.get(m.name) ?? new Set<string>();
+        set.add(email.toLowerCase());
+        emailsByName.set(m.name, set);
+      }
+    }
+    return new Set(
+      Array.from(countByName)
+        .filter(([name, n]) => n > 1 && (emailsByName.get(name)?.size ?? 0) > 1)
+        .map(([name]) => name),
+    );
+  }, [data, emailById]);
   const emailFor = (m: TeamOverviewMember): string | null =>
     sharedNames.has(m.name) ? emailById?.[m.user_id] ?? null : null;
 

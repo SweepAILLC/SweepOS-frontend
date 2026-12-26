@@ -75,6 +75,15 @@ function applyMonthRange(
   };
 }
 
+/** A rep's name, plus their email when another rep shares the name but not the email. */
+function repOptionLabel(rep: TeamMember, all: TeamMember[]): string {
+  const email = (rep.email ?? '').toLowerCase();
+  const clash =
+    email !== '' &&
+    all.some((o) => o.user_id !== rep.user_id && o.name === rep.name && (o.email ?? '').toLowerCase() !== email);
+  return clash ? `${rep.name} (${rep.email})` : rep.name;
+}
+
 /** Entry fields the Funnels Organic calendar leaves out. */
 const ORGANIC_HIDDEN_FIELDS = ['offers_made', 'inboxes_checked'];
 
@@ -539,9 +548,7 @@ export default function KpiCommandCenterPanel({
                   <option value="">All (org + team EODs)</option>
                   {salesReps.map((r) => (
                     <option key={r.user_id} value={r.user_id}>
-                      {r.email && salesReps.some((o) => o.user_id !== r.user_id && o.name === r.name)
-                        ? `${r.name} (${r.email})`
-                        : r.name}
+                      {repOptionLabel(r, salesReps)}
                     </option>
                   ))}
                 </select>
