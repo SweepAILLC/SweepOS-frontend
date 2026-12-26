@@ -37,7 +37,7 @@ export default function LeadAnswersCell({ answers }: { answers?: Record<string, 
         <dl className="space-y-1.5 max-h-96 overflow-y-auto pr-1">
           {entries.map(([k, v]) => (
             <div key={k}>
-              <dt className="text-[10px] uppercase tracking-wide text-gray-500 dark:text-gray-400">
+              <dt className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
                 {k}
               </dt>
               <dd className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap break-words">
@@ -56,7 +56,7 @@ export default function LeadAnswersCell({ answers }: { answers?: Record<string, 
           type="button"
           onClick={() => setExpanded((open) => !open)}
           aria-expanded={expanded}
-          className="mt-1 block text-[11px] text-primary-600 dark:text-primary-400 hover:underline"
+          className="mt-1 block text-xs text-primary-600 dark:text-primary-400 hover:underline"
         >
           {expanded ? 'Show less' : 'Show more'}
         </button>

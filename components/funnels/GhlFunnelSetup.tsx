@@ -60,7 +60,7 @@ function CopyButton({ value, label = 'Copy' }: { value: string; label?: string }
 function CopyRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="space-y-1 min-w-0">
-      <span className="block text-[11px] text-gray-500 dark:text-gray-400">{label}</span>
+      <span className="block text-xs text-gray-500 dark:text-gray-400">{label}</span>
       <div className="flex items-center gap-2 min-w-0">
         <code className="flex-1 min-w-0 truncate rounded bg-gray-100 dark:bg-gray-800 px-2 py-1 text-xs font-mono text-gray-800 dark:text-gray-100">
           {value}
@@ -81,7 +81,7 @@ function Card({ step, title, optional, children }: { step: number; title: string
     <section className="glass-card h-full min-w-0 p-4 sm:p-5 space-y-3">
       <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
         {step}. {title}
-        {optional ? <span className="ml-2 text-[11px] font-normal text-gray-500 dark:text-gray-400">Optional</span> : null}
+        {optional ? <span className="ml-2 text-xs font-normal text-gray-500 dark:text-gray-400">Optional</span> : null}
       </h3>
       {children}
     </section>
@@ -131,7 +131,7 @@ function VisitorCard({ funnel, mode }: { funnel: Funnel; mode: GhlFunnelSetupPro
         paste this into <span className="font-medium">Head tracking code</span>, and save. It covers every step of the funnel.
       </p>
       <div className="relative">
-        <pre className="max-h-48 overflow-auto rounded-md bg-gray-900 text-gray-100 p-3 pr-28 text-[11px] leading-relaxed">
+        <pre className="max-h-48 overflow-auto rounded-md bg-gray-900 text-gray-100 p-3 pr-28 text-xs leading-relaxed">
           <code>{snippet}</code>
         </pre>
         <div className="absolute right-2 top-2">
@@ -217,7 +217,7 @@ function WebhookCard({ funnel, canManage }: { funnel: Funnel; canManage: boolean
         <CopyRow label="Custom data: sweep_event" value="opt_in" />
         <CopyRow label="Custom data: sweep_funnel_id" value={funnel.id} />
         <div className="space-y-1 min-w-0">
-          <span className="block text-[11px] text-gray-500 dark:text-gray-400">Header: {GHL_WEBHOOK_SECRET_HEADER}</span>
+          <span className="block text-xs text-gray-500 dark:text-gray-400">Header: {GHL_WEBHOOK_SECRET_HEADER}</span>
           <div className="flex items-center gap-2 min-w-0">
             {secret ? (
               <>
@@ -244,9 +244,9 @@ function WebhookCard({ funnel, canManage }: { funnel: Funnel; canManage: boolean
           </div>
         </div>
         {secret ? (
-          <p className="text-[11px] text-amber-700 dark:text-amber-300">Copy it now. Sweep won&apos;t show this secret again.</p>
+          <p className="text-xs text-amber-700 dark:text-amber-300">Copy it now. Sweep won&apos;t show this secret again.</p>
         ) : null}
-        {error ? <p className="text-[11px] text-red-600 dark:text-red-400">{error}</p> : null}
+        {error ? <p className="text-xs text-red-600 dark:text-red-400">{error}</p> : null}
       </div>
       <p className="flex items-start gap-2 text-xs text-gray-700 dark:text-gray-200">
         <StatusDot tone={lastHook ? 'good' : 'wait'} />

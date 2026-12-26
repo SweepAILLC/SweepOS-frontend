@@ -48,7 +48,7 @@ export default function FunnelVideoTrackingCard({ funnel }: { funnel: Funnel }) 
         />
       </div>
       <div className="relative">
-        <pre className="max-h-48 overflow-auto rounded-md bg-gray-900 text-gray-100 p-3 pr-28 text-[11px] leading-relaxed">
+        <pre className="max-h-48 overflow-auto rounded-md bg-gray-900 text-gray-100 p-3 pr-28 text-xs leading-relaxed">
           <code>{snippet}</code>
         </pre>
         <button

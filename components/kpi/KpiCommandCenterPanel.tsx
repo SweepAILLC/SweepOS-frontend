@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { apiClient } from '@/lib/api';
 import { formatApiError } from '@/lib/apiError';
@@ -15,10 +14,8 @@ import type {
 import { DEFAULT_THRESHOLDS } from '@/lib/kpiBenchmarks';
 import KpiGrid from './KpiGrid';
 import KpiCalendar, { COLOR_METRICS } from './KpiCalendar';
-import KpiBenchmarkSettings from './KpiBenchmarkSettings';
 import KpiFlagsBanner from './KpiFlagsBanner';
 import KpiCsvImportModal from './KpiCsvImportModal';
-import KpiRepPerformancePanel from './KpiRepPerformancePanel';
 import KpiRateTiles from './KpiRateTiles';
 import MonthNavigator from './MonthNavigator';
 import TeamOverviewView, { type TeamAttentionItem } from '@/components/team/TeamOverviewView';
@@ -28,7 +25,7 @@ import { addDays, formatRange } from '@/lib/dateRange';
 import { disambiguatingEmail } from '@/lib/teamNames';
 import type { FunnelSimulatorScenario } from '@/types/funnelSimulator';
 
-type ViewId = 'calendar' | 'grid' | 'by-rep' | 'settings';
+type ViewId = 'calendar' | 'grid';
 
 function toYmd(d: Date): string {
   const y = d.getFullYear();
@@ -85,14 +82,13 @@ function repOptionLabel(rep: TeamMember, all: TeamMember[], emailById: Record<st
 /** Entry fields the Funnels Organic calendar leaves out. */
 const ORGANIC_HIDDEN_FIELDS = ['offers_made', 'inboxes_checked'];
 
+/**
+ * The organic daily-KPI panel: Funnels → Organic and the Sales Dashboard's DMs tab. Calendar
+ * and range grid, offers/inboxes hidden, no URL writes. (The old Sales KPIs variant with By Rep
+ * and Benchmarks was unmounted and is gone; those live in Settings → Team.)
+ */
 interface KpiCommandCenterPanelProps {
-  /**
-   * 'sales' (default): the Sales KPIs tab — calendar + monthly grid, By Rep, Benchmarks.
-   * 'organic': embedded in the Funnels tab when Organic is selected — calendar only,
-   * settings labelled Targets, no By Rep, no grid, offers/inboxes hidden, no URL writes.
-   */
-  variant?: 'sales' | 'organic';
-  /** Organic only: a Funnels-tab snapshot whose targets the grid shows under each month. */
+  /** A Funnels-tab snapshot whose targets the grid shows under each month. */
   organicModel?: FunnelSimulatorScenario | null;
   /**
    * Organic only: leave out team data (the team cards under the calendar, the rep filter and the
@@ -113,7 +109,6 @@ interface KpiCommandCenterPanelProps {
 }
 
 export default function KpiCommandCenterPanel({
-  variant = 'sales',
   organicModel = null,
   hideTeam = false,
   title,
@@ -121,11 +116,10 @@ export default function KpiCommandCenterPanel({
   view: controlledView,
   embedded = false,
 }: KpiCommandCenterPanelProps = {}) {
-  const isOrganic = variant === 'organic';
-  const showTeam = isOrganic && !hideTeam;
+  const showTeam = !hideTeam;
   const router = useRouter();
   const [ownView, setView] = useState<ViewId>('calendar');
-  const view: ViewId = isOrganic && controlledView ? controlledView : ownView;
+  const view: ViewId = controlledView ?? ownView;
   const [entries, setEntries] = useState<KpiDailyEntry[]>([]);
   const [rollups, setRollups] = useState<KpiMonthlyRollup[]>([]);
   const [benchmarks, setBenchmarks] = useState<KpiBenchmarks | null>(null);
@@ -152,7 +146,7 @@ export default function KpiCommandCenterPanel({
   // Funnels → Organic: the Funnels tab's date range (header picker) drives this panel —
   // entries, calendar months, grid, flags and team cards. No month arrows of its own.
   const pageDateRange = useOptionalDateRange();
-  const pageRange = isOrganic && pageDateRange ? pageDateRange.range : null;
+  const pageRange = pageDateRange ? pageDateRange.range : null;
   // "All time" (no start) is capped to the year ending on the range's end, the same window the
   // backend caps open ranges to; the toolbar shows the real dates. (Funnels never sends one.)
   const pageStart = pageRange ? pageRange.start ?? addDays(pageRange.end, -364) : null;
@@ -206,22 +200,11 @@ export default function KpiCommandCenterPanel({
   };
 
   // The rep filter only exists on the calendar; when the parent switches to Grid, drop it
-  // (the panel's own switcher does the same in setViewAndUrl).
+  // (the panel's own switcher does the same in changeView).
   useEffect(() => {
     if (controlledView && controlledView !== 'calendar' && repFilter) changeRepFilter(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only on a parent view change
   }, [controlledView]);
-
-  // Deep-link: /?tab=kpi_command_center&view=settings|calendar|by-rep|grid
-  useEffect(() => {
-    if (!router.isReady || isOrganic) return;
-    const v = router.query.view;
-    if (v === 'settings' || v === 'calendar' || v === 'by-rep') {
-      setView(v);
-    } else if (v === 'grid') {
-      setView('calendar');
-    }
-  }, [router.isReady, router.query.view, isOrganic]);
 
   const loadCore = useCallback(async () => {
     const gen = ++loadGen.current;
@@ -402,17 +385,9 @@ export default function KpiCommandCenterPanel({
     }, 80);
   }, []);
 
-  const setViewAndUrl = (v: ViewId) => {
+  const changeView = (v: ViewId) => {
     if (v !== 'calendar' && repFilter) changeRepFilter(null);
     setView(v);
-    // Embedded on the Funnels tab: never rewrite the URL to the Sales KPIs tab.
-    if (router.isReady && !isOrganic) {
-      void router.replace(
-        { pathname: '/', query: { tab: 'kpi_command_center', view: v } },
-        undefined,
-        { shallow: true }
-      );
-    }
   };
 
   const upsertEntry = useCallback(async (
@@ -447,43 +422,32 @@ export default function KpiCommandCenterPanel({
 
   return (
     <div className="w-full space-y-4">
-      {embedded && isOrganic ? null : (
+      {embedded ? null : (
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-            {isOrganic ? title ?? 'Organic' : 'Sales KPIs'}
-          </h2>
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{title ?? 'Organic'}</h2>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-            {isOrganic && subtitle
-              ? subtitle
-              : isOrganic
-              ? 'Daily organic activity for the selected dates — content, DMs, conversations, bookings, closes.'
-              : 'Calendar plus this month\'s grid.'}
+            {subtitle ?? 'Daily organic activity for the selected dates — content, DMs, conversations, bookings, closes.'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {(loading || refreshing || softUpdating) && (
-            <span className="inline-flex items-center gap-1.5 text-[11px] text-gray-500 dark:text-gray-400">
+            <span className="inline-flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
               <span className="inline-block h-2 w-2 rounded-full bg-primary-500 animate-pulse" />
               {loading ? 'Loading…' : refreshing ? 'Refreshing…' : 'Updating…'}
             </span>
           )}
           <div className="flex rounded-lg border border-white/10 overflow-hidden">
-            {(isOrganic
-              ? ([
-                  ['calendar', 'Calendar'],
-                  ['grid', 'Grid'],
-                ] as const)
-              : ([
-                  ['calendar', 'Calendar'],
-                  ['by-rep', 'By Rep'],
-                  ['settings', 'Benchmarks'],
-                ] as const)
+            {(
+              [
+                ['calendar', 'Calendar'],
+                ['grid', 'Grid'],
+              ] as const
             ).map(([id, label]) => (
               <button
                 key={id}
                 type="button"
-                onClick={() => setViewAndUrl(id)}
+                onClick={() => changeView(id)}
                 className={`px-3 py-1.5 text-xs font-medium ${
                   view === id
                     ? 'bg-primary-600 text-white'
@@ -498,10 +462,8 @@ export default function KpiCommandCenterPanel({
       </div>
       )}
 
-      {isOrganic && (
-        // Range-level rates, shaded by the same benchmark tiers as the calendar's Color by.
-        <KpiRateTiles entries={entries} thresholds={thresholds} start={rangeStart} end={rangeEnd} />
-      )}
+      {/* Range-level rates, shaded by the same benchmark tiers as the calendar's Color by. */}
+      <KpiRateTiles entries={entries} thresholds={thresholds} start={rangeStart} end={rangeEnd} />
 
       {/* Consolidated toolbar — month + calendar/grid live here. */}
       <div className="glass-card rounded-xl border border-white/10 px-3 py-2.5 flex flex-wrap items-center gap-2">
@@ -559,7 +521,7 @@ export default function KpiCommandCenterPanel({
 
         <div className="flex-1 min-w-0" />
 
-        {embedded && isOrganic && (loading || refreshing || softUpdating) ? (
+        {embedded && (loading || refreshing || softUpdating) ? (
           <span className="inline-flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
             <span className="inline-block h-2 w-2 rounded-full bg-primary-500 animate-pulse" />
             {loading ? 'Loading…' : refreshing ? 'Refreshing…' : 'Updating…'}
@@ -596,47 +558,6 @@ export default function KpiCommandCenterPanel({
         </div>
       )}
 
-      {view !== 'settings' && !isOrganic && (
-        // Funnel stages live on the Funnels tab's weekly scorecard (same numbers,
-        // one home) — a link here instead of a second copy at a different grain.
-        <div className="glass-card rounded-xl border border-white/10 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs text-gray-600 dark:text-gray-300">
-            Funnel stages (leads → booked → showed → closed → cash), week by week against a benchmark, live on the
-            Funnels tab.
-          </p>
-          <Link
-            href={{ pathname: '/', query: { tab: 'funnels' } }}
-            shallow
-            className="text-[11px] font-medium text-primary-600 dark:text-primary-400 hover:underline whitespace-nowrap"
-          >
-            Open Funnels scorecard →
-          </Link>
-        </div>
-      )}
-
-      {view === 'settings' && isOrganic ? (
-        // All targets are managed in one place: Team KPIs → Settings → Targets.
-        <div className="glass-card rounded-xl border border-white/10 p-4 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-gray-700 dark:text-gray-300">
-            Org KPI targets (and closer targets) are managed together in Team KPIs → Settings → Targets.
-          </p>
-          <Link
-            href={{ pathname: '/', query: { tab: 'kpi_command_center', view: 'settings' } }}
-            shallow
-            className="text-xs font-medium text-primary-600 dark:text-primary-400 hover:underline whitespace-nowrap"
-          >
-            Open Targets →
-          </Link>
-        </div>
-      ) : view === 'settings' ? (
-        <KpiBenchmarkSettings
-          initial={benchmarks}
-          onSaved={(b) => {
-            setBenchmarks(b);
-            void loadFlags();
-          }}
-        />
-      ) : (
         <div className="flex flex-col lg:flex-row gap-4 items-start">
           <div className="flex-1 min-w-0 space-y-4 w-full">
             {view === 'calendar' && (
@@ -655,7 +576,7 @@ export default function KpiCommandCenterPanel({
                   month={visibleMonth.month}
                   onVisibleRangeChange={onCalendarVisibleRangeChange}
                   colorMetric={colorMetric}
-                  hiddenFields={isOrganic ? ORGANIC_HIDDEN_FIELDS : undefined}
+                  hiddenFields={ORGANIC_HIDDEN_FIELDS}
                   range={pageRange && pageStart && pageEnd ? { start: pageStart, end: pageEnd } : null}
                 />
                 {showTeam ? (
@@ -673,30 +594,10 @@ export default function KpiCommandCenterPanel({
                     }
                   />
                 ) : null}
-                {isOrganic ? null : (
-                <div className="glass-card rounded-xl border border-white/10 p-3 sm:p-4 overflow-x-auto">
-                  <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                    {monthTitle(visibleMonth.year, visibleMonth.month)} grid
-                  </div>
-                  <KpiGrid
-                    entries={entries}
-                    rollups={rollups}
-                    thresholds={thresholds}
-                    autoPopulatedColumns={autopopStatus.autopopulated_columns}
-                    loading={loading}
-                    refreshing={refreshing || softUpdating}
-                    onEntriesChange={(next) => {
-                      setEntries(next);
-                    }}
-                    rangeStart={applyMonthRange(visibleMonth.year, visibleMonth.month, false).start}
-                    rangeEnd={applyMonthRange(visibleMonth.year, visibleMonth.month, false).end}
-                  />
-                </div>
-                )}
               </>
             )}
 
-            {view === 'grid' && isOrganic && (
+            {view === 'grid' && (
               <div className="glass-card rounded-xl border border-white/10 p-3 sm:p-4 overflow-x-auto">
                 <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
                   {pageStart && pageEnd ? formatRange(pageStart, pageEnd) : monthTitle(visibleMonth.year, visibleMonth.month)} grid
@@ -718,10 +619,6 @@ export default function KpiCommandCenterPanel({
               </div>
             )}
 
-            {view === 'by-rep' && !isOrganic && (
-              <KpiRepPerformancePanel isActive rangeStart={rangeStart} rangeEnd={rangeEnd} />
-            )}
-
           </div>
 
           <aside
@@ -736,7 +633,6 @@ export default function KpiCommandCenterPanel({
             />
           </aside>
         </div>
-      )}
 
       <KpiCsvImportModal
         open={importOpen}

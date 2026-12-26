@@ -71,7 +71,7 @@ function TrendArrow({ value, prior, better }: { value: number | null; prior: num
   if (!trend || trend === 'flat') return null;
   const arrow = trend === 'up' ? '▲' : '▼';
   return (
-    <span className={`ml-1 text-[10px] ${trendClass(trend, better)}`} aria-label={trend === 'up' ? 'up on the prior period' : 'down on the prior period'}>
+    <span className={`ml-1 text-xs ${trendClass(trend, better)}`} aria-label={trend === 'up' ? 'up on the prior period' : 'down on the prior period'}>
       {arrow}
     </span>
   );
@@ -169,14 +169,14 @@ export default function FunnelCreativeGrid({
             <th
               scope="colgroup"
               colSpan={3 + 4}
-              className="sticky left-0 z-10 bg-gray-100 dark:bg-gray-900 text-left text-[11px] font-bold uppercase tracking-wide text-gray-700 dark:text-gray-300 py-1.5 pl-1 pr-3"
+              className="sticky left-0 z-10 bg-gray-100 dark:bg-gray-900 text-left text-xs font-bold uppercase tracking-wide text-gray-700 dark:text-gray-300 py-1.5 pl-1 pr-3"
             >
               Ad performance
             </th>
             <th
               scope="colgroup"
               colSpan={attrCols.length}
-              className="bg-gray-100 dark:bg-gray-900 text-left text-[11px] font-bold uppercase tracking-wide text-gray-700 dark:text-gray-300 py-1.5 pl-3 pr-3"
+              className="bg-gray-100 dark:bg-gray-900 text-left text-xs font-bold uppercase tracking-wide text-gray-700 dark:text-gray-300 py-1.5 pl-3 pr-3"
               title="Leads are tied to an ad by the UTM (utm_content = ad id or ad name) they opted in with"
             >
               Funnel metrics (attributed by UTM)
@@ -184,13 +184,13 @@ export default function FunnelCreativeGrid({
             <th
               scope="colgroup"
               colSpan={NO_PER_AD_SOURCE_COLUMNS.length}
-              className="bg-gray-100 dark:bg-gray-900 text-left text-[11px] font-bold uppercase tracking-wide text-gray-500 dark:text-gray-500 py-1.5 pl-3 pr-3"
+              className="bg-gray-100 dark:bg-gray-900 text-left text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-500 py-1.5 pl-3 pr-3"
               title="Page visits are not tracked per ad"
             >
               Not tracked per ad
             </th>
           </tr>
-          <tr className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">
+          <tr className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
             <th scope="col" className={`${stickyCell} text-left font-medium py-1.5 pr-3 pl-1 whitespace-nowrap`}>
               Creative
             </th>
@@ -236,7 +236,7 @@ export default function FunnelCreativeGrid({
                     <img src={ad.thumbnail_url} alt="" className="w-6 h-6 rounded object-cover" />
                   ) : null}
                   <span className="truncate max-w-[12rem]">{ad.name || ad.meta_ad_id}</span>
-                  {ad.fatigued ? <span className="text-[9px] uppercase text-rose-600 shrink-0">fatigued</span> : null}
+                  {ad.fatigued ? <span className="text-xs uppercase text-rose-600 shrink-0">fatigued</span> : null}
                 </span>
               </th>
               <td className="py-1 px-2 border-t border-white/5 whitespace-nowrap text-gray-600 dark:text-gray-400 truncate max-w-[9rem]">
@@ -280,7 +280,7 @@ export default function FunnelCreativeGrid({
         </tbody>
       </table>
       </div>
-      <p className="px-1 py-2 text-[10px] text-gray-500 dark:text-gray-400">
+      <p className="px-1 py-2 text-xs text-gray-500 dark:text-gray-400">
         Rows are individual ad creatives across this funnel&apos;s linked campaign(s), for the page&apos;s selected date range.
         Spend/Results carry an arrow against the immediately-preceding period of equal length. Leads, calls, closes and
         cash are credited to an ad when the lead&apos;s UTM content is that ad&apos;s id or (unique) name

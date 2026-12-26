@@ -68,7 +68,7 @@ function AdviceBlock({ title, note, advice }: { title: string; note: string; adv
           {advice.label}
         </span>
         <span className="text-xs font-semibold text-gray-700 dark:text-gray-200">{title}</span>
-        <span className="text-[11px] text-gray-500 dark:text-gray-400">{note}</span>
+        <span className="text-xs text-gray-500 dark:text-gray-400">{note}</span>
       </div>
       <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{advice.headline}</p>
       {advice.steps.length ? (
@@ -91,9 +91,9 @@ export function Stat({ label, value, sub, tone }: { label: string; value: string
         : 'text-gray-900 dark:text-white';
   return (
     <div className="glass-panel rounded-lg px-3 py-2 min-w-0">
-      <div className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400 truncate">{label}</div>
+      <div className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 truncate">{label}</div>
       <div className={`text-lg font-bold tabular-nums truncate ${toneCls}`}>{value}</div>
-      {sub ? <div className="text-[11px] text-gray-500 dark:text-gray-400 truncate">{sub}</div> : null}
+      {sub ? <div className="text-xs text-gray-500 dark:text-gray-400 truncate">{sub}</div> : null}
     </div>
   );
 }
@@ -339,7 +339,7 @@ export default function SnapshotPlanner({
           <Card title="Path to your goal" subtitle="Raise spend by the same % each month and see when you hit your profit goal">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
               <label className="block min-w-0">
-                <span className="block text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">Monthly profit goal</span>
+                <span className="block text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Monthly profit goal</span>
                 <div className="mt-1 flex items-center rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 focus-within:ring-2 focus-within:ring-primary-500">
                   <span className="pl-2 text-xs text-gray-500">$</span>
                   <input
@@ -355,7 +355,7 @@ export default function SnapshotPlanner({
                 </div>
               </label>
               <label className="block">
-                <span className="block text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">Within</span>
+                <span className="block text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Within</span>
                 <select
                   value={goalMonths}
                   onChange={(e) => onGoalChange({ goalMonths: Number(e.target.value) })}
@@ -369,7 +369,7 @@ export default function SnapshotPlanner({
                 </select>
               </label>
               <label className="block">
-                <span className="block text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                <span className="block text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
                   Spend growth: {growthPct}% / month
                 </span>
                 <input
