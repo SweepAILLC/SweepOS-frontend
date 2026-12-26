@@ -1,4 +1,5 @@
-import { useState, useEffect, type KeyboardEvent } from 'react';
+import { useState, useEffect, type MouseEvent } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { apiClient } from '@/lib/api';
 import { Funnel } from '@/types/funnel';
@@ -40,30 +41,33 @@ export default function FunnelListPanel() {
     router.push({ pathname: '/', query: { tab: 'funnels', channel } }, undefined, { shallow: true });
   };
 
-  // The whole card opens its dashboard (click, Enter or Space); inner buttons such as
-  // Delete stop propagation so they never open it.
-  const cardProps = (open: () => void, label: string) => ({
-    role: 'link' as const,
-    tabIndex: 0,
-    'aria-label': label,
-    onClick: open,
-    onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
-      if (e.target !== e.currentTarget) return;
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        open();
-      }
+  // Each card's title is a real link: keyboard and screen-reader users open the dashboard
+  // there, and Cmd/middle-click opens it in a new tab. A click anywhere else on the card
+  // is a mouse shortcut to the same place, except on the card's own links and buttons
+  // (Delete) and when the user was selecting text to copy.
+  const cardProps = (open: () => void) => ({
+    onClick: (e: MouseEvent<HTMLDivElement>) => {
+      if ((e.target as HTMLElement).closest('a, button')) return;
+      if (typeof window !== 'undefined' && window.getSelection()?.toString()) return;
+      open();
     },
     className:
-      'glass-card neon-glow p-4 flex flex-col justify-between cursor-pointer transition-shadow hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500',
+      'glass-card neon-glow p-4 flex flex-col justify-between cursor-pointer transition-shadow hover:shadow-lg focus-within:ring-2 focus-within:ring-primary-500',
   });
+  const titleLinkClass =
+    'rounded hover:underline underline-offset-2 focus:outline-none focus-visible:underline';
+  const funnelsHref = (query: Record<string, string>) => ({ pathname: '/', query: { tab: 'funnels', ...query } });
 
   // Every org has organic activity (DMs, content), so its card is always there.
   const organicCard = (
-    <div {...cardProps(() => openChannel('organic'), 'Open Organic')}>
+    <div {...cardProps(() => openChannel('organic'))}>
       <div>
         <div className="flex items-center gap-2 mb-2">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Organic</h3>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+            <Link href={funnelsHref({ channel: 'organic' })} shallow className={titleLinkClass}>
+              Organic
+            </Link>
+          </h3>
           <span className="text-xs uppercase tracking-wide rounded-full px-2 py-0.5 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
             Always on
           </span>
@@ -79,10 +83,14 @@ export default function FunnelListPanel() {
   // funnel's own card.
   const paidRollupCard =
     funnels.length >= 2 ? (
-      <div {...cardProps(() => openChannel('paid'), 'Open all paid funnels')}>
+      <div {...cardProps(() => openChannel('paid'))}>
         <div>
           <div className="flex items-center gap-2 mb-2">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">All paid funnels</h3>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+              <Link href={funnelsHref({ channel: 'paid' })} shallow className={titleLinkClass}>
+                All paid funnels
+              </Link>
+            </h3>
             <span className="text-xs uppercase tracking-wide rounded-full px-2 py-0.5 bg-primary-500/15 text-primary-700 dark:text-primary-300">
               Roll-up
             </span>
@@ -142,11 +150,13 @@ export default function FunnelListPanel() {
             </div>
           ) : null}
           {funnels.map((funnel) => (
-            <div key={funnel.id} {...cardProps(() => handleFunnelClick(funnel.id), `Open ${funnel.name}`)}>
+            <div key={funnel.id} {...cardProps(() => handleFunnelClick(funnel.id))}>
               <div>
                 <h3 className="flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">
                   {funnel.source === 'ghl' ? <GhlBadge /> : null}
-                  {funnel.name}
+                  <Link href={funnelsHref({ funnelId: funnel.id })} shallow className={titleLinkClass}>
+                    {funnel.name}
+                  </Link>
                 </h3>
                 {funnel.domain && (
                   <p className="text-sm text-gray-600 dark:text-gray-300 mb-2">Domain: {funnel.domain}</p>
