@@ -1,4 +1,4 @@
-import { useState, useEffect, type MouseEvent } from 'react';
+import { useState, useEffect, useRef, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { apiClient } from '@/lib/api';
@@ -45,14 +45,26 @@ export default function FunnelListPanel() {
   // there, and Cmd/middle-click opens it in a new tab. A click anywhere else on the card
   // is a mouse shortcut to the same place, except on the card's own links and buttons
   // (Delete) and when the user was selecting text to copy.
+  // The card waits a moment before opening so the second click of a double-click (which
+  // selects a word) can cancel it.
+  const cardOpenTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (cardOpenTimer.current) clearTimeout(cardOpenTimer.current);
+  }, []);
   const cardProps = (open: () => void) => ({
     onClick: (e: MouseEvent<HTMLDivElement>) => {
       if ((e.target as HTMLElement).closest('a, button')) return;
-      if (typeof window !== 'undefined' && window.getSelection()?.toString()) return;
-      open();
+      if (cardOpenTimer.current) clearTimeout(cardOpenTimer.current);
+      cardOpenTimer.current = null;
+      if (e.detail > 1) return;
+      if (window.getSelection()?.toString()) return;
+      cardOpenTimer.current = setTimeout(() => {
+        cardOpenTimer.current = null;
+        if (!window.getSelection()?.toString()) open();
+      }, 250);
     },
     className:
-      'glass-card neon-glow p-4 flex flex-col justify-between cursor-pointer transition-shadow hover:shadow-lg focus-within:ring-2 focus-within:ring-primary-500',
+      'glass-card neon-glow p-4 flex flex-col justify-between cursor-pointer transition-shadow hover:shadow-lg has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-primary-500',
   });
   const titleLinkClass =
     'rounded hover:underline underline-offset-2 focus:outline-none focus-visible:underline';
