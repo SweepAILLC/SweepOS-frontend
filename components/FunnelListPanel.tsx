@@ -52,6 +52,14 @@ export default function FunnelListPanel() {
     if (cardOpenTimer.current) clearTimeout(cardOpenTimer.current);
   }, []);
   const cardProps = (open: () => void) => ({
+    // Capture phase, so it runs even for buttons that stop propagation (Delete): a click
+    // on the card's own links or buttons cancels a card click still waiting to open.
+    onClickCapture: (e: MouseEvent<HTMLDivElement>) => {
+      if (cardOpenTimer.current && (e.target as HTMLElement).closest('a, button')) {
+        clearTimeout(cardOpenTimer.current);
+        cardOpenTimer.current = null;
+      }
+    },
     onClick: (e: MouseEvent<HTMLDivElement>) => {
       if ((e.target as HTMLElement).closest('a, button')) return;
       if (cardOpenTimer.current) clearTimeout(cardOpenTimer.current);
