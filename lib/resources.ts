@@ -89,10 +89,10 @@ export const SOP_COLOR_STYLES: Record<SopColorKey, SopColorStyle> = {
     dot: 'bg-orange-500',
   },
   violet: {
-    badge: 'bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/25',
-    pillActive: 'bg-violet-600 text-white shadow-md',
-    heading: 'text-violet-600 dark:text-violet-400',
-    dot: 'bg-violet-500',
+    badge: 'bg-primary-500/10 text-primary-600 dark:text-primary-400 border-primary-500/25',
+    pillActive: 'bg-primary-600 text-white shadow-md',
+    heading: 'text-primary-600 dark:text-primary-400',
+    dot: 'bg-primary-500',
   },
   rose: {
     badge: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25',
@@ -137,8 +137,8 @@ export const DEFAULT_SOP_CATEGORIES: SopCategoryDef[] = [
 
 export const CATEGORY_STYLES: Record<ResourceCategory, { badge: string; bg: string }> = {
   'AI Skill': {
-    badge: 'bg-violet-500/15 text-violet-400 border border-violet-500/25',
-    bg: 'from-violet-600/10 to-violet-900/5',
+    badge: 'bg-primary-500/15 text-primary-400 border border-primary-500/25',
+    bg: 'from-primary-600/10 to-primary-900/5',
   },
   SOP: {
     badge: 'bg-blue-500/15 text-blue-400 border border-blue-500/25',
@@ -627,8 +627,8 @@ export const RESOURCE_MD_STYLES = `
     color: inherit;
   }
   .dark .resource-md-content .md-inline-code {
-    background: rgba(139,92,246,0.12);
-    border-color: rgba(139,92,246,0.2);
+    background: rgba(168, 102, 255,0.12);
+    border-color: rgba(168, 102, 255,0.2);
   }
   .resource-md-content .md-link { color: #6d28d9; text-decoration: underline; text-underline-offset: 2px; }
   .resource-md-content .md-link:hover { color: #5b21b6; }
