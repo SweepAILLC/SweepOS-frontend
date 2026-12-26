@@ -466,7 +466,7 @@ export default function AdminPanel() {
                   : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
               }`}
               style={activeTab === tab ? {
-                textShadow: '0 0 8px rgba(139, 92, 246, 0.5), 0 0 12px rgba(191,140,255,0.3)'
+                textShadow: '0 0 8px rgba(168,102,255,0.5), 0 0 12px rgba(191,140,255,0.3)'
               } : {}}
             >
               {tab}
