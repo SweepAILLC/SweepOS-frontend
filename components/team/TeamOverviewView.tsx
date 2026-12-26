@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { apiClient } from '@/lib/api';
 import { formatApiError } from '@/lib/apiError';
 import { formatKpiValue } from '@/lib/kpiFormat';
+import { disambiguatingEmail } from '@/lib/teamNames';
 import MonthNavigator from '@/components/kpi/MonthNavigator';
 import type {
   TeamEodNote,
@@ -211,7 +212,10 @@ export default function TeamOverviewView({
   onAttentionChange,
   onlyUserId = null,
   range = null,
+  emailById,
 }: {
+  /** user_id → email, to tell apart two people with the same display name. */
+  emailById?: Record<string, string | null>;
   /** Page date range (Funnels → Organic): any inclusive span; overrides `month`. */
   range?: { start: string; end: string } | null;
   /** Organic calendar rep filter: show just this person's card (null = everyone). */
@@ -263,19 +267,25 @@ export default function TeamOverviewView({
     setAnchor(toYmd(d));
   };
 
+  // Same-name people get their email beside the name (same rule as the Rep filter).
+  const emailFor = (m: TeamOverviewMember): string | null =>
+    disambiguatingEmail(m, data?.members ?? [], emailById);
+
   const attention = useMemo(() => {
     const items: TeamAttentionItem[] = [];
-    for (const m of data?.members ?? []) {
+    const all = data?.members ?? [];
+    for (const m of all) {
       if (m.eod && m.eod.missed > 0) {
+        const email = disambiguatingEmail(m, all, emailById);
         items.push({
           key: `${m.user_id}-eod`,
           tone: 'red',
-          text: `${m.name} missed ${m.eod.missed} EOD${m.eod.missed === 1 ? '' : 's'} (${m.eod.submitted_days}/${m.eod.required_days})`,
+          text: `${m.name}${email ? ` (${email})` : ''} missed ${m.eod.missed} EOD${m.eod.missed === 1 ? '' : 's'} (${m.eod.submitted_days}/${m.eod.required_days})`,
         });
       }
     }
     return items;
-  }, [data]);
+  }, [data, emailById]);
 
   const hasTeam = Boolean(data && data.members.length > 0);
   useEffect(() => {
@@ -296,6 +306,18 @@ export default function TeamOverviewView({
     [data, onlyUserId],
   );
 
+  // The team's real EOD rate for the cards on screen (not how far through the period we are).
+  const eodTotals = useMemo(() => {
+    let submitted = 0;
+    let required = 0;
+    for (const m of members) {
+      if (!m.eod) continue;
+      submitted += m.eod.submitted_days;
+      required += m.eod.required_days;
+    }
+    return required > 0 ? { submitted, required } : null;
+  }, [members]);
+
   return (
     <div className="space-y-3">
       <div className="glass-card rounded-xl border border-white/10 px-3 py-2.5 flex flex-wrap items-center gap-2">
@@ -310,9 +332,13 @@ export default function TeamOverviewView({
           nextDisabled={isCurrent}
         />
         )}
-        {data && isCurrent ? (
-          <span className="text-[10px] text-gray-500 dark:text-gray-400">
-            {Math.round(data.pace * 100)}% of required days in
+        {eodTotals ? (
+          <span
+            className="text-xs text-gray-500 dark:text-gray-400"
+            title="Days with an EOD submitted, out of the days one was required, across the people below"
+          >
+            EODs in: {eodTotals.submitted} of {eodTotals.required} required days (
+            {Math.round((eodTotals.submitted / eodTotals.required) * 100)}%)
           </span>
         ) : null}
         <span className="ml-auto flex flex-wrap items-center gap-3 text-[10px] text-gray-500 dark:text-gray-400">
@@ -350,7 +376,12 @@ export default function TeamOverviewView({
               }`}
             >
               <div className="flex items-baseline justify-between gap-2">
-                <div className="font-semibold text-gray-900 dark:text-gray-100 truncate">{m.name}</div>
+                <div className="min-w-0 truncate">
+                  <span className="font-semibold text-gray-900 dark:text-gray-100">{m.name}</span>
+                  {emailFor(m) ? (
+                    <span className="ml-1.5 text-xs text-gray-500 dark:text-gray-400">{emailFor(m)}</span>
+                  ) : null}
+                </div>
                 <div className="text-[11px] text-gray-500 dark:text-gray-400">{ROLE_LABEL[m.team_role] ?? m.team_role}</div>
               </div>
 
