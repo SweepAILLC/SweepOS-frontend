@@ -25,6 +25,7 @@ import TeamOverviewView, { type TeamAttentionItem } from '@/components/team/Team
 import type { TeamMember } from '@/types/team';
 import { useOptionalDateRange } from '@/contexts/DateRangeContext';
 import { addDays, formatRange } from '@/lib/dateRange';
+import { disambiguatingEmail } from '@/lib/teamNames';
 import type { FunnelSimulatorScenario } from '@/types/funnelSimulator';
 
 type ViewId = 'calendar' | 'grid' | 'by-rep' | 'settings';
@@ -76,12 +77,9 @@ function applyMonthRange(
 }
 
 /** A rep's name, plus their email when another rep shares the name but not the email. */
-function repOptionLabel(rep: TeamMember, all: TeamMember[]): string {
-  const email = (rep.email ?? '').toLowerCase();
-  const clash =
-    email !== '' &&
-    all.some((o) => o.user_id !== rep.user_id && o.name === rep.name && (o.email ?? '').toLowerCase() !== email);
-  return clash ? `${rep.name} (${rep.email})` : rep.name;
+function repOptionLabel(rep: TeamMember, all: TeamMember[], emailById: Record<string, string | null>): string {
+  const email = disambiguatingEmail(rep, all, emailById);
+  return email ? `${rep.name} (${email})` : rep.name;
 }
 
 /** Entry fields the Funnels Organic calendar leaves out. */
@@ -548,7 +546,7 @@ export default function KpiCommandCenterPanel({
                   <option value="">All (org + team EODs)</option>
                   {salesReps.map((r) => (
                     <option key={r.user_id} value={r.user_id}>
-                      {repOptionLabel(r, salesReps)}
+                      {repOptionLabel(r, salesReps, repEmails)}
                     </option>
                   ))}
                 </select>

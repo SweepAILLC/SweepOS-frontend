@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { apiClient } from '@/lib/api';
 import { formatApiError } from '@/lib/apiError';
 import { formatKpiValue } from '@/lib/kpiFormat';
+import { disambiguatingEmail } from '@/lib/teamNames';
 import MonthNavigator from '@/components/kpi/MonthNavigator';
 import type {
   TeamEodNote,
@@ -266,34 +267,16 @@ export default function TeamOverviewView({
     setAnchor(toYmd(d));
   };
 
-  // Names that more than one person shares, where their emails tell them apart. (One person
-  // can hold two accounts with the same email in different orgs; the email adds nothing then.)
-  const sharedNames = useMemo(() => {
-    const emailsByName = new Map<string, Set<string>>();
-    const countByName = new Map<string, number>();
-    for (const m of data?.members ?? []) {
-      countByName.set(m.name, (countByName.get(m.name) ?? 0) + 1);
-      const email = emailById?.[m.user_id];
-      if (email) {
-        const set = emailsByName.get(m.name) ?? new Set<string>();
-        set.add(email.toLowerCase());
-        emailsByName.set(m.name, set);
-      }
-    }
-    return new Set(
-      Array.from(countByName)
-        .filter(([name, n]) => n > 1 && (emailsByName.get(name)?.size ?? 0) > 1)
-        .map(([name]) => name),
-    );
-  }, [data, emailById]);
+  // Same-name people get their email beside the name (same rule as the Rep filter).
   const emailFor = (m: TeamOverviewMember): string | null =>
-    sharedNames.has(m.name) ? emailById?.[m.user_id] ?? null : null;
+    disambiguatingEmail(m, data?.members ?? [], emailById);
 
   const attention = useMemo(() => {
     const items: TeamAttentionItem[] = [];
-    for (const m of data?.members ?? []) {
+    const all = data?.members ?? [];
+    for (const m of all) {
       if (m.eod && m.eod.missed > 0) {
-        const email = sharedNames.has(m.name) ? emailById?.[m.user_id] : null;
+        const email = disambiguatingEmail(m, all, emailById);
         items.push({
           key: `${m.user_id}-eod`,
           tone: 'red',
@@ -302,7 +285,7 @@ export default function TeamOverviewView({
       }
     }
     return items;
-  }, [data, sharedNames, emailById]);
+  }, [data, emailById]);
 
   const hasTeam = Boolean(data && data.members.length > 0);
   useEffect(() => {
