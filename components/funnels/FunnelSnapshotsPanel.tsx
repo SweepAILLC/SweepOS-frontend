@@ -156,7 +156,7 @@ function NumField({
 
   return (
     <label className="block min-w-0">
-      <span className="block text-[11px] font-medium text-gray-500 dark:text-gray-400 mb-1 truncate">{label}</span>
+      <span className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 truncate">{label}</span>
       <div className="flex items-center rounded-lg bg-gray-100 dark:bg-white/10 border border-gray-200/80 dark:border-white/10 focus-within:ring-2 focus-within:ring-primary-500/40">
         {prefix ? <span className="pl-2.5 text-xs text-gray-400">{prefix}</span> : null}
         <input
@@ -174,7 +174,7 @@ function NumField({
         />
         {suffix ? <span className="pr-2.5 text-xs text-gray-400">{suffix}</span> : null}
       </div>
-      {hint ? <p className="mt-0.5 text-[10px] text-gray-400">{hint}</p> : null}
+      {hint ? <p className="mt-0.5 text-xs text-gray-400">{hint}</p> : null}
     </label>
   );
 }
@@ -201,7 +201,7 @@ function OutRow({ label, value, emphasize, positive }: { label: string; value: s
 function KpiCard({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: 'good' | 'bad' }) {
   return (
     <div className="rounded-lg border border-gray-200/60 dark:border-white/10 bg-white/70 dark:bg-white/5 px-3 py-2.5 min-w-0">
-      <p className="text-[10px] uppercase tracking-wide text-gray-500 dark:text-gray-400 digitized-text truncate">{label}</p>
+      <p className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 digitized-text truncate">{label}</p>
       <p
         className={`mt-1 text-xl font-semibold tabular-nums truncate ${
           tone === 'good'
@@ -213,7 +213,7 @@ function KpiCard({ label, value, sub, tone }: { label: string; value: string; su
       >
         {value}
       </p>
-      {sub ? <p className="text-[10px] text-gray-500 dark:text-gray-400 truncate">{sub}</p> : null}
+      {sub ? <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{sub}</p> : null}
     </div>
   );
 }
@@ -222,7 +222,7 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
   return (
     <section className="glass-card rounded-xl border border-white/10 p-4 min-w-0">
       <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 digitized-text">{title}</h3>
-      {subtitle ? <p className="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">{subtitle}</p> : null}
+      {subtitle ? <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{subtitle}</p> : null}
       <div className="mt-3">{children}</div>
     </section>
   );
@@ -560,7 +560,7 @@ export default function FunnelSnapshotsPanel({ mode, funnelId, initialScenarioId
           type="button"
           onClick={() => void save(false)}
           disabled={saving}
-          className="px-2.5 py-1.5 text-[11px] font-semibold rounded-md bg-primary-600 hover:bg-primary-700 text-white disabled:opacity-50"
+          className="px-2.5 py-1.5 text-xs font-semibold rounded-md bg-primary-600 hover:bg-primary-700 text-white disabled:opacity-50"
         >
           {saving ? 'Saving…' : 'Save snapshot'}
         </button>
@@ -568,7 +568,7 @@ export default function FunnelSnapshotsPanel({ mode, funnelId, initialScenarioId
           type="button"
           onClick={() => void save(true)}
           disabled={saving}
-          className="px-2.5 py-1.5 text-[11px] font-semibold rounded-md text-gray-600 dark:text-gray-300 hover:bg-gray-200/60 dark:hover:bg-white/10"
+          className="px-2.5 py-1.5 text-xs font-semibold rounded-md text-gray-600 dark:text-gray-300 hover:bg-gray-200/60 dark:hover:bg-white/10"
         >
           Save as
         </button>
@@ -577,7 +577,7 @@ export default function FunnelSnapshotsPanel({ mode, funnelId, initialScenarioId
             type="button"
             onClick={() => void handleDelete()}
             disabled={saving}
-            className="px-2.5 py-1.5 text-[11px] font-semibold rounded-md text-rose-500 hover:bg-rose-500/10"
+            className="px-2.5 py-1.5 text-xs font-semibold rounded-md text-rose-500 hover:bg-rose-500/10"
           >
             Delete
           </button>
@@ -587,7 +587,7 @@ export default function FunnelSnapshotsPanel({ mode, funnelId, initialScenarioId
           onClick={() => baselines && setInputs((prev) => applyHistoric(prev, baselines))}
           disabled={!baselines}
           title={baselines ? `Average window ${baselines.lookback_start} → ${baselines.lookback_end}` : undefined}
-          className="ml-auto px-2.5 py-1.5 text-[11px] font-semibold rounded-md border border-primary-400/40 text-primary-700 dark:text-primary-300 hover:bg-primary-500/10 disabled:opacity-50"
+          className="ml-auto px-2.5 py-1.5 text-xs font-semibold rounded-md border border-primary-400/40 text-primary-700 dark:text-primary-300 hover:bg-primary-500/10 disabled:opacity-50"
         >
           Use 30-day averages
         </button>
@@ -602,9 +602,9 @@ export default function FunnelSnapshotsPanel({ mode, funnelId, initialScenarioId
             Saving also updates fixed costs, variable costs and drop-off for every funnel in this business.
           </span>
         ) : null}
-        {savedNote ? <span className="w-full text-[11px] text-emerald-600 dark:text-emerald-400">{savedNote}</span> : null}
-        {saveError ? <span className="w-full text-[11px] text-rose-500">{saveError}</span> : null}
-        {loadError ? <span className="w-full text-[11px] text-amber-600">{loadError}</span> : null}
+        {savedNote ? <span className="w-full text-xs text-emerald-600 dark:text-emerald-400">{savedNote}</span> : null}
+        {saveError ? <span className="w-full text-xs text-rose-500">{saveError}</span> : null}
+        {loadError ? <span className="w-full text-xs text-amber-600">{loadError}</span> : null}
       </div>
 
       {isPaid ? (
@@ -836,7 +836,7 @@ export default function FunnelSnapshotsPanel({ mode, funnelId, initialScenarioId
                     key={id}
                     type="button"
                     onClick={() => patchOrganic({ goalMode: id })}
-                    className={`px-2 py-1 text-[11px] font-semibold rounded ${
+                    className={`px-2 py-1 text-xs font-semibold rounded ${
                       inputs.organic.goalMode === id ? 'bg-primary-500/20 text-primary-800 dark:text-primary-200' : 'text-gray-500'
                     }`}
                   >

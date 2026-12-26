@@ -1,6 +1,7 @@
 import { useState, useEffect, type KeyboardEvent } from 'react';
 import { apiClient } from '@/lib/api';
 import { FunnelWithSteps, FunnelStep } from '@/types/funnel';
+import { GripIcon } from '@/components/ui/primitives/icons';
 import {
   DndContext,
   closestCenter,
@@ -93,7 +94,7 @@ function SortableStepItem({
         aria-label="Drag to reorder"
         className="mt-0.5 cursor-grab active:cursor-grabbing text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
       >
-        ☰
+        <GripIcon />
       </div>
       <span className="mt-0.5 text-sm font-semibold text-gray-600 dark:text-gray-400 w-8">
         {step.step_order}

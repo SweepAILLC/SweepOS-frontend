@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { formatKpiValue, trendClass, trendOf } from '@/lib/kpiFormat';
 import type { FunnelScorecard, FunnelScorecardGroup, FunnelScorecardMetric } from '@/types/funnel';
+import { PencilIcon } from '@/components/ui/primitives/icons';
 
 /**
  * The Google Sheet, in the app: one unified table, no group-header divider rows —
@@ -125,10 +126,10 @@ function EditableValue({
       {formatKpiValue(value, metric.format)}
       {overridden ? (
         <span
-          className={`ml-0.5 align-super text-[10px] ${writtenByAgent ? 'text-cyan-500' : 'text-primary-600 dark:text-primary-400'}`}
+          className={`ml-0.5 align-super text-xs ${writtenByAgent ? 'text-cyan-500' : 'text-primary-600 dark:text-primary-400'}`}
           aria-label={writtenByAgent ? 'set by an automated agent' : 'edited'}
         >
-          {writtenByAgent ? 'auto' : '✎'}
+          {writtenByAgent ? 'auto' : <PencilIcon className="inline h-2.5 w-2.5" />}
         </span>
       ) : null}
     </button>
@@ -217,7 +218,7 @@ function MetricRow({
             )}
             {arrow && trend ? (
               <span
-                className={`ml-1 text-[10px] ${trendClass(trend, m.better)}`}
+                className={`ml-1 text-xs ${trendClass(trend, m.better)}`}
                 aria-label={trend === 'up' ? 'above benchmark' : 'below benchmark'}
               >
                 {arrow}

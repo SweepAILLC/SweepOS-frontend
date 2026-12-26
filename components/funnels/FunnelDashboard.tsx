@@ -28,6 +28,8 @@ import FunnelStepDropoff from '@/components/funnels/FunnelStepDropoff';
 import FunnelAdPerformanceDrawer from '@/components/funnels/FunnelAdPerformanceDrawer';
 import FunnelSnapshotPicker, { rememberActiveSnapshot } from '@/components/funnels/FunnelSnapshotPicker';
 import FunnelSnapshotsPanel from '@/components/funnels/FunnelSnapshotsPanel';
+import { GearIcon, LockIcon } from '@/components/ui/primitives/icons';
+import Tabs from '@/components/ui/primitives/Tabs';
 import { breakEvenRoas } from '@/lib/scalePlanner';
 import type { BusinessEconomics } from '@/types/businessEconomics';
 import { paidSnapshotWeeklyBenchmarks, scenarioInputs } from '@/lib/funnelSimulator';
@@ -109,7 +111,7 @@ function Panel({
       <div className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{title}</div>
-          {subtitle ? <div className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">{subtitle}</div> : null}
+          {subtitle ? <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{subtitle}</div> : null}
         </div>
         {action ? <div className="flex-shrink-0">{action}</div> : null}
       </div>
@@ -169,6 +171,7 @@ function SettingsModal({
 }) {
   const [funnel, setFunnel] = useState<FunnelWithSteps | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [section, setSection] = useState<'details' | 'steps'>('details');
 
   const load = useCallback(async () => {
     try {
@@ -188,8 +191,29 @@ function SettingsModal({
       {error ? <p className="text-sm text-red-600 dark:text-red-400">{error}</p> : null}
       {funnel ? (
         <>
-          <FunnelOverviewTab funnel={funnel} onReload={() => void load()} onRenamed={onRenamed} />
-          <FunnelStepsTab funnel={funnel} onReload={() => void load()} />
+          <Tabs
+            label="Funnel settings sections"
+            idPrefix="funnel-settings-tab"
+            panelIdPrefix="funnel-settings-panel"
+            className="mb-4"
+            value={section}
+            onChange={setSection}
+            items={[
+              { key: 'details', label: 'Details' },
+              { key: 'steps', label: 'Steps', count: funnel.steps?.length ?? 0 },
+            ]}
+          />
+          <div
+            role="tabpanel"
+            id={`funnel-settings-panel-${section}`}
+            aria-labelledby={`funnel-settings-tab-${section}`}
+          >
+            {section === 'details' ? (
+              <FunnelOverviewTab funnel={funnel} onReload={() => void load()} onRenamed={onRenamed} />
+            ) : (
+              <FunnelStepsTab funnel={funnel} onReload={() => void load()} />
+            )}
+          </div>
         </>
       ) : !error ? (
         <p className="text-sm text-gray-500 dark:text-gray-400">Loading…</p>
@@ -610,9 +634,10 @@ export default function FunnelDashboard({
               onClick={() => setSettingsOpen(true)}
               aria-label="Funnel settings"
               title="Funnel ID, tracking snippet, and steps"
-              className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-gray-700 dark:text-gray-200 hover:bg-white/10"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-white/10"
             >
-              ⚙ Settings
+              <GearIcon className="h-3.5 w-3.5" />
+              Settings
             </button>
           ) : null}
           {/* Snapshots model a trailing 30 days, not this range, so the picker would do nothing there. */}
@@ -667,7 +692,7 @@ export default function FunnelDashboard({
             />
           </div>
           </div>
-          <KpiCommandCenterPanel variant="organic" organicModel={organicSnapshot} view={organicView} embedded />
+          <KpiCommandCenterPanel organicModel={organicSnapshot} view={organicView} embedded />
             </div>
           ) : null}
         </>
@@ -937,23 +962,23 @@ export default function FunnelDashboard({
 
           <div className="w-full lg:w-1/4 flex flex-col gap-2 lg:h-64">
             <div className="glass-panel rounded-lg border-l-2 px-3 py-2 flex-1 flex flex-col justify-center min-w-0" style={{ borderLeftColor: CASH_COLOR }}>
-              <div className="flex items-center gap-1 text-[11px] uppercase tracking-wide text-gray-600 dark:text-gray-300">
+              <div className="flex items-center gap-1 text-xs uppercase tracking-wide text-gray-600 dark:text-gray-300">
                 Total cash collected
-                <span title="Calculated from scorecard data, not directly editable" aria-hidden className="text-gray-400 dark:text-gray-500">🔒</span>
+                <span title="Calculated from scorecard data, not directly editable" className="text-gray-400 dark:text-gray-500"><LockIcon className="h-3 w-3" /></span>
               </div>
               <div className="text-lg font-bold text-gray-900 dark:text-white tabular-nums truncate">{usd(totalCash)}</div>
             </div>
             <div className="glass-panel rounded-lg border-l-2 px-3 py-2 flex-1 flex flex-col justify-center min-w-0" style={{ borderLeftColor: SPEND_COLOR }}>
-              <div className="flex items-center gap-1 text-[11px] uppercase tracking-wide text-gray-600 dark:text-gray-300">
+              <div className="flex items-center gap-1 text-xs uppercase tracking-wide text-gray-600 dark:text-gray-300">
                 Total ad spend
-                <span title="Calculated from scorecard data, not directly editable" aria-hidden className="text-gray-400 dark:text-gray-500">🔒</span>
+                <span title="Calculated from scorecard data, not directly editable" className="text-gray-400 dark:text-gray-500"><LockIcon className="h-3 w-3" /></span>
               </div>
               <div className="text-lg font-bold text-gray-900 dark:text-white tabular-nums truncate">{usd(totalSpend)}</div>
             </div>
             <div className="glass-panel rounded-lg border-l-2 border-amber-500 px-3 py-2 flex-1 flex flex-col justify-center min-w-0">
-              <div className="flex items-center gap-1 text-[11px] uppercase tracking-wide text-gray-600 dark:text-gray-300">
+              <div className="flex items-center gap-1 text-xs uppercase tracking-wide text-gray-600 dark:text-gray-300">
                 ROAS
-                <span title="Calculated from scorecard data, not directly editable" aria-hidden className="text-gray-400 dark:text-gray-500">🔒</span>
+                <span title="Calculated from scorecard data, not directly editable" className="text-gray-400 dark:text-gray-500"><LockIcon className="h-3 w-3" /></span>
               </div>
               <div className="text-lg font-bold text-gray-900 dark:text-white tabular-nums truncate">{roas != null ? `${roas.toFixed(2)}x` : '—'}</div>
             </div>
@@ -965,7 +990,7 @@ export default function FunnelDashboard({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="glass-card rounded-xl border border-white/10 px-4 py-3">
             <div
-              className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400"
+              className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400"
               title={`Average across ${vslWatch.sessions} watch session${vslWatch.sessions === 1 ? '' : 's'}`}
             >
               Avg VSL watch time
@@ -973,13 +998,13 @@ export default function FunnelDashboard({
             <div className="mt-1 text-2xl font-bold text-gray-900 dark:text-gray-100 tabular-nums">
               {watchTime(vslWatch.avg_seconds)}
             </div>
-            <div className="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">
+            <div className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
               {vslWatch.sessions} session{vslWatch.sessions === 1 ? '' : 's'} with video
             </div>
           </div>
           <div className="glass-card rounded-xl border border-white/10 px-4 py-3">
             <div
-              className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400"
+              className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400"
               title="Share of landing visitors who hit play on the VSL"
             >
               Play rate
@@ -987,7 +1012,7 @@ export default function FunnelDashboard({
             <div className="mt-1 text-2xl font-bold text-gray-900 dark:text-gray-100 tabular-nums">
               {vslWatch.play_rate != null ? `${Math.round(vslWatch.play_rate * 100)}%` : '—'}
             </div>
-            <div className="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">
+            <div className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
               {vslWatch.plays != null ? `${vslWatch.plays} play${vslWatch.plays === 1 ? '' : 's'}` : 'Visitors who started the video'}
               {data?.visitors != null ? ` · ${data.visitors} visitors` : ''}
             </div>

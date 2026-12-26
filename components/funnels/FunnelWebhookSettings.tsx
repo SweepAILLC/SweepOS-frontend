@@ -83,7 +83,7 @@ function FieldKeyInput({
             setCustomMode(false);
             onChange('');
           }}
-          className="shrink-0 text-[11px] text-gray-500 dark:text-gray-400 underline"
+          className="shrink-0 text-xs text-gray-500 dark:text-gray-400 underline"
         >
           Pick
         </button>

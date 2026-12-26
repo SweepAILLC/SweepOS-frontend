@@ -38,7 +38,6 @@ export default function DmSalesDashboard() {
       </div>
 
       <KpiCommandCenterPanel
-        variant="organic"
         hideTeam
         organicModel={model}
         title="DM KPIs"

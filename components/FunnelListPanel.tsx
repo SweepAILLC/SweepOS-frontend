@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type KeyboardEvent } from 'react';
 import { useRouter } from 'next/router';
 import { apiClient } from '@/lib/api';
 import { Funnel } from '@/types/funnel';
@@ -36,25 +36,35 @@ export default function FunnelListPanel() {
     router.push({ pathname: '/', query: { tab: 'funnels', funnelId } }, undefined, { shallow: true });
   };
 
-  // Every org has organic activity (DMs, content), so its card is always there.
-  const handleOrganicClick = () => {
-    router.push({ pathname: '/', query: { tab: 'funnels', channel: 'organic' } }, undefined, { shallow: true });
+  const openChannel = (channel: 'organic' | 'paid') => {
+    router.push({ pathname: '/', query: { tab: 'funnels', channel } }, undefined, { shallow: true });
   };
 
+  // The whole card opens its dashboard (click, Enter or Space); inner buttons such as
+  // Delete stop propagation so they never open it.
+  const cardProps = (open: () => void, label: string) => ({
+    role: 'link' as const,
+    tabIndex: 0,
+    'aria-label': label,
+    onClick: open,
+    onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
+      if (e.target !== e.currentTarget) return;
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        open();
+      }
+    },
+    className:
+      'glass-card neon-glow p-4 flex flex-col justify-between cursor-pointer transition-shadow hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500',
+  });
+
+  // Every org has organic activity (DMs, content), so its card is always there.
   const organicCard = (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={handleOrganicClick}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') handleOrganicClick();
-      }}
-      className="glass-card neon-glow p-4 hover:shadow-lg cursor-pointer transition-shadow flex flex-col justify-between"
-    >
+    <div {...cardProps(() => openChannel('organic'), 'Open Organic')}>
       <div>
         <div className="flex items-center gap-2 mb-2">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Organic</h3>
-          <span className="text-[10px] uppercase tracking-wide rounded-full px-2 py-0.5 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+          <span className="text-xs uppercase tracking-wide rounded-full px-2 py-0.5 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
             Always on
           </span>
         </div>
@@ -64,6 +74,25 @@ export default function FunnelListPanel() {
       </div>
     </div>
   );
+
+  // With two or more paid funnels, one card adds them up. With one it would repeat that
+  // funnel's own card.
+  const paidRollupCard =
+    funnels.length >= 2 ? (
+      <div {...cardProps(() => openChannel('paid'), 'Open all paid funnels')}>
+        <div>
+          <div className="flex items-center gap-2 mb-2">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">All paid funnels</h3>
+            <span className="text-xs uppercase tracking-wide rounded-full px-2 py-0.5 bg-primary-500/15 text-primary-700 dark:text-primary-300">
+              Roll-up
+            </span>
+          </div>
+          <p className="text-sm text-gray-600 dark:text-gray-300 mb-2">
+            One scorecard adding up all {funnels.length} paid funnels: spend, leads, calls and cash.
+          </p>
+        </div>
+      </div>
+    ) : null;
 
   if (loading) {
     return (
@@ -103,6 +132,7 @@ export default function FunnelListPanel() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {organicCard}
+          {paidRollupCard}
           {funnels.length === 0 ? (
             <div className="glass-card p-4 flex flex-col items-center justify-center text-center">
               <p className="text-gray-600 dark:text-gray-300 mb-4">No paid funnels yet</p>
@@ -112,11 +142,8 @@ export default function FunnelListPanel() {
             </div>
           ) : null}
           {funnels.map((funnel) => (
-            <div
-              key={funnel.id}
-              className="glass-card neon-glow p-4 hover:shadow-lg cursor-pointer transition-shadow flex flex-col justify-between"
-            >
-              <div onClick={() => handleFunnelClick(funnel.id)}>
+            <div key={funnel.id} {...cardProps(() => handleFunnelClick(funnel.id), `Open ${funnel.name}`)}>
+              <div>
                 <h3 className="flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">
                   {funnel.source === 'ghl' ? <GhlBadge /> : null}
                   {funnel.name}

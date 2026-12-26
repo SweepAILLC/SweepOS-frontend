@@ -109,7 +109,7 @@ export default function FunnelStepDropoff({ funnelId, start, end, reloadKey = 0 
             <li key={`${r.step.step_order}-${r.step.event_name}`}>
               {r.lost != null ? (
                 <div
-                  className={`flex items-center gap-1.5 py-1 pl-[7.75rem] text-[11px] tabular-nums ${
+                  className={`flex items-center gap-1.5 py-1 pl-[7.75rem] text-xs tabular-nums ${
                     isWorst ? 'text-red-500 font-semibold' : 'text-gray-500 dark:text-gray-400'
                   }`}
                 >
@@ -136,14 +136,14 @@ export default function FunnelStepDropoff({ funnelId, start, end, reloadKey = 0 
                 </div>
                 <div className="w-[7.5rem] shrink-0 text-right text-sm tabular-nums text-gray-900 dark:text-gray-100">
                   {r.value.toLocaleString()}
-                  <span className="ml-1.5 text-[11px] text-gray-500 dark:text-gray-400">{pct(ofTop)}</span>
+                  <span className="ml-1.5 text-xs text-gray-500 dark:text-gray-400">{pct(ofTop)}</span>
                 </div>
               </div>
             </li>
           );
         })}
       </ol>
-      <p className="mt-3 text-[10px] text-gray-500 dark:text-gray-400">
+      <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
         {view.byVisitor
           ? 'Unique visitors who fired each step’s event in this range. The % beside each count is its share of step 1; the biggest leak is the largest share lost between two steps.'
           : 'Counting raw events: this funnel’s events carry no visitor_id, so refreshes and repeat visits count more than once.'}
