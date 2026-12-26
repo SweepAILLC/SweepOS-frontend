@@ -280,7 +280,7 @@ const ClientCardBody = memo(function ClientCardBody({
             )}
             {client.source_channel === 'paid' && (
               <span
-                className="inline-block max-w-[10rem] truncate align-middle text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded border border-purple-500/40 bg-purple-500/10 text-purple-700 dark:text-purple-300"
+                className="inline-block max-w-[10rem] truncate align-middle text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded border border-primary-500/40 bg-primary-500/10 text-primary-700 dark:text-primary-300"
                 title={`Paid · entered via ${channelLabel(client, funnelNames)}`}
               >
                 {channelLabel(client, funnelNames)}

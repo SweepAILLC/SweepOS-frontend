@@ -181,7 +181,7 @@ export default function PipelineSnapshot({
               }`}
               style={{
                 ...(isActive
-                  ? { backgroundColor: 'rgba(168, 102, 255, 0.2)', boxShadow: 'inset 0 0 0 1px rgb(191 140 255)' }
+                  ? { backgroundColor: 'rgba(168,102,255,0.2)', boxShadow: 'inset 0 0 0 1px rgb(191 140 255)' }
                   : {}),
               }}
               title={`${column.title}: ${count}. Click to filter board.`}
@@ -221,10 +221,10 @@ export default function PipelineSnapshot({
               style={{
                 left: `${index * SEGMENT_WIDTH}%`,
                 width: `${SEGMENT_WIDTH}%`,
-                backgroundColor: isActive ? 'rgba(168, 102, 255, 0.15)' : 'transparent',
+                backgroundColor: isActive ? 'rgba(168,102,255,0.15)' : 'transparent',
               }}
               onMouseEnter={(e) => {
-                if (!activeFilter) e.currentTarget.style.backgroundColor = 'rgba(168, 102, 255, 0.08)';
+                if (!activeFilter) e.currentTarget.style.backgroundColor = 'rgba(168,102,255,0.08)';
               }}
               onMouseLeave={(e) => {
                 if (activeFilter !== column.id) e.currentTarget.style.backgroundColor = 'transparent';

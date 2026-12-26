@@ -264,7 +264,7 @@ export default function SharedTypingPad({
         defaultProtocol: 'https',
         HTMLAttributes: {
           class:
-            'text-primary-600 dark:text-primary-400 underline underline-offset-2 break-all hover:text-primary-500',
+            'text-primary-600 dark:text-primary-400 underline underline-offset-2 break-all hover:text-primary-700',
           target: '_blank',
           rel: 'noopener noreferrer',
         },

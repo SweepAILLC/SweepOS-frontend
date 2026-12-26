@@ -311,7 +311,7 @@ export default function IdeasTab({
                               </p>
                               {concept.hook ? (
                                 <div className="rounded-lg bg-primary-500/10 border border-primary-500/20 px-2.5 py-2">
-                                  <span className="block text-[10px] font-semibold uppercase tracking-wide text-primary-500 dark:text-primary-400 mb-0.5">
+                                  <span className="block text-[10px] font-semibold uppercase tracking-wide text-primary-700 dark:text-primary-400 mb-0.5">
                                     Hook
                                   </span>
                                   <p className="text-xs font-medium text-primary-900 dark:text-primary-200 leading-snug">

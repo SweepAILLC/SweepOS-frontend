@@ -285,7 +285,7 @@ export default function ClientGridView({
                     }}
                     className={`max-w-[12rem] cursor-pointer truncate rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
                       isPaid
-                        ? 'border-purple-500/40 bg-purple-500/10 text-purple-700 dark:text-purple-300'
+                        ? 'border-primary-500/40 bg-primary-500/10 text-primary-700 dark:text-primary-300'
                         : 'border-gray-300/60 bg-gray-500/10 text-gray-600 dark:text-gray-300'
                     }`}
                   >

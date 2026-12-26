@@ -137,7 +137,7 @@ export const DEFAULT_SOP_CATEGORIES: SopCategoryDef[] = [
 
 export const CATEGORY_STYLES: Record<ResourceCategory, { badge: string; bg: string }> = {
   'AI Skill': {
-    badge: 'bg-primary-500/15 text-primary-400 border border-primary-500/25',
+    badge: 'bg-primary-500/15 text-primary-700 dark:text-primary-400 border border-primary-500/25',
     bg: 'from-primary-600/10 to-primary-900/5',
   },
   SOP: {
@@ -627,13 +627,13 @@ export const RESOURCE_MD_STYLES = `
     color: inherit;
   }
   .dark .resource-md-content .md-inline-code {
-    background: rgba(168, 102, 255,0.12);
-    border-color: rgba(168, 102, 255,0.2);
+    background: rgba(168,102,255,0.12);
+    border-color: rgba(168,102,255,0.2);
   }
-  .resource-md-content .md-link { color: #6d28d9; text-decoration: underline; text-underline-offset: 2px; }
-  .resource-md-content .md-link:hover { color: #5b21b6; }
-  .dark .resource-md-content .md-link { color: #c4b5fd; }
-  .dark .resource-md-content .md-link:hover { color: #ddd6fe; }
+  .resource-md-content .md-link { color: #7630d0; text-decoration: underline; text-underline-offset: 2px; }
+  .resource-md-content .md-link:hover { color: #5f25a6; }
+  .dark .resource-md-content .md-link { color: #d4b3ff; }
+  .dark .resource-md-content .md-link:hover { color: #e6d3ff; }
   .resource-md-content .md-table-wrap {
     overflow-x: auto;
     margin: 0.85rem 0;

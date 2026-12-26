@@ -512,7 +512,7 @@ export default function TimelineCanvas({
         />
 
         <div className="automation-canvas relative px-4 sm:px-10 py-10 sm:py-14 bg-gradient-to-b from-gray-50 via-gray-50 to-primary-50/30 dark:from-gray-950 dark:via-gray-950 dark:to-primary-950/20">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(168, 102, 255,0.08),transparent_55%)] dark:bg-[radial-gradient(ellipse_at_top,rgba(168, 102, 255,0.12),transparent_55%)]" />
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(168,102,255,0.08),transparent_55%)] dark:bg-[radial-gradient(ellipse_at_top,rgba(168,102,255,0.12),transparent_55%)]" />
           <div className="relative mx-auto max-w-lg flex flex-col items-stretch gap-0">
             {flow === 'post_booking' && (
               <>
@@ -1027,7 +1027,7 @@ function TriggerNode({
       ? 'bg-amber-600 text-white shadow-[0_0_28px_rgba(245,158,11,0.35)]'
       : 'bg-amber-700/90 text-amber-50',
     violet: fired
-      ? 'bg-primary-600 text-white shadow-[0_0_28px_rgba(168, 102, 255,0.4)]'
+      ? 'bg-primary-600 text-white shadow-[0_0_28px_rgba(168,102,255,0.4)]'
       : 'bg-primary-700/90 text-primary-50',
   }[accent];
   const tip = {
@@ -1381,7 +1381,7 @@ function SectionFrame({
     <div
       className={`relative rounded-md ring-1 ${ring} ${innerBg} ${
         activated ? '' : 'opacity-75'
-      } transition-all ${activatedStrong ? 'shadow-[0_0_24px_rgba(168, 102, 255,0.08)]' : ''}`}
+      } transition-all ${activatedStrong ? 'shadow-[0_0_24px_rgba(168,102,255,0.08)]' : ''}`}
     >
       <div
         className={`flex items-center gap-2 rounded-t-md px-3 py-2.5 text-[11px] font-black uppercase tracking-[0.16em] ${
@@ -1455,7 +1455,7 @@ const CONNECTOR_CFG: Record<
   },
   eligible: {
     line: 'bg-primary-500',
-    halo: 'shadow-[0_0_10px_rgba(168, 102, 255,0.45)]',
+    halo: 'shadow-[0_0_10px_rgba(168,102,255,0.45)]',
     badgeBg: 'bg-primary-600 text-white ring-primary-200 dark:ring-primary-900',
     icon: '↓',
     label: 'Next',
@@ -1639,7 +1639,7 @@ function Port({ active, side, tone = 'violet' }: {
 }) {
   const positionCls = side === 'top' ? '-top-[6px]' : '-bottom-[6px]';
   const activeCls = {
-    violet: 'bg-primary-500 shadow-[0_0_8px_rgba(168, 102, 255,0.7)]',
+    violet: 'bg-primary-500 shadow-[0_0_8px_rgba(168,102,255,0.7)]',
     emerald: 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]',
     amber: 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.7)]',
   }[tone];

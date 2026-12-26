@@ -714,7 +714,7 @@ export default function PlaybookCard({ rule, onSaved, previewClientId, embedded 
           onClick={onSave}
           disabled={saving}
           aria-busy={saving}
-          className="rounded-lg bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white text-sm font-semibold px-4 py-2 shadow-[0_0_20px_rgba(168, 102, 255,0.25)] transition-colors"
+          className="rounded-lg bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white text-sm font-semibold px-4 py-2 shadow-[0_0_20px_rgba(168,102,255,0.25)] transition-colors"
         >
           {saving ? 'Saving…' : 'Save playbook'}
         </button>

@@ -58,7 +58,7 @@ export default function PlaybookModal({
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="flex max-h-[min(94dvh,52rem)] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl outline-none border border-white/10 bg-gradient-to-b from-gray-900 via-gray-950 to-gray-950 shadow-[0_0_60px_rgba(168, 102, 255,0.12)]"
+        className="flex max-h-[min(94dvh,52rem)] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl outline-none border border-white/10 bg-gradient-to-b from-gray-900 via-gray-950 to-gray-950 shadow-[0_0_60px_rgba(168,102,255,0.12)]"
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 bg-white/[0.03] px-4 py-3 sm:px-5">
           <div className="min-w-0">
