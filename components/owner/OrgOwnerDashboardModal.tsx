@@ -652,7 +652,7 @@ function OrgOwnerDashboardInner({
                               setEditingFunnel(id);
                               setFunnelFormData({ name, client_id: '', slug: '', domain: domain || '', env: '' });
                             }}
-                            className="text-primary-500 hover:text-primary-400"
+                            className="text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300"
                           >
                             Edit
                           </button>

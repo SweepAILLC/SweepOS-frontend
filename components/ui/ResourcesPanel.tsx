@@ -267,7 +267,7 @@ export function ResourceModal({ resource, canEditDocs, onClose, onSaved, startIn
               <input
                 value={draftTitle}
                 onChange={(e) => setDraftTitle(e.target.value)}
-                className="text-lg font-bold bg-transparent border-b border-violet-500/40 text-gray-900 dark:text-gray-100 focus:outline-none min-w-0 flex-1"
+                className="text-lg font-bold bg-transparent border-b border-primary-500/40 text-gray-900 dark:text-gray-100 focus:outline-none min-w-0 flex-1"
                 placeholder="SOP title"
               />
             ) : (
@@ -456,11 +456,11 @@ export function ResourceModal({ resource, canEditDocs, onClose, onSaved, startIn
                 </div>
               )}
               {(resource.poweredBy || draftPoweredBy) && (
-                <div className="flex items-start gap-2 mb-4 bg-violet-500/8 border border-violet-500/20 rounded-lg px-3 py-2.5">
-                  <svg className="w-4 h-4 text-violet-400 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="flex items-start gap-2 mb-4 bg-primary-500/8 border border-primary-500/20 rounded-lg px-3 py-2.5">
+                  <svg className="w-4 h-4 text-primary-400 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
                   </svg>
-                  <p className="text-xs text-violet-300 leading-relaxed">{resource.poweredBy || draftPoweredBy}</p>
+                  <p className="text-xs text-primary-300 leading-relaxed">{resource.poweredBy || draftPoweredBy}</p>
                 </div>
               )}
               {loading ? (
@@ -884,8 +884,8 @@ export function OrgLibraryItemModal({
                     onClick={() => toggleTag(t)}
                     className={`text-[11px] px-2 py-1 rounded border transition-colors disabled:opacity-60 ${
                       active
-                        ? 'bg-violet-500/15 text-violet-300 border-violet-500/25'
-                        : 'bg-gray-500/10 text-gray-400 border-gray-500/20 hover:border-violet-500/25'
+                        ? 'bg-primary-500/15 text-primary-300 border-primary-500/25'
+                        : 'bg-gray-500/10 text-gray-400 border-gray-500/20 hover:border-primary-500/25'
                     }`}
                   >
                     {t}
@@ -1112,7 +1112,7 @@ export default function ResourcesPanel() {
               onClick={() => setLibraryTagFilter('All')}
               className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
                 libraryTagFilter === 'All'
-                  ? 'bg-violet-600 text-white shadow-md'
+                  ? 'bg-primary-600 text-white shadow-md'
                   : 'bg-gray-200/60 dark:bg-gray-700/50 text-gray-600 dark:text-gray-400 hover:bg-gray-300/60 dark:hover:bg-gray-600/50'
               }`}
             >
@@ -1126,7 +1126,7 @@ export default function ResourcesPanel() {
                   onClick={() => setLibraryTagFilter(tag)}
                   className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
                     libraryTagFilter === tag
-                      ? 'bg-violet-600 text-white shadow-md'
+                      ? 'bg-primary-600 text-white shadow-md'
                       : 'bg-gray-200/60 dark:bg-gray-700/50 text-gray-600 dark:text-gray-400 hover:bg-gray-300/60 dark:hover:bg-gray-600/50'
                   }`}
                 >
@@ -1143,7 +1143,7 @@ export default function ResourcesPanel() {
             {filteredLibraryItems.length !== libraryItems.length ? ` (of ${libraryItems.length})` : ''}
           </span>
           {libraryError ? <span className="text-rose-400">{libraryError}</span> : null}
-          <button type="button" onClick={() => void loadLibrary()} className="text-violet-400 hover:text-violet-300">
+          <button type="button" onClick={() => void loadLibrary()} className="text-primary-400 hover:text-primary-300">
             Refresh
           </button>
         </div>
@@ -1190,11 +1190,11 @@ export default function ResourcesPanel() {
               <button
                 type="button"
                 onClick={() => setShowNewLibraryItem(true)}
-                className="group relative aspect-square w-full rounded-lg border border-dashed border-gray-300/60 dark:border-white/15 hover:border-violet-500/40 bg-white/50 dark:bg-gray-900/20 p-5 flex items-center justify-center text-left transition-all duration-200 hover:shadow-lg hover:shadow-violet-500/5 hover:scale-[1.02] active:scale-[0.98]"
+                className="group relative aspect-square w-full rounded-lg border border-dashed border-gray-300/60 dark:border-white/15 hover:border-primary-500/40 bg-white/50 dark:bg-gray-900/20 p-5 flex items-center justify-center text-left transition-all duration-200 hover:shadow-lg hover:shadow-primary-500/5 hover:scale-[1.02] active:scale-[0.98]"
                 aria-label="Create new library item"
               >
                 <div className="flex flex-col items-center gap-2">
-                  <span className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-violet-600/15 border border-violet-500/20 text-violet-400 group-hover:bg-violet-600/20 transition-colors">
+                  <span className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-primary-600/15 border border-primary-500/20 text-primary-400 group-hover:bg-primary-600/20 transition-colors">
                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                     </svg>
@@ -1209,7 +1209,7 @@ export default function ResourcesPanel() {
                 key={String(it.id)}
                 type="button"
                 onClick={() => setOpenLibraryItem(it)}
-                className="group relative aspect-square w-full rounded-lg border border-gray-200/60 dark:border-white/10 hover:border-violet-500/30 bg-white/60 dark:bg-gray-900/30 p-5 flex flex-col text-left transition-all duration-200 hover:shadow-lg hover:shadow-violet-500/5 hover:scale-[1.02] active:scale-[0.98]"
+                className="group relative aspect-square w-full rounded-lg border border-gray-200/60 dark:border-white/10 hover:border-primary-500/30 bg-white/60 dark:bg-gray-900/30 p-5 flex flex-col text-left transition-all duration-200 hover:shadow-lg hover:shadow-primary-500/5 hover:scale-[1.02] active:scale-[0.98]"
               >
                 <span className="text-[10px] px-2 py-1 rounded bg-gray-500/10 text-gray-500 border border-gray-500/15 self-start">
                   {String(it.kind || 'text')}
@@ -1225,7 +1225,7 @@ export default function ResourcesPanel() {
                     {it.tags.slice(0, 6).map((t: unknown) => (
                       <span
                         key={String(t)}
-                        className="text-[9px] px-1.5 py-0.5 rounded bg-violet-500/10 text-violet-400 border border-violet-500/20"
+                        className="text-[9px] px-1.5 py-0.5 rounded bg-primary-500/10 text-primary-400 border border-primary-500/20"
                       >
                         {String(t)}
                       </span>

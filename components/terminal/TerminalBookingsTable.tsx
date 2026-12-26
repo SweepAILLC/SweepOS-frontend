@@ -279,7 +279,7 @@ export default function TerminalBookingsTable() {
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="text-primary-500 hover:underline"
+                          className="text-primary-600 dark:text-primary-400 hover:underline"
                         >
                           Link
                         </a>

@@ -9,8 +9,8 @@ const BOX = 'relative flex-shrink-0 w-20 h-[52px] overflow-hidden rounded-md bor
 const TILES: Record<MediaEmbedKind | 'none', { label: string; box: string; text: string }> = {
   loom: {
     label: 'Loom',
-    box: 'border-violet-500/30 bg-gradient-to-br from-violet-500/25 via-fuchsia-500/15 to-indigo-500/20',
-    text: 'text-violet-600 dark:text-violet-200',
+    box: 'border-primary-500/30 bg-gradient-to-br from-primary-500/25 via-fuchsia-500/15 to-indigo-500/20',
+    text: 'text-primary-600 dark:text-primary-200',
   },
   fathom: {
     label: 'Fathom',
@@ -19,7 +19,7 @@ const TILES: Record<MediaEmbedKind | 'none', { label: string; box: string; text:
   },
   figma: {
     label: 'Figma',
-    box: 'border-fuchsia-500/30 bg-gradient-to-br from-fuchsia-500/20 via-violet-500/15 to-sky-500/20',
+    box: 'border-fuchsia-500/30 bg-gradient-to-br from-fuchsia-500/20 via-primary-500/15 to-sky-500/20',
     text: 'text-fuchsia-600 dark:text-fuchsia-300',
   },
   video: {
@@ -107,7 +107,7 @@ export default function SopThumb({
           <PlayIcon className="w-4 h-4 text-white drop-shadow" />
         </span>
         {kind === 'loom' ? (
-          <span className="absolute bottom-0.5 left-0.5 rounded px-1 text-[8px] font-bold uppercase tracking-wide bg-violet-600/90 text-white">
+          <span className="absolute bottom-0.5 left-0.5 rounded px-1 text-[8px] font-bold uppercase tracking-wide bg-primary-600/90 text-white">
             Loom
           </span>
         ) : null}

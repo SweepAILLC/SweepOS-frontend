@@ -43,7 +43,7 @@ function Score({ v }: { v: number | null | undefined }) {
 function RoleChip({ role }: { role: 'closer' | 'setter' }) {
   const tone =
     role === 'closer'
-      ? 'bg-violet-500/10 text-violet-700 dark:text-violet-300'
+      ? 'bg-primary-500/10 text-primary-700 dark:text-primary-300'
       : 'bg-sky-500/10 text-sky-700 dark:text-sky-300';
   return (
     <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${tone}`}>
@@ -133,7 +133,7 @@ function Scorecard({ s }: { s: SalesDashboardRep }) {
               <li key={c.call_id} className="flex items-center justify-between gap-3 py-1.5 text-sm">
                 <Link
                   href={callHref(c.call_id)}
-                  className="min-w-0 truncate text-violet-700 dark:text-violet-300 hover:underline"
+                  className="min-w-0 truncate text-primary-700 dark:text-primary-300 hover:underline"
                 >
                   {c.call_title || 'Untitled call'}
                 </Link>
@@ -227,7 +227,7 @@ function Profile({
               type="button"
               onClick={() => setShowPayments((v) => !v)}
               aria-expanded={showPayments}
-              className="font-medium text-violet-700 dark:text-violet-300 hover:underline"
+              className="font-medium text-primary-700 dark:text-primary-300 hover:underline"
             >
               {showPayments ? 'Hide payments' : 'Show payments'}
             </button>
@@ -345,7 +345,7 @@ function RepTable({
                 <tr
                   onClick={() => toggle(p.rep_user_id)}
                   className={`cursor-pointer hover:bg-gray-50 dark:hover:bg-white/5 ${
-                    isOpen ? 'bg-violet-500/5 dark:bg-violet-400/5' : ''
+                    isOpen ? 'bg-primary-500/5 dark:bg-primary-400/5' : ''
                   }`}
                 >
                   <td className={td}>
@@ -392,7 +392,7 @@ function RepTable({
                 </tr>
                 {isOpen ? (
                   <tr>
-                    <td colSpan={8} className="px-3 pt-1 pb-3 bg-violet-500/5 dark:bg-violet-400/5">
+                    <td colSpan={8} className="px-3 pt-1 pb-3 bg-primary-500/5 dark:bg-primary-400/5">
                       <Profile p={p} admin today={today} start={start} end={end} onSaved={onSaved} embedded />
                     </td>
                   </tr>

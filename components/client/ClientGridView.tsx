@@ -163,7 +163,7 @@ export default function ClientGridView({
       <span className="inline-flex items-center gap-1">
         {label}
         {sortKey === sortKeyName ? (
-          <span className="text-primary-500">{sortDir === 'asc' ? '↑' : '↓'}</span>
+          <span className="text-primary-600 dark:text-primary-400">{sortDir === 'asc' ? '↑' : '↓'}</span>
         ) : null}
       </span>
     </th>

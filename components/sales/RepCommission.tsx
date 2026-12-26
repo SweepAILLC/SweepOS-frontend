@@ -131,7 +131,7 @@ export function RateEditor({
         <button
           type="submit"
           disabled={!canSave}
-          className="rounded-lg bg-violet-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-violet-700 disabled:opacity-50"
+          className="rounded-lg bg-primary-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"
         >
           {saving ? 'Saving…' : 'Save'}
         </button>
@@ -238,7 +238,7 @@ export function PaymentLines({
                     type="button"
                     onClick={() => setFixing(fixing === deal ? null : deal)}
                     aria-expanded={fixing === deal}
-                    className="font-medium text-violet-700 dark:text-violet-300 hover:underline"
+                    className="font-medium text-primary-700 dark:text-primary-300 hover:underline"
                   >
                     Fix credit
                   </button>

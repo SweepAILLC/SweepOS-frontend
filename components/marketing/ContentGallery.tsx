@@ -68,7 +68,7 @@ export function PostMediaCard({ post }: { post: InstagramPostCard | InstagramGal
       ? 'border-amber-400/70 ring-1 ring-amber-400/40 hover:ring-amber-400/60'
       : tier === 'under'
         ? 'border-rose-400/25 hover:ring-rose-400/30'
-        : 'border-gray-200/40 dark:border-gray-700/40 hover:ring-violet-400/30';
+        : 'border-gray-200/40 dark:border-gray-700/40 hover:ring-primary-400/30';
   const showImg = Boolean(post.thumbnail_url) && !imgFailed;
   const canTranscribe = Boolean(post.id) && TRANSCRIBABLE_FORMATS.has((post.format_bucket || '').toLowerCase());
   const posted = fmtDate(g.posted_at);
@@ -284,7 +284,7 @@ export default function ContentGallery({
               onClick={() => setFilter(f.key)}
               className={`rounded-full px-3 py-1 text-xs font-medium border transition ${
                 active
-                  ? 'bg-violet-600 text-white border-violet-600'
+                  ? 'bg-primary-600 text-white border-primary-600'
                   : 'border-gray-300/60 dark:border-white/15 text-gray-700 dark:text-gray-300 hover:bg-gray-100/60 dark:hover:bg-white/5'
               }`}
             >

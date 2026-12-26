@@ -14,9 +14,9 @@ const PROVISIONING_POLL_MS = 15000;
 
 function Provisioning({ host, demo }: { host: string | null; demo: boolean }) {
   return (
-    <div className="glass-card rounded-2xl border border-violet-500/30 p-6 max-w-xl space-y-3">
+    <div className="glass-card rounded-2xl border border-primary-500/30 p-6 max-w-xl space-y-3">
       <div className="flex items-center gap-3">
-        <span className="h-3 w-3 rounded-full bg-violet-500 animate-pulse" aria-hidden />
+        <span className="h-3 w-3 rounded-full bg-primary-500 animate-pulse" aria-hidden />
         <h1 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Building your SWEEP Setter</h1>
       </div>
       <p className="text-sm text-gray-600 dark:text-gray-300">
@@ -64,7 +64,7 @@ function DemoBar({ onReset }: { onReset: () => Promise<void> }) {
     }
   };
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-violet-500/40 bg-violet-500/5 px-4 py-2 text-xs text-gray-700 dark:text-gray-300">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-primary-500/40 bg-primary-500/5 px-4 py-2 text-xs text-gray-700 dark:text-gray-300">
       <span>Owner demo: this setter was started without payment.</span>
       <span className="flex items-center gap-3">
         {err ? <span className="text-red-600 dark:text-red-400">{err}</span> : null}

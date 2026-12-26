@@ -184,7 +184,7 @@ export default function ClientHealthScoreContent({
       )}
       {loading && (
         <div className="flex items-center justify-center py-6">
-          <div className="w-6 h-6 border-2 border-gray-300 dark:border-gray-600 border-t-violet-500 rounded-full animate-spin" />
+          <div className="w-6 h-6 border-2 border-gray-300 dark:border-gray-600 border-t-primary-500 rounded-full animate-spin" />
         </div>
       )}
       {error && (
@@ -203,7 +203,7 @@ export default function ClientHealthScoreContent({
             />
             <div className="min-w-0 flex-1 space-y-3">
               {data.explanation && (
-                <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed border-l-2 border-violet-400/60 pl-2">
+                <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed border-l-2 border-primary-400/60 pl-2">
                   {data.explanation}
                 </p>
               )}

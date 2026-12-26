@@ -174,7 +174,7 @@ export default function AIRecommendationsSection({
 
       {loading && !data && (
         <div className="flex justify-center py-4">
-          <div className="w-6 h-6 border-2 border-gray-300 dark:border-gray-600 border-t-violet-500 rounded-full animate-spin" />
+          <div className="w-6 h-6 border-2 border-gray-300 dark:border-gray-600 border-t-primary-500 rounded-full animate-spin" />
         </div>
       )}
 
@@ -193,7 +193,7 @@ export default function AIRecommendationsSection({
             <p className="text-[11px] text-gray-500 dark:text-gray-400">All open items done — nice work.</p>
           ) : null}
           {embedded && queuedBehindHint ? (
-            <p className="text-[10px] text-violet-700/90 dark:text-violet-300/90">{queuedBehindHint}</p>
+            <p className="text-[10px] text-primary-700/90 dark:text-primary-300/90">{queuedBehindHint}</p>
           ) : null}
           {!(embedded && allIncomplete === 0 && totalActions > 0) ? (
             <AIRecommendationActionList

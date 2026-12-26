@@ -587,7 +587,7 @@ export default function FunnelSnapshotsPanel({ mode, funnelId, initialScenarioId
           onClick={() => baselines && setInputs((prev) => applyHistoric(prev, baselines))}
           disabled={!baselines}
           title={baselines ? `Average window ${baselines.lookback_start} → ${baselines.lookback_end}` : undefined}
-          className="ml-auto px-2.5 py-1.5 text-[11px] font-semibold rounded-md border border-violet-400/40 text-violet-700 dark:text-violet-300 hover:bg-violet-500/10 disabled:opacity-50"
+          className="ml-auto px-2.5 py-1.5 text-[11px] font-semibold rounded-md border border-primary-400/40 text-primary-700 dark:text-primary-300 hover:bg-primary-500/10 disabled:opacity-50"
         >
           Use 30-day averages
         </button>

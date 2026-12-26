@@ -68,7 +68,7 @@ const TOOLTIP_STYLE = {
   labelStyle: { color: '#e5e7eb' },
 };
 // Same blue palette as Terminal's "Leads by Source" pie.
-const SOURCE_COLORS = ['#e6d3ff', '#d4b3ff', '#bf8cff', '#a866ff', '#8f45f0'];
+const SOURCE_COLORS = ['#d4b3ff', '#bf8cff', '#a866ff', '#8f45f0', '#7630d0'];
 
 const UTM_GROUP_OPTIONS: { value: 'source' | 'medium' | 'campaign' | 'content'; label: string }[] = [
   { value: 'source', label: 'Source' },

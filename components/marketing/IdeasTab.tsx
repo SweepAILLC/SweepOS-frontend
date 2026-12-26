@@ -34,11 +34,11 @@ const STAGE_THEME: Record<
     ),
   },
   MOF: {
-    chip: 'bg-violet-500/15',
-    chipText: 'text-violet-700 dark:text-violet-300',
-    tint: 'bg-violet-500/[0.04] dark:bg-violet-500/[0.06]',
-    border: 'border-violet-400/30 dark:border-violet-500/20',
-    iconColor: 'text-violet-500 dark:text-violet-400',
+    chip: 'bg-primary-500/15',
+    chipText: 'text-primary-700 dark:text-primary-300',
+    tint: 'bg-primary-500/[0.04] dark:bg-primary-500/[0.06]',
+    border: 'border-primary-400/30 dark:border-primary-500/20',
+    iconColor: 'text-primary-500 dark:text-primary-400',
     icon: (
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
         <path d="M3.75 3A1.75 1.75 0 0 0 2 4.75v10.5C2 16.216 2.784 17 3.75 17h12.5A1.75 1.75 0 0 0 18 15.25V4.75A1.75 1.75 0 0 0 16.25 3H3.75ZM6 7.5A.75.75 0 0 1 6.75 7h6.5a.75.75 0 0 1 0 1.5h-6.5A.75.75 0 0 1 6 7.5Zm0 3A.75.75 0 0 1 6.75 10h6.5a.75.75 0 0 1 0 1.5h-6.5A.75.75 0 0 1 6 10.5Zm.75 2.5a.75.75 0 0 0 0 1.5h3.5a.75.75 0 0 0 0-1.5h-3.5Z" />
@@ -210,7 +210,7 @@ export default function IdeasTab({
           </button>
         </div>
         {reanalyzeMessage ? (
-          <p className="text-xs text-violet-700 dark:text-violet-300 bg-violet-500/10 rounded-lg px-3 py-2 border border-violet-500/20">
+          <p className="text-xs text-primary-700 dark:text-primary-300 bg-primary-500/10 rounded-lg px-3 py-2 border border-primary-500/20">
             {reanalyzeMessage}
           </p>
         ) : null}
@@ -310,11 +310,11 @@ export default function IdeasTab({
                                 {concept.title}
                               </p>
                               {concept.hook ? (
-                                <div className="rounded-lg bg-violet-500/10 border border-violet-500/20 px-2.5 py-2">
-                                  <span className="block text-[10px] font-semibold uppercase tracking-wide text-violet-500 dark:text-violet-400 mb-0.5">
+                                <div className="rounded-lg bg-primary-500/10 border border-primary-500/20 px-2.5 py-2">
+                                  <span className="block text-[10px] font-semibold uppercase tracking-wide text-primary-500 dark:text-primary-400 mb-0.5">
                                     Hook
                                   </span>
-                                  <p className="text-xs font-medium text-violet-900 dark:text-violet-200 leading-snug">
+                                  <p className="text-xs font-medium text-primary-900 dark:text-primary-200 leading-snug">
                                     “{concept.hook}”
                                   </p>
                                 </div>

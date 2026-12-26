@@ -283,9 +283,9 @@ export default function OffersSection({ profile, update }: SectionProps) {
           )}
 
           {/* Core offer: the base of the ladder */}
-          <div className="rounded-lg border-2 border-violet-500/40 bg-violet-500/5 p-3 space-y-3">
+          <div className="rounded-lg border-2 border-primary-500/40 bg-primary-500/5 p-3 space-y-3">
             <div className="flex items-start gap-3">
-              <span className="mt-0.5 rounded-md bg-violet-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-800 dark:text-violet-200">
+              <span className="mt-0.5 rounded-md bg-primary-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary-800 dark:text-primary-200">
                 Core
               </span>
               <div className="flex-1 min-w-0">
@@ -299,7 +299,7 @@ export default function OffersSection({ profile, update }: SectionProps) {
                 type="button"
                 onClick={() => setCoreOpen((o) => !o)}
                 aria-expanded={coreOpen}
-                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-violet-700 dark:text-violet-300 hover:bg-violet-500/10"
+                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-primary-700 dark:text-primary-300 hover:bg-primary-500/10"
               >
                 {coreOpen ? 'Done' : 'Edit'}
                 <ChevronIcon open={coreOpen} />

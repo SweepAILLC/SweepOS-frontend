@@ -417,7 +417,7 @@ export default function KpiGrid({
                       : isAutoColumn
                         ? 'bg-cyan-500/10'
                         : col.dataSource === 'calculated'
-                          ? 'bg-violet-500/10'
+                          ? 'bg-primary-500/10'
                           : ''
                   }`}
                   onClick={() => toggleSort(col.key)}

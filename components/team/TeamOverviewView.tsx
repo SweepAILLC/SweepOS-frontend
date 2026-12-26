@@ -132,7 +132,7 @@ function SetterNotes({ m }: { m: TeamOverviewMember }) {
           {m.content_counts.map((c) => (
             <span
               key={c.content_type}
-              className="rounded-md border border-violet-500/30 bg-violet-500/10 px-1.5 py-0.5 text-[11px] text-violet-700 dark:text-violet-300"
+              className="rounded-md border border-primary-500/30 bg-primary-500/10 px-1.5 py-0.5 text-[11px] text-primary-700 dark:text-primary-300"
             >
               {c.content_type} ×{c.count}
             </span>
@@ -147,7 +147,7 @@ function SetterNotes({ m }: { m: TeamOverviewMember }) {
                 {parseYmd(n.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
               </span>
               {n.content_type ? (
-                <span className="ml-1.5 text-violet-700 dark:text-violet-300">[{n.content_type}]</span>
+                <span className="ml-1.5 text-primary-700 dark:text-primary-300">[{n.content_type}]</span>
               ) : null}
               {n.setter_context ? <span className="ml-1.5 whitespace-pre-line">{n.setter_context}</span> : null}
             </li>

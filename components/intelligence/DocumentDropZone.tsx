@@ -137,8 +137,8 @@ export default function DocumentDropZone({ section, hint }: { section: Intellige
           full
             ? 'border-gray-200 dark:border-white/10 text-gray-400 cursor-not-allowed'
             : over
-              ? 'border-violet-500 bg-violet-500/10 text-violet-800 dark:text-violet-200 cursor-copy'
-              : 'border-gray-300 dark:border-white/15 text-gray-500 dark:text-gray-400 hover:border-violet-400 cursor-pointer'
+              ? 'border-primary-500 bg-primary-500/10 text-primary-800 dark:text-primary-200 cursor-copy'
+              : 'border-gray-300 dark:border-white/15 text-gray-500 dark:text-gray-400 hover:border-primary-400 cursor-pointer'
         }`}
       >
         {full

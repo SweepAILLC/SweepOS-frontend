@@ -128,7 +128,7 @@ export default function StoriesToClientsCard({ range }: { range: { start?: strin
                 onClick={() => setLineMetric(m.id)}
                 aria-pressed={lineMetric === m.id}
                 className={`text-[10px] px-2 py-1 rounded-md font-semibold ${
-                  lineMetric === m.id ? 'bg-violet-500/20 text-violet-700 dark:text-violet-300' : 'text-gray-500 hover:bg-gray-500/10'
+                  lineMetric === m.id ? 'bg-primary-500/20 text-primary-700 dark:text-primary-300' : 'text-gray-500 hover:bg-gray-500/10'
                 }`}
               >
                 {m.button}

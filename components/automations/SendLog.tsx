@@ -208,7 +208,7 @@ export default function SendLog() {
                           type="button"
                           onClick={() => onRetry(j)}
                           disabled={busyId === j.id}
-                          className="rounded-md border border-violet-300 dark:border-violet-500 text-xs px-2 py-0.5 hover:bg-violet-100 dark:hover:bg-violet-900/20"
+                          className="rounded-md border border-primary-300 dark:border-primary-500 text-xs px-2 py-0.5 hover:bg-primary-100 dark:hover:bg-primary-900/20"
                         >
                           Retry
                         </button>

@@ -202,16 +202,16 @@ export default function LeadsBySource({ onLoadComplete }: LeadsBySourceProps = {
   };
 
   const COLORS = [
-    '#e6d3ff',
     '#d4b3ff',
     '#bf8cff',
     '#a866ff',
     '#8f45f0',
-    '#e6d3ff',
+    '#7630d0',
     '#d4b3ff',
     '#bf8cff',
     '#a866ff',
     '#8f45f0',
+    '#7630d0',
   ];
 
   return (

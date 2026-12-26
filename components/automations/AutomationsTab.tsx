@@ -108,7 +108,7 @@ export default function AutomationsTab() {
       <div>
         <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Automations</h2>
         <p className="mt-1 text-sm text-gray-600 dark:text-gray-400 max-w-2xl leading-relaxed">
-          Each tab is its own flow. Click the <span className="font-semibold text-violet-600 dark:text-violet-300">+</span> on
+          Each tab is its own flow. Click the <span className="font-semibold text-primary-600 dark:text-primary-300">+</span> on
           a connector to insert another email step, click a wait node to change timing, or an email node to edit content.
         </p>
       </div>
@@ -124,7 +124,7 @@ export default function AutomationsTab() {
                 onClick={() => setSubTab(t.id)}
                 className={`rounded-lg px-4 py-2 text-sm font-medium transition-all ${
                   active
-                    ? 'bg-white dark:bg-gray-900 text-violet-700 dark:text-violet-200 shadow-sm ring-1 ring-violet-500/20'
+                    ? 'bg-white dark:bg-gray-900 text-primary-700 dark:text-primary-200 shadow-sm ring-1 ring-primary-500/20'
                     : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'
                 }`}
               >

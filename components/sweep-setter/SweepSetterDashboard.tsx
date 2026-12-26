@@ -192,7 +192,7 @@ export default function SweepSetterDashboard({
           Setter goes live.
         </p>
       ) : data?.source === 'sample' ? (
-        <div className="glass-card rounded-xl border border-violet-500/30 p-3 text-sm text-violet-800 dark:text-violet-200">
+        <div className="glass-card rounded-xl border border-primary-500/30 p-3 text-sm text-primary-800 dark:text-primary-200">
           Owner preview. This organization has nothing connected, so these are sample numbers.
         </div>
       ) : data?.source === 'closeloop' ? (

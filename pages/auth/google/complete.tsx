@@ -46,7 +46,7 @@ export default function GoogleAuthComplete() {
             Google sign-in failed
           </h1>
           <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
-          <Link href="/login" className="text-primary-500 hover:text-primary-600 font-medium">
+          <Link href="/login" className="text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300 font-medium">
             Back to login
           </Link>
         </div>

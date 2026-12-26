@@ -485,11 +485,11 @@ export default function TimelineCanvas({
         {preMeeting.length > 0 && nurture.length > 0 ? (
           <>
             <div className="my-1 flex items-center gap-2 px-1">
-              <div className="h-px flex-1 bg-violet-500/20" />
-              <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-violet-600 dark:text-violet-300">
+              <div className="h-px flex-1 bg-primary-500/20" />
+              <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-primary-600 dark:text-primary-300">
                 Before meeting
               </span>
-              <div className="h-px flex-1 bg-violet-500/20" />
+              <div className="h-px flex-1 bg-primary-500/20" />
             </div>
             {preMeeting.map((rule, idx) => renderNode(rule, idx, preMeeting))}
           </>
@@ -500,7 +500,7 @@ export default function TimelineCanvas({
 
   return (
     <div className="space-y-4">
-      <div className="overflow-hidden rounded-2xl border border-gray-200/80 dark:border-white/10 shadow-lg shadow-violet-500/5">
+      <div className="overflow-hidden rounded-2xl border border-gray-200/80 dark:border-white/10 shadow-lg shadow-primary-500/5">
         <CanvasHeader
           flow={flow}
           title={meta.title}
@@ -511,8 +511,8 @@ export default function TimelineCanvas({
           jobsLoading={jobsLoading}
         />
 
-        <div className="automation-canvas relative px-4 sm:px-10 py-10 sm:py-14 bg-gradient-to-b from-gray-50 via-gray-50 to-violet-50/30 dark:from-gray-950 dark:via-gray-950 dark:to-violet-950/20">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(139,92,246,0.08),transparent_55%)] dark:bg-[radial-gradient(ellipse_at_top,rgba(139,92,246,0.12),transparent_55%)]" />
+        <div className="automation-canvas relative px-4 sm:px-10 py-10 sm:py-14 bg-gradient-to-b from-gray-50 via-gray-50 to-primary-50/30 dark:from-gray-950 dark:via-gray-950 dark:to-primary-950/20">
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(168, 102, 255,0.08),transparent_55%)] dark:bg-[radial-gradient(ellipse_at_top,rgba(168, 102, 255,0.12),transparent_55%)]" />
           <div className="relative mx-auto max-w-lg flex flex-col items-stretch gap-0">
             {flow === 'post_booking' && (
               <>
@@ -833,12 +833,12 @@ function CanvasHeader({
     <div className="flex flex-col gap-4 border-b border-gray-200/80 dark:border-white/10 bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm p-4 sm:p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-violet-600 dark:text-violet-400">
+          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-primary-600 dark:text-primary-400">
             Flow canvas
           </p>
           <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{title}</h3>
           <p className="mt-1 text-xs text-gray-600 dark:text-gray-400 max-w-md leading-relaxed">
-            Click <span className="font-semibold text-violet-600 dark:text-violet-300">+</span> on a connector to
+            Click <span className="font-semibold text-primary-600 dark:text-primary-300">+</span> on a connector to
             insert a wait or email. Use Remove on a step to delete it.
           </p>
         </div>
@@ -877,10 +877,10 @@ function CanvasHeader({
         </div>
       </div>
 
-      <div className="rounded-xl border border-dashed border-violet-500/25 bg-violet-500/[0.04] dark:bg-violet-500/[0.07] p-3 sm:p-4">
+      <div className="rounded-xl border border-dashed border-primary-500/25 bg-primary-500/[0.04] dark:bg-primary-500/[0.07] p-3 sm:p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="min-w-0 flex-1 space-y-1.5">
-            <label htmlFor="automation-test-email" className="text-[10px] font-bold uppercase tracking-[0.12em] text-violet-700 dark:text-violet-300">
+            <label htmlFor="automation-test-email" className="text-[10px] font-bold uppercase tracking-[0.12em] text-primary-700 dark:text-primary-300">
               Test this workflow
             </label>
             <input
@@ -1027,18 +1027,18 @@ function TriggerNode({
       ? 'bg-amber-600 text-white shadow-[0_0_28px_rgba(245,158,11,0.35)]'
       : 'bg-amber-700/90 text-amber-50',
     violet: fired
-      ? 'bg-violet-600 text-white shadow-[0_0_28px_rgba(139,92,246,0.4)]'
-      : 'bg-violet-700/90 text-violet-50',
+      ? 'bg-primary-600 text-white shadow-[0_0_28px_rgba(168, 102, 255,0.4)]'
+      : 'bg-primary-700/90 text-primary-50',
   }[accent];
   const tip = {
     emerald: fired ? 'bg-emerald-600' : 'bg-emerald-700/90',
     amber: fired ? 'bg-amber-600' : 'bg-amber-700/90',
-    violet: fired ? 'bg-violet-600' : 'bg-violet-700/90',
+    violet: fired ? 'bg-primary-600' : 'bg-primary-700/90',
   }[accent];
   const dash = {
     emerald: 'border-emerald-400/50',
     amber: 'border-amber-400/50',
-    violet: 'border-violet-400/50',
+    violet: 'border-primary-400/50',
   }[accent];
 
   const body = (
@@ -1148,15 +1148,15 @@ const NODE_ACCENT = {
     ringIdle: 'ring-gray-300/60 dark:ring-gray-700/60',
   },
   violet: {
-    strip: 'bg-violet-500',
-    ringActive: 'ring-violet-500/60',
+    strip: 'bg-primary-500',
+    ringActive: 'ring-primary-500/60',
     ringIdle: 'ring-gray-300/60 dark:ring-gray-700/60',
   },
 } as const;
 
 const STATUS_PILL: Record<NodeStatus, { label: string; cls: string }> = {
   idle: { label: 'Idle', cls: 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400' },
-  eligible: { label: 'Next', cls: 'bg-violet-500/15 text-violet-700 dark:text-violet-300' },
+  eligible: { label: 'Next', cls: 'bg-primary-500/15 text-primary-700 dark:text-primary-300' },
   pending: { label: 'Pending', cls: 'bg-amber-500/15 text-amber-800 dark:text-amber-200' },
   sent: { label: 'Sent', cls: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200' },
   failed: { label: 'Failed', cls: 'bg-red-500/15 text-red-800 dark:text-red-200' },
@@ -1187,7 +1187,7 @@ function PlaybookNode({
   const iconBg = {
     emerald: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300',
     amber: 'bg-amber-500/12 text-amber-700 dark:text-amber-300',
-    violet: 'bg-violet-500/12 text-violet-700 dark:text-violet-300',
+    violet: 'bg-primary-500/12 text-primary-700 dark:text-primary-300',
   }[accent];
   const delayChip =
     rule && onEditDelay
@@ -1273,7 +1273,7 @@ function PlaybookNode({
                   {rule?.content_mode === 'html_template' ? 'Template' : 'AI'}
                   {rule?.require_approval ? ' · Approval' : ''}
                 </span>
-                <span className="ml-auto opacity-0 group-hover:opacity-100 text-violet-600 dark:text-violet-400 font-medium transition-opacity">
+                <span className="ml-auto opacity-0 group-hover:opacity-100 text-primary-600 dark:text-primary-400 font-medium transition-opacity">
                   Edit →
                 </span>
               </div>
@@ -1369,19 +1369,19 @@ function SectionFrame({
   const ring = {
     emerald: activated ? 'ring-emerald-500/35' : 'ring-emerald-500/12',
     amber: activated ? 'ring-amber-500/40' : 'ring-amber-500/15',
-    violet: activated ? 'ring-violet-500/40' : 'ring-violet-500/15',
+    violet: activated ? 'ring-primary-500/40' : 'ring-primary-500/15',
   }[accent];
   const innerBg = {
     emerald: 'bg-emerald-500/[0.04] dark:bg-emerald-500/[0.06]',
     amber: 'bg-amber-500/[0.05] dark:bg-amber-500/[0.08]',
-    violet: 'bg-violet-500/[0.05] dark:bg-violet-500/[0.08]',
+    violet: 'bg-primary-500/[0.05] dark:bg-primary-500/[0.08]',
   }[accent];
 
   return (
     <div
       className={`relative rounded-md ring-1 ${ring} ${innerBg} ${
         activated ? '' : 'opacity-75'
-      } transition-all ${activatedStrong ? 'shadow-[0_0_24px_rgba(139,92,246,0.08)]' : ''}`}
+      } transition-all ${activatedStrong ? 'shadow-[0_0_24px_rgba(168, 102, 255,0.08)]' : ''}`}
     >
       <div
         className={`flex items-center gap-2 rounded-t-md px-3 py-2.5 text-[11px] font-black uppercase tracking-[0.16em] ${
@@ -1389,7 +1389,7 @@ function SectionFrame({
             ? 'bg-amber-700/90 text-amber-50'
             : accent === 'emerald'
               ? 'bg-emerald-700/90 text-emerald-50'
-              : 'bg-violet-700/90 text-violet-50'
+              : 'bg-primary-700/90 text-primary-50'
         }`}
       >
         <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/25">
@@ -1454,9 +1454,9 @@ const CONNECTOR_CFG: Record<
     flow: true,
   },
   eligible: {
-    line: 'bg-violet-500',
-    halo: 'shadow-[0_0_10px_rgba(139,92,246,0.45)]',
-    badgeBg: 'bg-violet-500 text-white ring-violet-200 dark:ring-violet-900',
+    line: 'bg-primary-500',
+    halo: 'shadow-[0_0_10px_rgba(168, 102, 255,0.45)]',
+    badgeBg: 'bg-primary-600 text-white ring-primary-200 dark:ring-primary-900',
     icon: '↓',
     label: 'Next',
     flow: true,
@@ -1511,10 +1511,10 @@ function Connector({
           disabled={adding}
           title={addLabel}
           aria-label={addLabel}
-          className="absolute z-20 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white dark:bg-gray-950 text-violet-600 dark:text-violet-300 ring-2 ring-violet-500/40 shadow-md hover:bg-violet-50 dark:hover:bg-violet-950/50 hover:ring-violet-500/70 hover:scale-110 transition-all disabled:opacity-60 disabled:hover:scale-100"
+          className="absolute z-20 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white dark:bg-gray-950 text-primary-600 dark:text-primary-300 ring-2 ring-primary-500/40 shadow-md hover:bg-primary-50 dark:hover:bg-primary-950/50 hover:ring-primary-500/70 hover:scale-110 transition-all disabled:opacity-60 disabled:hover:scale-100"
         >
           {adding ? (
-            <span className="h-3.5 w-3.5 rounded-full border-2 border-violet-400 border-t-transparent animate-spin" />
+            <span className="h-3.5 w-3.5 rounded-full border-2 border-primary-400 border-t-transparent animate-spin" />
           ) : (
             <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden>
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 5v14M5 12h14" />
@@ -1585,9 +1585,9 @@ function AddNodeMiniModal({
             type="button"
             disabled={busy}
             onClick={() => onChoose('action')}
-            className="flex flex-col items-center gap-2 rounded-xl px-3 py-4 ring-1 ring-violet-500/30 bg-violet-500/10 hover:bg-violet-500/15 hover:ring-violet-500/50 transition-all disabled:opacity-60"
+            className="flex flex-col items-center gap-2 rounded-xl px-3 py-4 ring-1 ring-primary-500/30 bg-primary-500/10 hover:bg-primary-500/15 hover:ring-primary-500/50 transition-all disabled:opacity-60"
           >
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-violet-500/20 text-violet-700 dark:text-violet-300">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary-500/20 text-primary-700 dark:text-primary-300">
               <NodeIcon kind="email" />
             </span>
             <span className="text-xs font-semibold text-gray-900 dark:text-gray-100">Email</span>
@@ -1639,7 +1639,7 @@ function Port({ active, side, tone = 'violet' }: {
 }) {
   const positionCls = side === 'top' ? '-top-[6px]' : '-bottom-[6px]';
   const activeCls = {
-    violet: 'bg-violet-500 shadow-[0_0_8px_rgba(139,92,246,0.7)]',
+    violet: 'bg-primary-500 shadow-[0_0_8px_rgba(168, 102, 255,0.7)]',
     emerald: 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]',
     amber: 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.7)]',
   }[tone];
@@ -1678,7 +1678,7 @@ function Legend({ hasPreview }: { hasPreview: boolean }) {
       <LegendChip
         icon="↓"
         label="Next"
-        chip="bg-violet-500 text-white ring-violet-200 dark:ring-violet-900"
+        chip="bg-primary-600 text-white ring-primary-200 dark:ring-primary-900"
       />
       <LegendChip
         icon="—"

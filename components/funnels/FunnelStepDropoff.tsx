@@ -130,7 +130,7 @@ export default function FunnelStepDropoff({ funnelId, start, end, reloadKey = 0 
                 </div>
                 <div className="h-6 flex-1 rounded bg-white/5">
                   <div
-                    className={`h-full rounded ${isWorst ? 'bg-red-500/70' : 'bg-violet-500/80'}`}
+                    className={`h-full rounded ${isWorst ? 'bg-red-500/70' : 'bg-primary-500/80'}`}
                     style={{ width: `${(r.value / view.max) * 100}%` }}
                   />
                 </div>

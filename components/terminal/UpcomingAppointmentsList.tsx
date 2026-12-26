@@ -113,7 +113,7 @@ export default function UpcomingAppointmentsList() {
                   href={appointment.location}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-xs text-primary-500 hover:underline mt-0.5 inline-block truncate max-w-full"
+                  className="text-xs text-primary-600 dark:text-primary-400 hover:underline mt-0.5 inline-block truncate max-w-full"
                 >
                   Join link
                 </a>

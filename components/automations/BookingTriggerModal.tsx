@@ -91,11 +91,11 @@ export default function BookingTriggerModal({ rule, onClose, onSaved }: BookingT
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="flex max-h-[min(94dvh,44rem)] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl outline-none border border-white/10 bg-gradient-to-b from-gray-900 via-gray-950 to-gray-950 shadow-[0_0_40px_rgba(139,92,246,0.12)]"
+        className="flex max-h-[min(94dvh,44rem)] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl outline-none border border-white/10 bg-gradient-to-b from-gray-900 via-gray-950 to-gray-950 shadow-[0_0_40px_rgba(168, 102, 255,0.12)]"
       >
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-white/10 px-4 py-3 sm:px-5">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-violet-400/90">Trigger</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-primary-400/90">Trigger</p>
             <h3 className="text-base font-semibold text-white">Booking lands</h3>
             <p className="mt-1 text-xs text-gray-400">
               Which Calendly / Cal.com events fire the post-booking email (client must not have paid yet).
@@ -135,7 +135,7 @@ export default function BookingTriggerModal({ rule, onClose, onSaved }: BookingT
             onClick={onSave}
             disabled={saving}
             aria-busy={saving}
-            className="rounded-lg bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white text-sm font-semibold px-4 py-2 shadow-[0_0_20px_rgba(139,92,246,0.25)]"
+            className="rounded-lg bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white text-sm font-semibold px-4 py-2 shadow-[0_0_20px_rgba(168, 102, 255,0.25)]"
           >
             {saving ? 'Saving…' : 'Save trigger'}
           </button>

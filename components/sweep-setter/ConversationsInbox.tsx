@@ -51,7 +51,7 @@ function replyState(t: InboxThread): ReplyState {
 }
 
 const REPLY_STATE_CHIP: Record<ReplyState, { label: string; className: string }> = {
-  unread: { label: 'New', className: 'bg-sky-500 text-white' },
+  unread: { label: 'New', className: 'bg-primary-600 text-white' },
   needs_reply: { label: 'Needs reply', className: 'bg-amber-500/15 text-amber-700 dark:text-amber-300' },
   replied: { label: 'Replied', className: 'bg-gray-500/10 text-gray-500 dark:text-gray-400' },
   not_lead: { label: 'Not a lead', className: 'bg-gray-500/10 text-gray-500 dark:text-gray-400' },
@@ -69,7 +69,7 @@ const SOURCE_LABEL: Record<ThreadSource, string> = {
 };
 
 const SOURCE_CLASS: Record<ThreadSource, string> = {
-  ad: 'bg-violet-500/10 text-violet-700 dark:text-violet-300',
+  ad: 'bg-primary-500/10 text-primary-700 dark:text-primary-300',
   link: 'bg-sky-500/10 text-sky-700 dark:text-sky-300',
   story: 'bg-pink-500/10 text-pink-700 dark:text-pink-300',
   dm: 'bg-gray-500/10 text-gray-600 dark:text-gray-300',
@@ -86,7 +86,7 @@ const STAGE_LABEL = Object.fromEntries(INBOX_STAGES.map((s) => [s.key, s.label])
 const STAGE_CLASS: Record<InboxStage, string> = {
   cold_lead: 'bg-slate-500/10 text-slate-700 dark:text-slate-300',
   engaged_lead: 'bg-sky-500/10 text-sky-700 dark:text-sky-300',
-  booked: 'bg-violet-500/10 text-violet-700 dark:text-violet-300',
+  booked: 'bg-primary-500/10 text-primary-700 dark:text-primary-300',
   no_show: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
   no_close: 'bg-red-500/10 text-red-700 dark:text-red-300',
   closed: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
@@ -198,7 +198,7 @@ function StageTagFilter({
         onClick={() => setOpen((o) => !o)}
         className={`w-full truncate rounded-lg border px-2 py-1.5 text-left text-xs ${
           picked.length
-            ? 'border-violet-400 bg-violet-500/10 text-violet-700 dark:border-violet-400/60 dark:text-violet-200'
+            ? 'border-primary-400 bg-primary-500/10 text-primary-700 dark:border-primary-400/60 dark:text-primary-200'
             : 'border-gray-300/70 bg-white text-gray-700 dark:border-white/15 dark:bg-white/5 dark:text-gray-200'
         }`}
       >
@@ -245,7 +245,7 @@ function StageTagFilter({
             <button
               type="button"
               onClick={() => onChange({ stages: [], tags: [] })}
-              className="mt-1 w-full rounded px-2 py-1 text-left text-xs font-medium text-violet-600 hover:bg-violet-500/10 dark:text-violet-300"
+              className="mt-1 w-full rounded px-2 py-1 text-left text-xs font-medium text-primary-600 hover:bg-primary-500/10 dark:text-primary-300"
             >
               Clear all
             </button>
@@ -349,7 +349,7 @@ function MediaAttachment({
     <a
       href={url}
       download="instagram-attachment"
-      className={`text-xs underline ${outbound ? 'text-violet-100' : 'text-violet-700 dark:text-violet-300'}`}
+      className={`text-xs underline ${outbound ? 'text-primary-100' : 'text-primary-700 dark:text-primary-300'}`}
     >
       Download {label.toLowerCase()}
     </a>
@@ -394,7 +394,7 @@ function VoiceTranscript({
             setBusy(false);
           }
         }}
-        className={`text-[11px] font-semibold underline disabled:opacity-60 ${outbound ? 'text-violet-100' : 'text-violet-700 dark:text-violet-300'}`}
+        className={`text-[11px] font-semibold underline disabled:opacity-60 ${outbound ? 'text-primary-100' : 'text-primary-700 dark:text-primary-300'}`}
       >
         {busy ? 'Transcribing…' : 'Transcribe'}
       </button>
@@ -516,7 +516,7 @@ function SetterBanner({
           <span className="mr-2 inline-block h-2 w-2 rounded-full bg-emerald-500 align-middle" aria-hidden />
           SWEEP Setter is answering your Instagram DMs.
         </p>
-        <button type="button" onClick={onOpenSetter} className="text-sm font-semibold text-violet-600 dark:text-violet-300 hover:underline">
+        <button type="button" onClick={onOpenSetter} className="text-sm font-semibold text-primary-600 dark:text-primary-300 hover:underline">
           View setter results
         </button>
       </div>
@@ -525,7 +525,7 @@ function SetterBanner({
   const waiting = stats?.awaiting_reply ?? 0;
   const missed = stats?.missed_windows ?? 0;
   return (
-    <div className="glass-card rounded-xl border border-violet-500/30 p-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+    <div className="glass-card rounded-xl border border-primary-500/30 p-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
       <div className="space-y-1">
         <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
           {waiting > 0
@@ -541,7 +541,7 @@ function SetterBanner({
       <button
         type="button"
         onClick={onOpenSetter}
-        className="shrink-0 rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700"
+        className="shrink-0 rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700"
       >
         Let SWEEP Setter answer them
       </button>
@@ -579,7 +579,7 @@ function firstName(full: string): string {
 }
 
 const AVATAR_CLASSES = [
-  'bg-violet-500/15 text-violet-700 dark:text-violet-300',
+  'bg-primary-500/15 text-primary-700 dark:text-primary-300',
   'bg-sky-500/15 text-sky-700 dark:text-sky-300',
   'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
   'bg-amber-500/15 text-amber-700 dark:text-amber-300',
@@ -678,7 +678,7 @@ function OwnerChip({
         className={`inline-flex items-center gap-1.5 rounded-full py-0.5 pr-2 text-xs font-medium transition-colors ${
           owner
             ? 'bg-gray-500/5 pl-0.5 text-gray-700 hover:bg-gray-500/10 dark:text-gray-200'
-            : 'border border-dashed border-gray-300 pl-2 text-gray-500 hover:border-violet-400 hover:text-violet-700 dark:border-white/20 dark:text-gray-400'
+            : 'border border-dashed border-gray-300 pl-2 text-gray-500 hover:border-primary-400 hover:text-primary-700 dark:border-white/20 dark:text-gray-400'
         }`}
       >
         {owner ? <Avatar member={owner} /> : null}
@@ -936,7 +936,7 @@ function ThreadTags({
               className={`rounded border px-1.5 py-0.5 text-[11px] disabled:opacity-60 ${
                 ready
                   ? 'border-emerald-500 bg-emerald-500/10 font-semibold text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300'
-                  : 'border-dashed border-gray-300 text-gray-500 hover:border-violet-400 hover:text-violet-700 dark:border-white/20 dark:text-gray-400'
+                  : 'border-dashed border-gray-300 text-gray-500 hover:border-primary-400 hover:text-primary-700 dark:border-white/20 dark:text-gray-400'
               }`}
             >
               + {tag}
@@ -1065,7 +1065,7 @@ function Composer({
           type="button"
           onClick={() => void send()}
           disabled={sending || !text.trim()}
-          className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-50"
+          className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50"
         >
           {sending ? 'Sending…' : 'Send'}
         </button>
@@ -1131,7 +1131,7 @@ function LeadToggle({ thread, onChange }: { thread: InboxThread; onChange: (patc
           disabled={busy}
           onClick={onToggle}
           className={`relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-60 ${
-            thread.is_lead ? 'bg-violet-600' : 'bg-gray-300 dark:bg-white/20'
+            thread.is_lead ? 'bg-primary-600' : 'bg-gray-300 dark:bg-white/20'
           }`}
         >
           <span
@@ -1257,7 +1257,7 @@ function ThreadView({
               target="_blank"
               rel="noopener noreferrer"
               title="Open their Instagram profile in a new tab"
-              className="text-sm font-semibold text-gray-900 hover:text-violet-600 hover:underline dark:text-gray-100 dark:hover:text-violet-300"
+              className="text-sm font-semibold text-gray-900 hover:text-primary-600 hover:underline dark:text-gray-100 dark:hover:text-primary-300"
             >
               {name(t)}
               <span aria-hidden className="ml-1 text-xs text-gray-400">↗</span>
@@ -1279,7 +1279,7 @@ function ThreadView({
                 type="button"
                 onClick={onOpenCopilot}
                 aria-label="Open the copilot"
-                className="rounded-md px-2 py-0.5 text-xs font-medium text-violet-600 hover:bg-violet-500/10 dark:text-violet-300"
+                className="rounded-md px-2 py-0.5 text-xs font-medium text-primary-600 hover:bg-primary-500/10 dark:text-primary-300"
               >
                 Copilot ⟨
               </button>
@@ -1310,7 +1310,7 @@ function ThreadView({
                 keepFrom.current = scroller.current?.scrollHeight ?? null;
                 Promise.resolve(onLoadOlder()).finally(() => setOlderLoading(false));
               }}
-              className="text-xs font-medium text-violet-600 hover:underline disabled:opacity-50 dark:text-violet-300"
+              className="text-xs font-medium text-primary-600 hover:underline disabled:opacity-50 dark:text-primary-300"
             >
               {olderLoading ? 'Loading earlier messages…' : 'Load earlier messages'}
             </button>
@@ -1324,7 +1324,7 @@ function ThreadView({
             <div
               className={`max-w-[75%] rounded-2xl px-3 py-2 text-sm ${
                 m.direction === 'outbound'
-                  ? 'bg-violet-600 text-white'
+                  ? 'bg-primary-600 text-white'
                   : 'bg-gray-100 text-gray-900 dark:bg-white/10 dark:text-gray-100'
               }`}
             >
@@ -1346,7 +1346,7 @@ function ThreadView({
                     : `${(m.message_type && MEDIA_LABEL[m.message_type]) || 'Attachment'}${m.message_type === 'unavailable' ? ' (not available from Instagram)' : ''}`}
                 </em>
               ) : null}
-              <p className={`mt-1 text-[10px] ${m.direction === 'outbound' ? 'text-violet-100' : 'text-gray-500'}`}>{fmtTime(m.sent_at)}</p>
+              <p className={`mt-1 text-[10px] ${m.direction === 'outbound' ? 'text-primary-100' : 'text-gray-500'}`}>{fmtTime(m.sent_at)}</p>
             </div>
           </div>
         ))}
@@ -1829,7 +1829,7 @@ export default function ConversationsInbox({
             >
               {f.label}
               {f.key === 'unread' && stats?.unread ? (
-                <span className="ml-1 rounded-full bg-sky-500 px-1.5 text-[10px] font-semibold text-white">{stats.unread}</span>
+                <span className="ml-1 rounded-full bg-primary-600 px-1.5 text-[10px] font-semibold text-white">{stats.unread}</span>
               ) : null}
             </button>
           ))}
@@ -1932,7 +1932,7 @@ export default function ConversationsInbox({
                 type="button"
                 disabled={loading}
                 onClick={() => void loadThreads(filter, threads.length, search, stageFilter, tagFilter, assigneeFilter)}
-                className="w-full px-4 py-3 text-xs font-medium text-violet-600 hover:underline disabled:opacity-50"
+                className="w-full px-4 py-3 text-xs font-medium text-primary-600 hover:underline disabled:opacity-50"
               >
                 {loading ? 'Loading…' : 'Load more'}
               </button>

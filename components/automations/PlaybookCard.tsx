@@ -472,7 +472,7 @@ export default function PlaybookCard({ rule, onSaved, previewClientId, embedded 
                 {samplesLoaded && samples.length === 0 ? (
                   <>
                     Add samples in{' '}
-                    <Link className="text-violet-600 dark:text-violet-400 underline" href="/?tab=intelligence">
+                    <Link className="text-primary-600 dark:text-primary-400 underline" href="/?tab=intelligence">
                       Intelligence
                     </Link>
                     .
@@ -480,7 +480,7 @@ export default function PlaybookCard({ rule, onSaved, previewClientId, embedded 
                 ) : (
                   <>
                     Manage in{' '}
-                    <Link className="text-violet-600 dark:text-violet-400 underline" href="/?tab=intelligence">
+                    <Link className="text-primary-600 dark:text-primary-400 underline" href="/?tab=intelligence">
                       Intelligence → Email Templates
                     </Link>
                     .
@@ -681,11 +681,11 @@ export default function PlaybookCard({ rule, onSaved, previewClientId, embedded 
               return (
                 <>
                   {rationaleNotes.length ? (
-                    <div className="mt-3 rounded-md border border-violet-200 dark:border-violet-700/60 bg-violet-50/60 dark:bg-violet-900/20 p-2">
-                      <div className="text-[11px] font-semibold uppercase tracking-wide text-violet-700 dark:text-violet-300 mb-1">
+                    <div className="mt-3 rounded-md border border-primary-200 dark:border-primary-700/60 bg-primary-50/60 dark:bg-primary-900/20 p-2">
+                      <div className="text-[11px] font-semibold uppercase tracking-wide text-primary-700 dark:text-primary-300 mb-1">
                         Combined-ask strategy
                       </div>
-                      <ul className="text-[11px] text-violet-900 dark:text-violet-100 space-y-0.5">
+                      <ul className="text-[11px] text-primary-900 dark:text-primary-100 space-y-0.5">
                         {rationaleNotes.map((n, i) => (
                           <li key={i}>{n}</li>
                         ))}
@@ -714,7 +714,7 @@ export default function PlaybookCard({ rule, onSaved, previewClientId, embedded 
           onClick={onSave}
           disabled={saving}
           aria-busy={saving}
-          className="rounded-lg bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white text-sm font-semibold px-4 py-2 shadow-[0_0_20px_rgba(139,92,246,0.25)] transition-colors"
+          className="rounded-lg bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white text-sm font-semibold px-4 py-2 shadow-[0_0_20px_rgba(168, 102, 255,0.25)] transition-colors"
         >
           {saving ? 'Saving…' : 'Save playbook'}
         </button>

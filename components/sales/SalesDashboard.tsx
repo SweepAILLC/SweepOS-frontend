@@ -99,7 +99,7 @@ function Bar({ value, max, tone = 'violet' }: { value: number; max: number; tone
   return (
     <div className="h-2 w-full rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
       <div
-        className={`h-full rounded-full ${tone === 'rose' ? 'bg-rose-500/80' : 'bg-violet-500/80'}`}
+        className={`h-full rounded-full ${tone === 'rose' ? 'bg-rose-500/80' : 'bg-primary-500/80'}`}
         style={{ width: `${w}%` }}
       />
     </div>
@@ -139,7 +139,7 @@ function ObjectionRow({ o, max }: { o: SalesDashboardObjection; max: number }) {
               {ex.quote ? <p className="italic text-gray-800 dark:text-gray-200">“{ex.quote}”</p> : null}
               {ex.summary ? <p className="mt-0.5 text-gray-600 dark:text-gray-400">{ex.summary}</p> : null}
               <p className="mt-1 text-gray-500 dark:text-gray-500">
-                <Link href={callHref(ex.call_id)} className="text-violet-600 dark:text-violet-400 hover:underline">
+                <Link href={callHref(ex.call_id)} className="text-primary-600 dark:text-primary-400 hover:underline">
                   {ex.call_title || 'Open call'}
                 </Link>
                 {ex.meeting_at ? ` · ${fmtDate(ex.meeting_at)}` : ''}
@@ -175,7 +175,7 @@ function WeaknessRow({ w, max }: { w: SalesDashboardWeakness; max: number }) {
               {ex.detail ? <p className="mt-0.5 text-gray-600 dark:text-gray-400">{ex.detail}</p> : null}
               {ex.quote ? <p className="mt-1 italic text-gray-700 dark:text-gray-300">“{ex.quote}”</p> : null}
               <p className="mt-1 text-gray-500">
-                <Link href={callHref(ex.call_id)} className="text-violet-600 dark:text-violet-400 hover:underline">
+                <Link href={callHref(ex.call_id)} className="text-primary-600 dark:text-primary-400 hover:underline">
                   {ex.call_title || 'Open call'}
                 </Link>
                 {ex.timestamp ? ` · ${ex.timestamp}` : ''}
@@ -296,7 +296,7 @@ function CallsDashboard() {
       {data && t && t.sales_calls === 0 ? (
         <div className={`${card} text-sm text-gray-600 dark:text-gray-400`}>
           No analyzed sales calls in this window yet. Sales calls synced from Fathom get a full audit in the{' '}
-          <Link href="/?tab=call_library&sub=library" className="text-violet-600 dark:text-violet-400 underline">
+          <Link href="/?tab=call_library&sub=library" className="text-primary-600 dark:text-primary-400 underline">
             Call Library
           </Link>
           ; once they finish, objections and weaknesses roll up here.

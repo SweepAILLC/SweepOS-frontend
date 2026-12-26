@@ -21,7 +21,7 @@ import DealBriefCard from './DealBriefCard';
 import ConfirmDialog from '../ui/ConfirmDialog';
 
 const TAG_STYLES: Record<string, string> = {
-  upsell: 'bg-violet-500/15 text-violet-800 dark:text-violet-200 border-violet-500/30',
+  upsell: 'bg-primary-500/15 text-primary-800 dark:text-primary-200 border-primary-500/30',
   testimonial: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-500/30',
   referral: 'bg-sky-500/15 text-sky-800 dark:text-sky-200 border-sky-500/30',
   conversion: 'bg-amber-500/15 text-amber-800 dark:text-amber-200 border-amber-500/30',
@@ -412,7 +412,7 @@ export default function IntelligenceSection({
 
       {insightLoading && !insightData && (
         <div className="flex justify-center py-3">
-          <div className="w-6 h-6 border-2 border-gray-300 dark:border-gray-600 border-t-violet-500 rounded-full animate-spin" />
+          <div className="w-6 h-6 border-2 border-gray-300 dark:border-gray-600 border-t-primary-500 rounded-full animate-spin" />
         </div>
       )}
 
@@ -497,7 +497,7 @@ export default function IntelligenceSection({
               <p className="text-[10px] pt-1">
                 <Link
                   href="/?tab=call_library&sub=library"
-                  className="text-violet-600 dark:text-violet-400 font-medium hover:underline"
+                  className="text-primary-600 dark:text-primary-400 font-medium hover:underline"
                 >
                   Open Call Library
                 </Link>{' '}
@@ -576,8 +576,8 @@ export default function IntelligenceSection({
       ) : null}
 
       {showMaximizeRoiBox && (
-        <div className="rounded-lg border border-violet-200/80 dark:border-violet-800/50 bg-violet-50/40 dark:bg-violet-950/25 px-3 py-2.5 space-y-2">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-violet-800 dark:text-violet-200">
+        <div className="rounded-lg border border-primary-200/80 dark:border-primary-800/50 bg-primary-50/40 dark:bg-primary-950/25 px-3 py-2.5 space-y-2">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-primary-800 dark:text-primary-200">
             Maximize ROI
           </p>
           {roiState && typeof roiState.testimonial_trigger_at === 'string' ? (
@@ -698,7 +698,7 @@ export default function IntelligenceSection({
                 <button
                   type="button"
                   onClick={() => setSynthesisExpanded((e) => !e)}
-                  className="text-[10px] text-violet-600 dark:text-violet-400 hover:underline mt-1"
+                  className="text-[10px] text-primary-600 dark:text-primary-400 hover:underline mt-1"
                 >
                   {synthesisExpanded ? 'Show less' : 'Show more'}
                 </button>
@@ -746,7 +746,7 @@ export default function IntelligenceSection({
               ) : (
                 <>
                   {clipQueue.queuedCount > 0 ? (
-                    <p className="text-[10px] text-violet-700/90 dark:text-violet-300/90 mb-1.5">
+                    <p className="text-[10px] text-primary-700/90 dark:text-primary-300/90 mb-1.5">
                       {clipQueue.queuedCount} more queued — check &quot;Done&quot; to show the next.
                     </p>
                   ) : null}
@@ -780,7 +780,7 @@ export default function IntelligenceSection({
                             {quote ? (
                               <button
                                 type="button"
-                                className="shrink-0 text-violet-600 dark:text-violet-400 hover:underline text-[10px]"
+                                className="shrink-0 text-primary-600 dark:text-primary-400 hover:underline text-[10px]"
                                 onClick={() => copyText('clip', quote)}
                               >
                                 Copy
@@ -795,7 +795,7 @@ export default function IntelligenceSection({
                               type="button"
                               disabled={busy || clipConfirmBusy}
                               onClick={() => setClipConfirmClip(clip)}
-                              className="inline-flex items-center gap-1.5 text-[10px] font-medium rounded-md px-2 py-1 border border-gray-200 dark:border-gray-600 bg-white/70 dark:bg-gray-900/40 text-gray-700 dark:text-gray-200 hover:bg-violet-500/10 hover:border-violet-400/40 dark:hover:border-violet-500/35 disabled:opacity-50 transition-colors"
+                              className="inline-flex items-center gap-1.5 text-[10px] font-medium rounded-md px-2 py-1 border border-gray-200 dark:border-gray-600 bg-white/70 dark:bg-gray-900/40 text-gray-700 dark:text-gray-200 hover:bg-primary-500/10 hover:border-primary-400/40 dark:hover:border-primary-500/35 disabled:opacity-50 transition-colors"
                             >
                               <svg
                                 className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0"

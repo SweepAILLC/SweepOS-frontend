@@ -38,7 +38,7 @@ function cashDeltaPct(curr: number, prev: number): number | null {
 }
 
 function tierBadge(tier: string | null | undefined) {
-  if (hasConsultingTier(tier)) return { label: 'Consulting', className: 'bg-violet-500/20 text-violet-900 dark:text-violet-100 border-violet-400/40' };
+  if (hasConsultingTier(tier)) return { label: 'Consulting', className: 'bg-primary-500/20 text-primary-900 dark:text-primary-100 border-primary-400/40' };
   return null;
 }
 
@@ -170,7 +170,7 @@ export default function OwnerOrgsLeaderboard({
             type="checkbox"
             checked={onlineOnly}
             onChange={(e) => setOnlineOnly(e.target.checked)}
-            className="h-4 w-4 rounded border-gray-300 text-violet-600"
+            className="h-4 w-4 rounded border-gray-300 text-primary-600"
           />
           Online now
         </label>

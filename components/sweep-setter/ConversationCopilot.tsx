@@ -273,7 +273,7 @@ function Checklist({ stages, onSet }: { stages: CopilotStage[]; onSet: (key: str
                   className={`mt-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded border text-[9px] ${
                     it.met
                       ? 'border-emerald-500 bg-emerald-500 text-white'
-                      : 'border-gray-400 bg-white hover:border-violet-500 dark:border-white/30 dark:bg-transparent'
+                      : 'border-gray-400 bg-white hover:border-primary-500 dark:border-white/30 dark:bg-transparent'
                   }`}
                 >
                   {it.met ? '✓' : ''}
@@ -286,7 +286,7 @@ function Checklist({ stages, onSet }: { stages: CopilotStage[]; onSet: (key: str
                         type="button"
                         onClick={() => onSet(it.key, null)}
                         title="Marked by hand. Click to go back to the AI's read."
-                        className="ml-1 rounded bg-violet-500/10 px-1 text-[10px] font-medium text-violet-700 hover:bg-violet-500/20 dark:text-violet-300"
+                        className="ml-1 rounded bg-primary-500/10 px-1 text-[10px] font-medium text-primary-700 hover:bg-primary-500/20 dark:text-primary-300"
                       >
                         you
                       </button>
@@ -338,7 +338,7 @@ export function CopilotPanel({
             type="button"
             onClick={onOpenPlaybook}
             title="Stage criteria, voice and offer the copilot follows"
-            className="rounded-md px-2 py-1 text-xs font-medium text-violet-600 hover:bg-violet-500/10 dark:text-violet-300"
+            className="rounded-md px-2 py-1 text-xs font-medium text-primary-600 hover:bg-primary-500/10 dark:text-primary-300"
           >
             Playbook
           </button>
@@ -448,7 +448,7 @@ export function SuggestionChips({
           <span className="ml-1 font-normal text-gray-400">· click to edit, nothing sends until you press Send</span>
         </span>
         {variants ? (
-          <button type="button" onClick={() => setVariants(null)} className="shrink-0 text-[11px] text-violet-600 hover:underline dark:text-violet-300">
+          <button type="button" onClick={() => setVariants(null)} className="shrink-0 text-[11px] text-primary-600 hover:underline dark:text-primary-300">
             Back
           </button>
         ) : null}
@@ -464,7 +464,7 @@ export function SuggestionChips({
           {list.map((s, i) => (
             <div
               key={s.id}
-              className={`group relative rounded-lg border border-violet-300/50 bg-violet-500/[0.04] transition-colors hover:border-violet-500 hover:bg-violet-500/10 dark:border-violet-400/20 ${
+              className={`group relative rounded-lg border border-primary-300/50 bg-primary-500/[0.04] transition-colors hover:border-primary-500 hover:bg-primary-500/10 dark:border-primary-400/20 ${
                 loading ? 'opacity-60' : ''
               }`}
             >
@@ -474,7 +474,7 @@ export function SuggestionChips({
                 title={`${s.text}\n\nAlt+${i + 1}`}
                 className="block w-full px-2.5 py-1.5 text-left"
               >
-                <span className="block text-[10px] font-semibold uppercase tracking-wide text-violet-600 dark:text-violet-300">
+                <span className="block text-[10px] font-semibold uppercase tracking-wide text-primary-600 dark:text-primary-300">
                   {INTENT_LABEL[s.intent] ?? 'Reply'}
                 </span>
                 <span className="line-clamp-2 text-xs text-gray-800 dark:text-gray-100">{s.text}</span>
@@ -484,7 +484,7 @@ export function SuggestionChips({
                   type="button"
                   onClick={() => void more(s)}
                   disabled={busy !== null}
-                  className="absolute right-1.5 top-1 rounded px-1 text-[10px] text-violet-600 opacity-0 hover:bg-violet-500/10 focus:opacity-100 group-hover:opacity-100 disabled:opacity-50 dark:text-violet-300"
+                  className="absolute right-1.5 top-1 rounded px-1 text-[10px] text-primary-600 opacity-0 hover:bg-primary-500/10 focus:opacity-100 group-hover:opacity-100 disabled:opacity-50 dark:text-primary-300"
                 >
                   {busy === s.id ? '…' : 'More like this'}
                 </button>
@@ -743,7 +743,7 @@ export function PlaybookDrawer({ open, onClose, onSaved }: { open: boolean; onCl
                     </p>
                     <ul className="mt-1 space-y-1">
                       {res.playbook.voice.examples.map((ex, i) => (
-                        <li key={i} className="rounded bg-violet-500/[0.06] px-2 py-1 text-[11px] text-gray-700 dark:text-gray-200">
+                        <li key={i} className="rounded bg-primary-500/[0.06] px-2 py-1 text-[11px] text-gray-700 dark:text-gray-200">
                           {ex}
                         </li>
                       ))}
@@ -791,7 +791,7 @@ export function PlaybookDrawer({ open, onClose, onSaved }: { open: boolean; onCl
                   <button
                     type="button"
                     onClick={() => set({ objections: [...form.objections, { objection: '', response: '' }] })}
-                    className="text-[11px] font-medium text-violet-600 hover:underline dark:text-violet-300"
+                    className="text-[11px] font-medium text-primary-600 hover:underline dark:text-primary-300"
                   >
                     + Add objection
                   </button>
@@ -818,7 +818,7 @@ export function PlaybookDrawer({ open, onClose, onSaved }: { open: boolean; onCl
                 type="button"
                 onClick={() => void save()}
                 disabled={saving || !dirty}
-                className="rounded-md bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-50"
+                className="rounded-md bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-700 disabled:opacity-50"
               >
                 {saving ? 'Saving…' : 'Save'}
               </button>

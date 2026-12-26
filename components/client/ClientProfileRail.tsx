@@ -179,7 +179,7 @@ export default function ClientProfileRail({
               <button
                 type="button"
                 onClick={() => setFormData({ ...formData, emails: [...formData.emails, ''] })}
-                className="text-xs text-primary-500 hover:text-primary-600"
+                className="text-xs text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300"
               >
                 + Add email
               </button>

@@ -15,7 +15,7 @@ const STAGES: Array<{
   chip: string;
 }> = [
   { id: 'tof', pillsKey: 'format_pills_tof', chip: 'bg-sky-500/15 text-sky-700 dark:text-sky-300' },
-  { id: 'mof', pillsKey: 'format_pills_mof', chip: 'bg-violet-500/15 text-violet-700 dark:text-violet-300' },
+  { id: 'mof', pillsKey: 'format_pills_mof', chip: 'bg-primary-500/15 text-primary-700 dark:text-primary-300' },
   { id: 'bof', pillsKey: 'format_pills_bof', chip: 'bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300' },
 ];
 
