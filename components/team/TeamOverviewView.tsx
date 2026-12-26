@@ -266,19 +266,29 @@ export default function TeamOverviewView({
     setAnchor(toYmd(d));
   };
 
+  // Names that more than one person shares; those people also show their email.
+  const sharedNames = useMemo(() => {
+    const seen = new Map<string, number>();
+    for (const m of data?.members ?? []) seen.set(m.name, (seen.get(m.name) ?? 0) + 1);
+    return new Set(Array.from(seen).filter(([, n]) => n > 1).map(([name]) => name));
+  }, [data]);
+  const emailFor = (m: TeamOverviewMember): string | null =>
+    sharedNames.has(m.name) ? emailById?.[m.user_id] ?? null : null;
+
   const attention = useMemo(() => {
     const items: TeamAttentionItem[] = [];
     for (const m of data?.members ?? []) {
       if (m.eod && m.eod.missed > 0) {
+        const email = sharedNames.has(m.name) ? emailById?.[m.user_id] : null;
         items.push({
           key: `${m.user_id}-eod`,
           tone: 'red',
-          text: `${m.name} missed ${m.eod.missed} EOD${m.eod.missed === 1 ? '' : 's'} (${m.eod.submitted_days}/${m.eod.required_days})`,
+          text: `${m.name}${email ? ` (${email})` : ''} missed ${m.eod.missed} EOD${m.eod.missed === 1 ? '' : 's'} (${m.eod.submitted_days}/${m.eod.required_days})`,
         });
       }
     }
     return items;
-  }, [data]);
+  }, [data, sharedNames, emailById]);
 
   const hasTeam = Boolean(data && data.members.length > 0);
   useEffect(() => {
@@ -310,13 +320,6 @@ export default function TeamOverviewView({
     }
     return required > 0 ? { submitted, required } : null;
   }, [members]);
-
-  // Names that more than one person shares; those cards also show the email.
-  const sharedNames = useMemo(() => {
-    const seen = new Map<string, number>();
-    for (const m of data?.members ?? []) seen.set(m.name, (seen.get(m.name) ?? 0) + 1);
-    return new Set(Array.from(seen).filter(([, n]) => n > 1).map(([name]) => name));
-  }, [data]);
 
   return (
     <div className="space-y-3">
@@ -378,8 +381,8 @@ export default function TeamOverviewView({
               <div className="flex items-baseline justify-between gap-2">
                 <div className="min-w-0 truncate">
                   <span className="font-semibold text-gray-900 dark:text-gray-100">{m.name}</span>
-                  {sharedNames.has(m.name) && emailById?.[m.user_id] ? (
-                    <span className="ml-1.5 text-xs text-gray-500 dark:text-gray-400">{emailById[m.user_id]}</span>
+                  {emailFor(m) ? (
+                    <span className="ml-1.5 text-xs text-gray-500 dark:text-gray-400">{emailFor(m)}</span>
                   ) : null}
                 </div>
                 <div className="text-[11px] text-gray-500 dark:text-gray-400">{ROLE_LABEL[m.team_role] ?? m.team_role}</div>
