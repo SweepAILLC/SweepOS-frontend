@@ -96,6 +96,9 @@ export default function TerminalKpiRow() {
   const [financesSummary, setFinancesSummary] = useState<FinancesCombinedSummary | null>(null);
   const [terminalSummary, setTerminalSummary] = useState<TerminalSummaryForWidgets | null>(null);
   const [stripeSummary, setStripeSummary] = useState<StripeSummary | null>(null);
+  // Ad spend summed across every funnel (incl. unassigned spend) for the range and the compare range.
+  const [adSpend, setAdSpend] = useState<number | null>(null);
+  const [priorAdSpend, setPriorAdSpend] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
@@ -115,11 +118,21 @@ export default function TerminalKpiRow() {
     const w = JSON.parse(winKey) as typeof win;
     const bustTerminalCache = opts?.forceRefresh === true || opts?.silent === true;
 
-    const [finRes, stripeRes, terminalRes] = await Promise.allSettled([
+    // Spend is logged per week (Monday key); "All time" has no start, so read from 2000.
+    const sumSpend = (rows: { amount_usd: number }[]) => rows.reduce((t, r) => t + (r.amount_usd || 0), 0);
+    const [finRes, stripeRes, terminalRes, spendRes, priorSpendRes] = await Promise.allSettled([
       apiClient.getFinancesSummary(true, w),
       apiClient.getStripeSummary(undefined, true, w),
       apiClient.getTerminalSummary(bustTerminalCache),
+      apiClient.getFunnelAdSpend({ start: w.start ?? '2000-01-01', end: w.end }),
+      w.compare_start && w.compare_end
+        ? apiClient.getFunnelAdSpend({ start: w.compare_start, end: w.compare_end })
+        : Promise.resolve(null),
     ]);
+    setAdSpend(spendRes.status === 'fulfilled' ? sumSpend(spendRes.value) : null);
+    setPriorAdSpend(
+      priorSpendRes.status === 'fulfilled' && priorSpendRes.value ? sumSpend(priorSpendRes.value) : null,
+    );
 
     const finSum = finRes.status === 'fulfilled' ? (finRes.value as FinancesCombinedSummary) : null;
     setFinancesSummary(finSum);
@@ -241,6 +254,13 @@ export default function TerminalKpiRow() {
 
   const mrr = stripeSummary?.total_mrr ?? terminalSummary?.mrr?.current_mrr ?? 0;
 
+  // Blended ROAS: all cash collected (Stripe + Whop + Manual) ÷ ad spend across every funnel,
+  // both for the selected range. No spend logged shows "—", never infinity.
+  const roas = adSpend != null && adSpend > 0 ? combinedCash / adSpend : null;
+  const priorRoas =
+    priorAdSpend != null && priorAdSpend > 0 && priorCash != null ? priorCash / priorAdSpend : null;
+  const roasTrendPct = hasCompare ? pctChange(roas, priorRoas) : null;
+
   return (
     <div className="glass-card p-3 sm:p-4 min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
@@ -281,7 +301,7 @@ export default function TerminalKpiRow() {
       {loading && !hasLoadedOnce.current ? (
         <KpiGridSkeleton />
       ) : (
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 min-w-0">
+      <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2 min-w-0">
         {(
           [
             {
@@ -293,6 +313,24 @@ export default function TerminalKpiRow() {
                   trendPct={cashTrendPct}
                   trendTitle={compareLabel}
                   sub={financesSummary ? 'Stripe + Whop + Manual' : 'Stripe only'}
+                />
+              ),
+            },
+            {
+              key: 'roas',
+              tile: (
+                <KpiTile
+                  label="Blended ROAS"
+                  value={roas != null ? `${roas.toFixed(2)}x` : '—'}
+                  trendPct={roasTrendPct}
+                  trendTitle={compareLabel}
+                  sub={
+                    adSpend != null && adSpend > 0
+                      ? `${formatCurrency(combinedCash)} cash ÷ ${formatCurrency(adSpend)} ad spend`
+                      : adSpend === 0
+                        ? 'No ad spend logged in this range'
+                        : undefined
+                  }
                 />
               ),
             },
