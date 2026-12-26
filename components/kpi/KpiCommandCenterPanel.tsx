@@ -164,11 +164,13 @@ export default function KpiCommandCenterPanel({
   // Organic calendar rep filter: null = everyone (org day = org row + all team EODs),
   // else that rep's own EOD rows — their logging pattern and consistency.
   const [repFilter, setRepFilter] = useState<string | null>(null);
-  const [salesReps, setSalesReps] = useState<TeamMember[]>([]);
+  // The whole roster: emails for every team card; the Rep filter lists sales reps only.
+  const [teamRoster, setTeamRoster] = useState<TeamMember[]>([]);
+  const salesReps = useMemo(() => teamRoster.filter((m) => m.team_role === 'sales'), [teamRoster]);
   // Lets the team cards tell apart two people with the same display name.
   const repEmails = useMemo(
-    () => Object.fromEntries(salesReps.map((r) => [r.user_id, r.email])),
-    [salesReps],
+    () => Object.fromEntries(teamRoster.map((r) => [r.user_id, r.email])),
+    [teamRoster],
   );
 
   const visibleMonth = useMemo(() => monthFromYmd(rangeEnd), [rangeEnd]);
@@ -186,7 +188,7 @@ export default function KpiCommandCenterPanel({
     apiClient
       .getTeamMembers()
       .then((rows) => {
-        if (!cancelled) setSalesReps(rows.filter((m) => m.team_role === 'sales'));
+        if (!cancelled) setTeamRoster(rows);
       })
       .catch(() => {
         /* no filter without a roster */
