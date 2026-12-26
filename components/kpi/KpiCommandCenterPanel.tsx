@@ -464,7 +464,7 @@ export default function KpiCommandCenterPanel({
         <div className="flex flex-wrap items-center gap-2">
           {(loading || refreshing || softUpdating) && (
             <span className="inline-flex items-center gap-1.5 text-[11px] text-gray-500 dark:text-gray-400">
-              <span className="inline-block h-2 w-2 rounded-full bg-indigo-500 animate-pulse" />
+              <span className="inline-block h-2 w-2 rounded-full bg-primary-500 animate-pulse" />
               {loading ? 'Loading…' : refreshing ? 'Refreshing…' : 'Updating…'}
             </span>
           )}
@@ -486,7 +486,7 @@ export default function KpiCommandCenterPanel({
                 onClick={() => setViewAndUrl(id)}
                 className={`px-3 py-1.5 text-xs font-medium ${
                   view === id
-                    ? 'bg-indigo-600 text-white'
+                    ? 'bg-primary-600 text-white'
                     : 'bg-white/5 text-gray-700 dark:text-gray-200 hover:bg-white/10'
                 }`}
               >
@@ -561,7 +561,7 @@ export default function KpiCommandCenterPanel({
 
         {embedded && isOrganic && (loading || refreshing || softUpdating) ? (
           <span className="inline-flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
-            <span className="inline-block h-2 w-2 rounded-full bg-sky-500 animate-pulse" />
+            <span className="inline-block h-2 w-2 rounded-full bg-primary-500 animate-pulse" />
             {loading ? 'Loading…' : refreshing ? 'Refreshing…' : 'Updating…'}
           </span>
         ) : null}
@@ -607,7 +607,7 @@ export default function KpiCommandCenterPanel({
           <Link
             href={{ pathname: '/', query: { tab: 'funnels' } }}
             shallow
-            className="text-[11px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline whitespace-nowrap"
+            className="text-[11px] font-medium text-primary-600 dark:text-primary-400 hover:underline whitespace-nowrap"
           >
             Open Funnels scorecard →
           </Link>
@@ -623,7 +623,7 @@ export default function KpiCommandCenterPanel({
           <Link
             href={{ pathname: '/', query: { tab: 'kpi_command_center', view: 'settings' } }}
             shallow
-            className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline whitespace-nowrap"
+            className="text-xs font-medium text-primary-600 dark:text-primary-400 hover:underline whitespace-nowrap"
           >
             Open Targets →
           </Link>

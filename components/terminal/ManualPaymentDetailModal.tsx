@@ -39,7 +39,7 @@ export type ManualPaymentDetailModalProps = {
 };
 
 const inlinePanelClass =
-  'mb-4 rounded-lg border border-blue-200/70 dark:border-blue-500/30 bg-blue-50/80 dark:bg-blue-950/30 p-4 shadow-sm';
+  'mb-4 rounded-lg border border-primary-200/70 dark:border-primary-500/30 bg-primary-50/80 dark:bg-primary-950/30 p-4 shadow-sm';
 
 export default function ManualPaymentDetailModal({
   payment,
@@ -254,7 +254,7 @@ export default function ManualPaymentDetailModal({
             <button
               type="submit"
               disabled={saving || deleting}
-              className={`${btnSm} font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:opacity-50`}
+              className={`${btnSm} font-medium text-white bg-primary-600 rounded-md hover:bg-primary-700 disabled:opacity-50`}
             >
               {saving ? 'Saving…' : 'Save changes'}
             </button>

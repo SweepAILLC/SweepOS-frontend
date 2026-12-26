@@ -17,7 +17,7 @@ export default function BusinessSection({ profile, update }: SectionProps) {
             onChange={(e) => update('business_description', e.target.value)}
             rows={3}
             placeholder="e.g. I run an online fitness coaching business specializing in postpartum recovery. I offer 12-week 1-on-1 programs and a group membership."
-            className="w-full px-3 py-2 glass-input rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full px-3 py-2 glass-input rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
           />
         </div>
 
@@ -28,7 +28,7 @@ export default function BusinessSection({ profile, update }: SectionProps) {
             onChange={(e) => update('target_audience', e.target.value)}
             rows={2}
             placeholder="e.g. New mothers 25–40, health-conscious, willing to invest in premium coaching. Usually found via Instagram or referrals."
-            className="w-full px-3 py-2 glass-input rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full px-3 py-2 glass-input rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
           />
         </div>
       </>

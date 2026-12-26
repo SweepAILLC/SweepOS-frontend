@@ -154,7 +154,7 @@ export default function IntelligenceSetupModal({
                     {SECTIONS.map((s, i) => {
                       const f = sectionFill(profile, s.id);
                       const tone =
-                        f.done === f.total ? 'bg-emerald-500' : f.done > 0 ? 'bg-violet-500' : 'bg-gray-200 dark:bg-white/10';
+                        f.done === f.total ? 'bg-emerald-500' : f.done > 0 ? 'bg-primary-500' : 'bg-gray-200 dark:bg-white/10';
                       return (
                         <li key={s.id}>
                           <button
@@ -163,7 +163,7 @@ export default function IntelligenceSetupModal({
                             aria-current={i === step ? 'step' : undefined}
                             className="w-full text-left"
                           >
-                            <span className={`block h-1.5 rounded-full ${tone} ${i === step ? 'ring-2 ring-violet-400/60' : ''}`} />
+                            <span className={`block h-1.5 rounded-full ${tone} ${i === step ? 'ring-2 ring-primary-400/60' : ''}`} />
                             <span
                               className={`mt-1 block truncate text-[11px] ${
                                 i === step ? 'font-semibold text-gray-900 dark:text-gray-100' : 'text-gray-500 dark:text-gray-400'
@@ -232,7 +232,7 @@ export default function IntelligenceSetupModal({
                                 <button
                                   type="button"
                                   onClick={() => goTo(i)}
-                                  className="text-xs font-medium text-violet-700 dark:text-violet-300 hover:underline"
+                                  className="text-xs font-medium text-primary-700 dark:text-primary-300 hover:underline"
                                 >
                                   {f.done === 0 ? 'Fill in' : 'Add more'}
                                 </button>
@@ -244,7 +244,7 @@ export default function IntelligenceSetupModal({
                     </div>
                   ) : section && Body ? (
                     <>
-                      <p className="rounded-lg bg-violet-500/5 border border-violet-500/20 px-3 py-2 text-xs text-violet-900 dark:text-violet-200">
+                      <p className="rounded-lg bg-primary-500/5 border border-primary-500/20 px-3 py-2 text-xs text-primary-900 dark:text-primary-200">
                         {WHY[section.id]}
                       </p>
                       <Body profile={profile} update={update} />

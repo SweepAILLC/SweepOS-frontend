@@ -69,7 +69,7 @@ export interface ClientRoadmapViewProps {
 
 const card = 'glass-card rounded-xl border border-gray-200 dark:border-white/10';
 const fieldCls =
-  'w-full rounded-md border border-violet-400/60 bg-white dark:bg-gray-900 px-2 py-1 text-sm text-gray-900 dark:text-gray-100 outline-none focus:ring-1 focus:ring-violet-500';
+  'w-full rounded-md border border-primary-400/60 bg-white dark:bg-gray-900 px-2 py-1 text-sm text-gray-900 dark:text-gray-100 outline-none focus:ring-1 focus:ring-primary-500';
 
 const PACE_STYLE: Record<PaceStatus, { box: string; dot: string; text: string }> = {
   ahead: { box: 'bg-emerald-500/15 border-emerald-400/40', dot: 'bg-emerald-500', text: 'text-emerald-900 dark:text-emerald-100' },
@@ -154,7 +154,7 @@ function Inline({
         type="button"
         onClick={() => setEditing(true)}
         title="Click to edit"
-        className={`${className} text-left rounded px-0.5 -mx-0.5 hover:bg-violet-500/10 hover:ring-1 hover:ring-violet-400/40 cursor-text`}
+        className={`${className} text-left rounded px-0.5 -mx-0.5 hover:bg-primary-500/10 hover:ring-1 hover:ring-primary-400/40 cursor-text`}
       >
         {shown === '' || shown == null ? <span className="italic font-normal text-gray-400">{placeholder}</span> : shown}
       </button>
@@ -191,7 +191,7 @@ function Bar({ value }: { value: number }) {
   return (
     <div className="h-1.5 w-full rounded-full bg-gray-200 dark:bg-white/10">
       <div
-        className={`h-full ${value >= 100 ? 'bg-emerald-500' : 'bg-violet-500'} rounded-full transition-[width,background-color] duration-700 ease-out`}
+        className={`h-full ${value >= 100 ? 'bg-emerald-500' : 'bg-primary-500'} rounded-full transition-[width,background-color] duration-700 ease-out`}
         style={{ width: `${shown}%` }}
       />
     </div>
@@ -209,7 +209,7 @@ function Sparkline({ points }: { points: Array<{ actual: number; target: number 
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-10" role="img" aria-label="Weekly cash vs target">
       <path d={line('target')} fill="none" strokeWidth="1.5" strokeDasharray="4 4" className="stroke-gray-400 dark:stroke-gray-500" />
-      <path d={line('actual')} fill="none" strokeWidth="2" className="stroke-violet-500" />
+      <path d={line('actual')} fill="none" strokeWidth="2" className="stroke-primary-500" />
     </svg>
   );
 }
@@ -405,7 +405,7 @@ export default function ClientRoadmapView({
           aria-pressed={t.completed}
           aria-label={t.completed ? `Mark "${t.title}" not done` : `Mark "${t.title}" done`}
           className={`mt-0.5 w-4 h-4 rounded border-2 flex items-center justify-center flex-shrink-0 text-[10px] ${
-            t.completed ? 'bg-violet-500 border-violet-500 text-white' : 'border-gray-300 dark:border-white/30'
+            t.completed ? 'bg-primary-600 border-primary-600 text-white' : 'border-gray-300 dark:border-white/30'
           }`}
         >
           {t.completed ? '✓' : null}
@@ -420,7 +420,7 @@ export default function ClientRoadmapView({
           </p>
           {t.description ? <p className="text-xs text-gray-500 dark:text-gray-400">{t.description}</p> : null}
           {t.resource ? (
-            <button type="button" onClick={() => openResource(t.resource!.resource_id)} className="text-xs font-medium text-violet-700 dark:text-violet-300 hover:underline">
+            <button type="button" onClick={() => openResource(t.resource!.resource_id)} className="text-xs font-medium text-primary-700 dark:text-primary-300 hover:underline">
               {t.resource.title}
             </button>
           ) : null}
@@ -457,8 +457,8 @@ export default function ClientRoadmapView({
       {toolbar}
       {error ? <p className="text-sm text-red-600 dark:text-red-300">{error}</p> : null}
       {!real && !coach ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-violet-400/30 bg-violet-500/10 px-3 py-2">
-          <p className="text-sm text-violet-900 dark:text-violet-100">Your coach is building your roadmap. Goals and weekly tasks appear here once it&apos;s published.</p>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary-400/30 bg-primary-500/10 px-3 py-2">
+          <p className="text-sm text-primary-900 dark:text-primary-100">Your coach is building your roadmap. Goals and weekly tasks appear here once it&apos;s published.</p>
           {onBookCall ? (
             <button type="button" onClick={onBookCall} className="glass-button px-3 py-1 rounded-md text-xs font-semibold text-white">
               Book a call
@@ -569,14 +569,14 @@ export default function ClientRoadmapView({
                 m.state === 'completed'
                   ? 'bg-emerald-500 border-emerald-500 text-white'
                   : m.state === 'current'
-                    ? 'bg-white dark:bg-gray-900 border-violet-500 text-violet-700 dark:text-violet-300'
+                    ? 'bg-white dark:bg-gray-900 border-primary-500 text-primary-700 dark:text-primary-300'
                     : last
                       ? 'bg-amber-400/20 border-amber-400 text-amber-800 dark:text-amber-200'
                       : 'bg-white dark:bg-gray-900 border-gray-300 dark:border-white/20 text-gray-500';
               return (
                 <li key={m.month_index} className="flex-1 min-w-[8.5rem]">
-                  <div className={`rounded-md px-1 pb-1 ${sel ? 'bg-violet-500/10' : ''}`}>
-                    <span className={`block text-xs font-semibold truncate ${sel ? 'text-violet-800 dark:text-violet-200' : 'text-gray-900 dark:text-gray-100'}`}>
+                  <div className={`rounded-md px-1 pb-1 ${sel ? 'bg-primary-500/10' : ''}`}>
+                    <span className={`block text-xs font-semibold truncate ${sel ? 'text-primary-800 dark:text-primary-200' : 'text-gray-900 dark:text-gray-100'}`}>
                       {/* Coach: click the title to rename the month; clear it to go back to "Month N". */}
                       <Inline
                         value={m.phase_name}
@@ -593,9 +593,9 @@ export default function ClientRoadmapView({
                   <div className="flex items-center h-7">
                     <div className="relative flex-1 h-7 flex items-center">
                       <div className="absolute inset-x-0 h-1 bg-gray-200 dark:bg-white/10" />
-                      <div className={`absolute left-0 h-1 ${m.state === 'completed' ? 'bg-emerald-500' : 'bg-violet-500'}`} style={{ width: `${fill}%` }} />
+                      <div className={`absolute left-0 h-1 ${m.state === 'completed' ? 'bg-emerald-500' : 'bg-primary-500'}`} style={{ width: `${fill}%` }} />
                       {m.state === 'current' && real ? (
-                        <span className="absolute -top-1 text-[9px] font-semibold text-violet-700 dark:text-violet-300 -translate-x-1/2" style={{ left: `${fill}%` }}>
+                        <span className="absolute -top-1 text-[9px] font-semibold text-primary-700 dark:text-primary-300 -translate-x-1/2" style={{ left: `${fill}%` }}>
                           Today
                         </span>
                       ) : null}
@@ -603,9 +603,9 @@ export default function ClientRoadmapView({
                         const viewing = real && w.week_start === wk.week_start;
                         const past = w.week_end < view.today;
                         const tick = w.completed
-                          ? 'bg-violet-500 border-violet-500'
+                          ? 'bg-primary-500 border-primary-500'
                           : w.week_start === view.current_week_start
-                            ? 'bg-white dark:bg-gray-900 border-violet-500'
+                            ? 'bg-white dark:bg-gray-900 border-primary-500'
                             : past
                               ? 'bg-gray-300 dark:bg-white/25 border-transparent'
                               : 'bg-white dark:bg-gray-900 border-gray-300 dark:border-white/20';
@@ -618,7 +618,7 @@ export default function ClientRoadmapView({
                             title={`Week ${w.week_in_month} · ${shortDate(w.week_start)}${w.tasks_total ? ` · ${w.tasks_done}/${w.tasks_total} tasks` : ''}${w.drafts ? ` · ${w.drafts} call drafts to approve` : ''}`}
                             aria-label={`Open week ${w.week_in_month} of ${monthLabel(m)}, starting ${shortDate(w.week_start)}`}
                             aria-current={viewing ? 'step' : undefined}
-                            className={`absolute -translate-x-1/2 rounded-full border-2 transition-all duration-300 ${tick} ${viewing ? 'w-3.5 h-3.5 ring-2 ring-violet-500/40' : `w-2.5 h-2.5 hover:scale-125 ${w.drafts ? 'ring-2 ring-amber-400' : ''}`}`}
+                            className={`absolute -translate-x-1/2 rounded-full border-2 transition-all duration-300 ${tick} ${viewing ? 'w-3.5 h-3.5 ring-2 ring-primary-500/40' : `w-2.5 h-2.5 hover:scale-125 ${w.drafts ? 'ring-2 ring-amber-400' : ''}`}`}
                             style={{ left: `${((mWeeks.findIndex((x) => x.i === i) + 1) / (mWeeks.length + 1)) * 100}%` }}
                           />
                         );
@@ -629,13 +629,13 @@ export default function ClientRoadmapView({
                       onClick={() => pickMonth(m.month_index)}
                       aria-label={`Open ${monthLabel(m)}${m.state === 'completed' ? ', completed' : m.state === 'current' ? ', in progress' : ''}`}
                       aria-pressed={sel}
-                      className={`relative z-10 w-6 h-6 hover:scale-110 transition-transform flex-shrink-0 rounded-full border-2 flex items-center justify-center text-[10px] font-bold ${node} ${sel ? 'ring-4 ring-violet-500/20' : ''}`}
+                      className={`relative z-10 w-6 h-6 hover:scale-110 transition-transform flex-shrink-0 rounded-full border-2 flex items-center justify-center text-[10px] font-bold ${node} ${sel ? 'ring-4 ring-primary-500/20' : ''}`}
                     >
                       {monthMark(m)}
                     </button>
                   </div>
                   <div className="px-1 pt-0.5 text-right">
-                    <span className="block text-[11px] font-semibold text-violet-700 dark:text-violet-300" title={m.kind && m.kind !== 'full' ? `${monthLabel(m)}: ${money(m.revenue_goal_cents, { compact: true })}/mo goal for ${isoDays(m.start, m.end) + 1} days` : `${monthLabel(m)} goal`}>
+                    <span className="block text-[11px] font-semibold text-primary-700 dark:text-primary-300" title={m.kind && m.kind !== 'full' ? `${monthLabel(m)}: ${money(m.revenue_goal_cents, { compact: true })}/mo goal for ${isoDays(m.start, m.end) + 1} days` : `${monthLabel(m)} goal`}>
                       {goalCents ? `${money(goalCents, { compact: true })} goal` : '—'}
                     </span>
                     {collected != null ? (
@@ -664,7 +664,7 @@ export default function ClientRoadmapView({
         <section className={`${card} p-3 sm:p-4 min-w-0 transition-opacity duration-200 ${switching ? 'opacity-60' : ''}`} aria-busy={switching}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 min-w-0">
-              <button type="button" onClick={() => goWeek(weekIdx - 1)} disabled={!real || weekIdx <= 0} className="w-7 h-7 rounded-md text-gray-500 hover:bg-violet-500/10 hover:text-violet-700 dark:hover:text-violet-300 disabled:opacity-30 disabled:hover:bg-transparent" aria-label="Previous week">‹</button>
+              <button type="button" onClick={() => goWeek(weekIdx - 1)} disabled={!real || weekIdx <= 0} className="w-7 h-7 rounded-md text-gray-500 hover:bg-primary-500/10 hover:text-primary-700 dark:hover:text-primary-300 disabled:opacity-30 disabled:hover:bg-transparent" aria-label="Previous week">‹</button>
               <div key={`title-${wk.week_start}`} className={`min-w-0 ${weekIn}`} aria-live="polite">
                 <h3 className="text-base font-bold text-gray-900 dark:text-gray-100 whitespace-nowrap">
                   {month.month_index === wk.month_index && month.phase_name ? `${month.phase_name} · ` : `${weekMonthLabel} · `}Week {wk.week_in_month}
@@ -672,7 +672,7 @@ export default function ClientRoadmapView({
                 </h3>
                 <span className="block text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">{shortDate(wk.week_start)} – {shortDate(wk.week_end)}</span>
               </div>
-              <button type="button" onClick={() => goWeek(weekIdx + 1)} disabled={!real || weekIdx >= view.weeks.length - 1} className="w-7 h-7 rounded-md text-gray-500 hover:bg-violet-500/10 hover:text-violet-700 dark:hover:text-violet-300 disabled:opacity-30 disabled:hover:bg-transparent" aria-label="Next week">›</button>
+              <button type="button" onClick={() => goWeek(weekIdx + 1)} disabled={!real || weekIdx >= view.weeks.length - 1} className="w-7 h-7 rounded-md text-gray-500 hover:bg-primary-500/10 hover:text-primary-700 dark:hover:text-primary-300 disabled:opacity-30 disabled:hover:bg-transparent" aria-label="Next week">›</button>
               <div className="ml-1 hidden sm:flex items-center gap-1" aria-hidden>
                 {monthWeeks.map((w) => {
                   const on = w.week_start === wk.week_start;
@@ -680,7 +680,7 @@ export default function ClientRoadmapView({
                   return (
                     <span
                       key={w.week_start}
-                      className={`h-1.5 rounded-full transition-all duration-300 ${on ? 'w-5 bg-violet-500' : done ? 'w-1.5 bg-violet-300 dark:bg-violet-400/50' : 'w-1.5 bg-gray-300 dark:bg-white/20'}`}
+                      className={`h-1.5 rounded-full transition-all duration-300 ${on ? 'w-5 bg-primary-500' : done ? 'w-1.5 bg-primary-300 dark:bg-primary-400/50' : 'w-1.5 bg-gray-300 dark:bg-white/20'}`}
                     />
                   );
                 })}
@@ -714,7 +714,7 @@ export default function ClientRoadmapView({
 
           <div role="tablist" className="flex gap-1 mt-2 border-b border-gray-200 dark:border-white/10">
             {TABS.map((t) => (
-              <button key={t.id} role="tab" type="button" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap border-b-2 -mb-px ${tab === t.id ? 'border-violet-500 text-gray-900 dark:text-gray-100' : 'border-transparent text-gray-500 dark:text-gray-400'}`}>
+              <button key={t.id} role="tab" type="button" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap border-b-2 -mb-px ${tab === t.id ? 'border-primary-500 text-gray-900 dark:text-gray-100' : 'border-transparent text-gray-500 dark:text-gray-400'}`}>
                 {t.label}
               </button>
             ))}
@@ -813,7 +813,7 @@ export default function ClientRoadmapView({
                   <p className="text-base font-bold text-gray-900 dark:text-gray-100">
                     <Inline value={month.phase_name} display={month.phase_name || (editLive ? '' : monthLabel(month))} editable={editLive} maxLength={120} placeholder="Name this phase" onSave={(v) => saveMonth({ phase_name: v })} />
                   </p>
-                  <p className="text-sm font-semibold text-violet-700 dark:text-violet-300" title={editLive ? 'Set by the monthly goal at the top' : undefined}>
+                  <p className="text-sm font-semibold text-primary-700 dark:text-primary-300" title={editLive ? 'Set by the monthly goal at the top' : undefined}>
                     {monthPeriodGoal(month) ? `${money(monthPeriodGoal(month))} goal` : '—'}
                     {month.state === 'completed' && month.cash_collected_cents != null ? (
                       <span className="ml-2 font-normal text-gray-500">· {money(month.cash_collected_cents)} collected</span>
@@ -828,7 +828,7 @@ export default function ClientRoadmapView({
                   {month.intangible_goals.length === 0 && !editLive ? <li className="text-sm text-gray-500">No goals set for this month yet.</li> : null}
                   {month.intangible_goals.map((g) => (
                     <li key={g.id} className="group flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
-                      <input type="checkbox" className="w-4 h-4 accent-violet-500 flex-shrink-0" checked={g.done} disabled={busy || !real} onChange={(e) => toggleGoal(g.id, e.target.checked)} aria-label={g.text} />
+                      <input type="checkbox" className="w-4 h-4 accent-primary-600 flex-shrink-0" checked={g.done} disabled={busy || !real} onChange={(e) => toggleGoal(g.id, e.target.checked)} aria-label={g.text} />
                       <span className={`flex-1 min-w-0 ${g.done ? 'line-through text-gray-500' : ''}`}>
                         <Inline value={g.text} editable={editLive} maxLength={300} onSave={(v) => saveGoals(v ? month.intangible_goals.map((x) => (x.id === g.id ? { ...x, text: v } : x)) : month.intangible_goals.filter((x) => x.id !== g.id))} />
                       </span>
@@ -996,7 +996,7 @@ export default function ClientRoadmapView({
               <ul className="space-y-0.5">
                 {resources.map((r) => (
                   <li key={r.resource_id}>
-                    <button type="button" onClick={() => openResource(r.resource_id)} className="w-full text-left text-sm text-violet-700 dark:text-violet-300 rounded px-1.5 py-1 hover:bg-white/10 truncate">
+                    <button type="button" onClick={() => openResource(r.resource_id)} className="w-full text-left text-sm text-primary-700 dark:text-primary-300 rounded px-1.5 py-1 hover:bg-white/10 truncate">
                       {r.title}
                     </button>
                   </li>

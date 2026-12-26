@@ -104,7 +104,7 @@ export default function PortalToolsSection({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search tools…"
-            className="pl-8 pr-3 py-1.5 text-xs rounded-md bg-white/70 dark:bg-black/30 border border-gray-200 dark:border-white/10 w-44 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-sky-500/40"
+            className="pl-8 pr-3 py-1.5 text-xs rounded-md bg-white/70 dark:bg-black/30 border border-gray-200 dark:border-white/10 w-44 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-500/40"
           />
         </div>
       </div>
@@ -127,7 +127,7 @@ export default function PortalToolsSection({
                   if (resource.id === 'content-angle-map') setAngleMapOpen(true);
                   else setOpenResource(resource);
                 }}
-                className={`text-left rounded-lg border border-gray-200/60 dark:border-white/10 bg-gradient-to-br ${styles.bg} p-3.5 hover:border-sky-400/40 transition-colors`}
+                className={`text-left rounded-lg border border-gray-200/60 dark:border-white/10 bg-gradient-to-br ${styles.bg} p-3.5 hover:border-primary-400/40 transition-colors`}
               >
                 <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold ${styles.badge}`}>
                   {resource.category}

@@ -143,7 +143,7 @@ export default function CreditFix({
 
   return (
     <div
-      className="space-y-3 rounded-lg border border-violet-500/30 bg-violet-500/5 p-3"
+      className="space-y-3 rounded-lg border border-primary-500/30 bg-primary-500/5 p-3"
       onKeyDown={(e) => {
         if (e.key === 'Escape') onCancel();
       }}
@@ -196,7 +196,7 @@ export default function CreditFix({
                 <button
                   type="button"
                   onClick={() => setSetter(suggestedValue as string)}
-                  className="font-medium text-violet-700 dark:text-violet-300 underline"
+                  className="font-medium text-primary-700 dark:text-primary-300 underline"
                 >
                   Use it
                 </button>
@@ -234,7 +234,7 @@ export default function CreditFix({
           type="button"
           onClick={() => void save()}
           disabled={!changed || samePerson || saving}
-          className="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+          className="rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
         >
           {saving ? 'Saving…' : 'Save credit'}
         </button>
@@ -249,7 +249,7 @@ export default function CreditFix({
       </div>
 
       {credit.history.length ? (
-        <div className="border-t border-violet-500/20 pt-2">
+        <div className="border-t border-primary-500/20 pt-2">
           <p className={label}>Changes</p>
           <ul className="space-y-0.5 text-xs text-gray-600 dark:text-gray-400">
             {credit.history.map((h, i) => (

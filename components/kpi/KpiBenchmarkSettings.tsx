@@ -324,7 +324,7 @@ export default function KpiBenchmarkSettings({ initial, onSaved }: Props) {
           type="button"
           disabled={saving}
           onClick={() => void handleSave()}
-          className="rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 px-4 py-2 text-sm font-medium text-white"
+          className="rounded-lg bg-primary-600 hover:bg-primary-700 disabled:opacity-50 px-4 py-2 text-sm font-medium text-white"
         >
           {saving ? 'Saving…' : 'Save targets'}
         </button>

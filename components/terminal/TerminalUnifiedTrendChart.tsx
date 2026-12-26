@@ -47,7 +47,7 @@ const tooltipStyle = {
 
 const MONEY_LEGEND = [
   { label: 'Cash collected', color: '#f59e0b' },
-  { label: 'Revenue', color: '#6366f1' },
+  { label: 'Revenue', color: '#a866ff' },
 ] as const;
 
 
@@ -562,8 +562,8 @@ export default function TerminalUnifiedTrendChart() {
                         type="monotone"
                         dataKey="deal_revenue_usd"
                         name="Revenue"
-                        stroke="#6366f1"
-                        fill="#6366f1"
+                        stroke="#a866ff"
+                        fill="#a866ff"
                         fillOpacity={0.15}
                         strokeWidth={2}
                         clipPath={moneyClipPath}

@@ -410,14 +410,14 @@ export default function EventDetailsModal({
                 Pre-Call Routing Form Responses
               </h5>
               {routingFormResponses.map((formResponse: any, idx: number) => (
-                <div key={idx} className="mb-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
-                  <div className="text-xs text-blue-600 dark:text-blue-400 mb-2">
+                <div key={idx} className="mb-4 p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg border border-primary-200 dark:border-primary-800">
+                  <div className="text-xs text-primary-600 dark:text-primary-400 mb-2">
                     Form ID: {formResponse.formId || 'N/A'}
                   </div>
                   {formResponse.response && typeof formResponse.response === 'object' && (
                     <div className="space-y-2">
                       {Object.entries(formResponse.response).map(([fieldId, fieldData]: [string, any]) => (
-                        <div key={fieldId} className="border-b border-blue-200 dark:border-blue-700 pb-2">
+                        <div key={fieldId} className="border-b border-primary-200 dark:border-primary-700 pb-2">
                           <div className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                             {fieldData.label || fieldId}
                           </div>
@@ -529,14 +529,14 @@ export default function EventDetailsModal({
                   : (submission.answers || []);
                 const hasQa = qa.length > 0;
                 return (
-                  <div key={idx} className="mb-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
-                    <div className="text-xs text-blue-600 dark:text-blue-400 mb-2">
+                  <div key={idx} className="mb-4 p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg border border-primary-200 dark:border-primary-800">
+                    <div className="text-xs text-primary-600 dark:text-primary-400 mb-2">
                       Submitted by: {submission.submitter_email || submission.email || 'N/A'}
                     </div>
                     {hasQa ? (
                       <div className="space-y-2">
                         {qa.map((item: any, answerIdx: number) => (
-                          <div key={answerIdx} className="border-b border-blue-200 dark:border-blue-700 pb-2">
+                          <div key={answerIdx} className="border-b border-primary-200 dark:border-primary-700 pb-2">
                             <div className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                               {item.question || item.label || `Question ${answerIdx + 1}`}
                             </div>

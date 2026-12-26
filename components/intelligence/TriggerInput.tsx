@@ -34,7 +34,7 @@ export default function TriggerInput({
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5 rounded-md glass-input px-2 py-1.5 focus-within:ring-2 focus-within:ring-violet-500">
+    <div className="flex flex-wrap items-center gap-1.5 rounded-md glass-input px-2 py-1.5 focus-within:ring-2 focus-within:ring-primary-500">
       {items.map((t, i) => (
         <span
           key={`${t}-${i}`}

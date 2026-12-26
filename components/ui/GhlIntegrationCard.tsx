@@ -325,7 +325,7 @@ export default function GhlIntegrationCard({
                       type="button"
                       onClick={() => void handleRotateWebhookSecret()}
                       disabled={rotatingSecret}
-                      className="shrink-0 px-2.5 py-1 text-xs rounded-md bg-indigo-600 text-white hover:bg-indigo-500 disabled:opacity-50"
+                      className="shrink-0 px-2.5 py-1 text-xs rounded-md bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50"
                     >
                       {rotatingSecret ? 'Generating…' : status.webhook_secret_set ? 'Rotate' : 'Generate secret'}
                     </button>

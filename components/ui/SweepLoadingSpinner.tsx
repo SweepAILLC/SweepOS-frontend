@@ -29,7 +29,7 @@ export default function SweepLoadingSpinner({ size = 'md', message }: SweepLoadi
       <div className="relative flex items-center justify-center">
         {/* Spinning circle */}
         <div
-          className={`${circleSizeClasses[size]} border-4 border-transparent border-t-purple-500 border-r-blue-500 rounded-full animate-spin`}
+          className={`${circleSizeClasses[size]} border-4 border-transparent border-t-primary-500 border-r-primary-300 rounded-full animate-spin`}
           style={{
             animation: 'spin 1s linear infinite',
           }}

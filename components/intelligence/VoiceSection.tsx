@@ -29,8 +29,8 @@ export default function VoiceSection({ profile, update }: SectionProps) {
                 onClick={() => update('writing_style', opt)}
                 className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
                   profile.writing_style === opt
-                    ? 'border-violet-500 bg-violet-500/15 text-violet-800 dark:text-violet-200'
-                    : 'border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:border-violet-400 hover:text-violet-700 dark:hover:text-violet-300'
+                    ? 'border-primary-500 bg-primary-500/15 text-primary-800 dark:text-primary-200'
+                    : 'border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:border-primary-400 hover:text-primary-700 dark:hover:text-primary-300'
                 }`}
               >
                 {opt}
@@ -43,7 +43,7 @@ export default function VoiceSection({ profile, update }: SectionProps) {
             value={profile.writing_style && !WRITING_STYLE_OPTIONS.includes(profile.writing_style) ? profile.writing_style : ''}
             onChange={(e) => update('writing_style', e.target.value)}
             placeholder="e.g. Witty but professional, lots of short paragraphs"
-            className="mt-1 w-full max-w-lg px-3 py-2 glass-input rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
+            className="mt-1 w-full max-w-lg px-3 py-2 glass-input rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
           />
         </div>
 
@@ -57,8 +57,8 @@ export default function VoiceSection({ profile, update }: SectionProps) {
                 onClick={() => update('writing_tone', opt)}
                 className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
                   profile.writing_tone === opt
-                    ? 'border-violet-500 bg-violet-500/15 text-violet-800 dark:text-violet-200'
-                    : 'border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:border-violet-400 hover:text-violet-700 dark:hover:text-violet-300'
+                    ? 'border-primary-500 bg-primary-500/15 text-primary-800 dark:text-primary-200'
+                    : 'border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:border-primary-400 hover:text-primary-700 dark:hover:text-primary-300'
                 }`}
               >
                 {opt}

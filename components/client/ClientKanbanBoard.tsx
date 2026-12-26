@@ -1760,7 +1760,7 @@ export default function ClientKanbanBoard({
               onClick={() => setBoardView('kanban')}
               className={`px-2.5 py-1.5 text-sm font-medium rounded min-h-[36px] transition-colors ${
                 boardView === 'kanban'
-                  ? 'bg-primary-500/90 text-white'
+                  ? 'bg-primary-600 text-white'
                   : 'text-gray-600 dark:text-gray-300 hover:bg-white/60 dark:hover:bg-gray-800/60'
               }`}
               aria-pressed={boardView === 'kanban'}
@@ -1772,7 +1772,7 @@ export default function ClientKanbanBoard({
               onClick={() => setBoardView('grid')}
               className={`px-2.5 py-1.5 text-sm font-medium rounded min-h-[36px] transition-colors ${
                 boardView === 'grid'
-                  ? 'bg-primary-500/90 text-white'
+                  ? 'bg-primary-600 text-white'
                   : 'text-gray-600 dark:text-gray-300 hover:bg-white/60 dark:hover:bg-gray-800/60'
               }`}
               aria-pressed={boardView === 'grid'}
@@ -1804,7 +1804,7 @@ export default function ClientKanbanBoard({
               </svg>
               <span>Filters</span>
               {activeFilterCount > 0 ? (
-                <span className="tabular-nums rounded-full bg-primary-600/90 px-1.5 py-0.5 text-[11px] font-semibold text-white dark:bg-primary-500/90">
+                <span className="tabular-nums rounded-full bg-primary-600/90 px-1.5 py-0.5 text-[11px] font-semibold text-white dark:bg-primary-600">
                   {activeFilterCount}
                 </span>
               ) : null}

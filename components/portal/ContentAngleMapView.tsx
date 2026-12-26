@@ -15,7 +15,7 @@ const STAGES: Array<{
   chip: string;
 }> = [
   { id: 'tof', pillsKey: 'format_pills_tof', chip: 'bg-sky-500/15 text-sky-700 dark:text-sky-300' },
-  { id: 'mof', pillsKey: 'format_pills_mof', chip: 'bg-violet-500/15 text-violet-700 dark:text-violet-300' },
+  { id: 'mof', pillsKey: 'format_pills_mof', chip: 'bg-primary-500/15 text-primary-700 dark:text-primary-300' },
   { id: 'bof', pillsKey: 'format_pills_bof', chip: 'bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300' },
 ];
 
@@ -84,7 +84,7 @@ function AngleCard({
             <li key={row.id} className="py-1.5 flex items-center gap-2">
               {editing ? (
                 <input
-                  className="flex-1 text-sm px-2 py-1 rounded-md glass-input focus:outline-none focus:ring-2 focus:ring-sky-500/40"
+                  className="flex-1 text-sm px-2 py-1 rounded-md glass-input focus:outline-none focus:ring-2 focus:ring-primary-500/40"
                   value={draft}
                   autoFocus
                   onChange={(e) => setDraft(e.target.value)}
@@ -101,7 +101,7 @@ function AngleCard({
               ) : (
                 <button
                   type="button"
-                  className="flex-1 text-left text-sm text-gray-800 dark:text-gray-200 hover:text-sky-700 dark:hover:text-sky-300"
+                  className="flex-1 text-left text-sm text-gray-800 dark:text-gray-200 hover:text-primary-700 dark:hover:text-primary-300"
                   onClick={() => {
                     setDraft(row.text);
                     setEditingId(row.id);
@@ -124,7 +124,7 @@ function AngleCard({
         {adding ? (
           <li className="py-1.5">
             <input
-              className="w-full text-sm px-2 py-1 rounded-md glass-input focus:outline-none focus:ring-2 focus:ring-sky-500/40"
+              className="w-full text-sm px-2 py-1 rounded-md glass-input focus:outline-none focus:ring-2 focus:ring-primary-500/40"
               value={draft}
               autoFocus
               placeholder="Angle"
@@ -196,7 +196,7 @@ function StagePills({
         ))}
         {adding ? (
           <input
-            className="w-36 text-[11px] px-2 py-0.5 rounded-full glass-input focus:outline-none focus:ring-2 focus:ring-sky-500/40"
+            className="w-36 text-[11px] px-2 py-0.5 rounded-full glass-input focus:outline-none focus:ring-2 focus:ring-primary-500/40"
             value={draft}
             autoFocus
             placeholder="Format"
@@ -346,7 +346,7 @@ export default function ContentAngleMapView({
         </div>
         <button
           type="button"
-          className="cam-no-print text-xs font-medium px-2.5 py-1 rounded-md glass-button-secondary hover:border-sky-400/40"
+          className="cam-no-print text-xs font-medium px-2.5 py-1 rounded-md glass-button-secondary hover:border-primary-400/40"
           onClick={() => window.print()}
         >
           Export

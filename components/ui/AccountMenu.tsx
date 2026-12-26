@@ -26,7 +26,7 @@ const itemClass = (focus: boolean, danger = false) =>
         ? 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300'
         : 'text-red-600 dark:text-red-400'
       : focus
-        ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300'
+        ? 'bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300'
         : 'text-gray-700 dark:text-gray-200'
   );
 
@@ -86,7 +86,7 @@ export default function AccountMenu({
   const label = organizationName || 'Account';
   const avatar: ReactNode = (
     <span
-      className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-semibold text-white"
+      className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-primary-600 text-sm font-semibold text-white"
       aria-hidden
     >
       {initial(organizationName, userEmail)}
@@ -100,7 +100,7 @@ export default function AccountMenu({
         className={cx(
           'flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors',
           iconOnly && 'justify-center',
-          active ? 'bg-blue-50 dark:bg-blue-500/15' : 'hover:bg-gray-900/5 dark:hover:bg-white/5'
+          active ? 'bg-primary-50 dark:bg-primary-500/15' : 'hover:bg-gray-900/5 dark:hover:bg-white/5'
         )}
         aria-label={`Account menu for ${label}`}
         title={iconOnly ? label : undefined}

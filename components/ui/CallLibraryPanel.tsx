@@ -135,7 +135,7 @@ function CallReps({ item, className = '' }: { item: Pick<CallLibraryItem, 'close
           className={[
             'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium',
             label === 'Closer'
-              ? 'bg-violet-500/10 text-violet-700 dark:text-violet-300'
+              ? 'bg-primary-500/10 text-primary-700 dark:text-primary-300'
               : 'bg-sky-500/10 text-sky-700 dark:text-sky-300',
           ].join(' ')}
         >
@@ -410,7 +410,7 @@ export default function CallLibraryPanel() {
             <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
               AI coaching reports from synced Fathom calls—context, strengths, weaknesses, and scores. Sync meetings
               under{' '}
-              <Link href="/?tab=intelligence" className="text-violet-600 dark:text-violet-400 underline">
+              <Link href="/?tab=intelligence" className="text-primary-600 dark:text-primary-400 underline">
                 Intelligence
               </Link>
               .
@@ -436,7 +436,7 @@ export default function CallLibraryPanel() {
           </div>
         ) : null}
         {refreshNote && !error ? (
-          <div className="glass-card border border-violet-500/20 text-gray-700 dark:text-gray-200 px-4 py-3 rounded-xl text-sm mb-4">
+          <div className="glass-card border border-primary-500/20 text-gray-700 dark:text-gray-200 px-4 py-3 rounded-xl text-sm mb-4">
             {refreshNote}
           </div>
         ) : null}
@@ -495,7 +495,7 @@ export default function CallLibraryPanel() {
                 {/* Graceful loading overlay that preserves clickability */}
                 {refreshing ? (
                   <div className="pointer-events-none absolute inset-0 z-[2]">
-                    <div className="absolute top-0 left-0 right-0 h-0.5 bg-blue-500/70 animate-pulse" />
+                    <div className="absolute top-0 left-0 right-0 h-0.5 bg-primary-500/70 animate-pulse" />
                   </div>
                 ) : null}
                 <ul className="flex-1 min-h-0 overflow-auto overscroll-contain relative z-[1]">
@@ -509,7 +509,7 @@ export default function CallLibraryPanel() {
                         className={[
                           'w-full text-left px-3 py-3 transition-colors',
                           active
-                            ? 'bg-violet-500/10 dark:bg-violet-400/10'
+                            ? 'bg-primary-500/10 dark:bg-primary-400/10'
                             : 'hover:bg-white/10 dark:hover:bg-white/5',
                         ].join(' ')}
                         onClick={() => setSelectedId(item.id)}
@@ -541,7 +541,7 @@ export default function CallLibraryPanel() {
                               </span>
                             ) : null}
                             {item.call_score != null && item.status === 'complete' && !isGlanceCallLibraryItem(item) ? (
-                              <span className="text-xs font-bold tabular-nums text-violet-600 dark:text-violet-400">
+                              <span className="text-xs font-bold tabular-nums text-primary-600 dark:text-primary-400">
                                 {Math.round(item.call_score)}
                               </span>
                             ) : null}
@@ -601,7 +601,7 @@ export default function CallLibraryPanel() {
                         className={[
                           'w-full text-left px-3 py-3 transition-colors',
                           active
-                            ? 'bg-violet-500/10 dark:bg-violet-400/10'
+                            ? 'bg-primary-500/10 dark:bg-primary-400/10'
                             : 'hover:bg-white/30 dark:hover:bg-gray-900/40',
                         ].join(' ')}
                         onClick={() => setSelectedId(item.id)}
@@ -692,7 +692,7 @@ export default function CallLibraryPanel() {
                               setRenaming(true);
                               setRenameDraft(selectedItem.call_title);
                             }}
-                            className="shrink-0 p-1.5 rounded-md text-gray-500 hover:text-violet-600 dark:hover:text-violet-400 hover:bg-white/10 opacity-80 group-hover:opacity-100"
+                            className="shrink-0 p-1.5 rounded-md text-gray-500 hover:text-primary-600 dark:hover:text-primary-400 hover:bg-white/10 opacity-80 group-hover:opacity-100"
                             title="Rename this call"
                             aria-label="Rename this call"
                           >
@@ -747,7 +747,7 @@ export default function CallLibraryPanel() {
                       !isGlanceCallLibraryItem(selectedItem) ? (
                         <span
                           title="Sales call quality score (0-100)"
-                          className="text-sm font-bold tabular-nums text-violet-600 dark:text-violet-400"
+                          className="text-sm font-bold tabular-nums text-primary-600 dark:text-primary-400"
                         >
                           {Math.round(selectedItem.call_score)}
                         </span>
@@ -954,7 +954,7 @@ export default function CallLibraryPanel() {
                           return (
                             <section>
                               <div className="flex items-center justify-between mb-3">
-                                <h4 className="text-xs font-semibold uppercase tracking-wide text-blue-500 dark:text-blue-400">
+                                <h4 className="text-xs font-semibold uppercase tracking-wide text-primary-600 dark:text-primary-400">
                                   Pitching Audit
                                 </h4>
                                 {ps !== null && (
@@ -984,15 +984,15 @@ export default function CallLibraryPanel() {
                                         <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">{String(dim.summary)}</p>
                                       ) : null}
                                       {dim.quote ? (
-                                        <p className="text-[11px] italic text-gray-500 border-l-2 border-blue-400/40 pl-2">{`"${String(dim.quote)}"`}</p>
+                                        <p className="text-[11px] italic text-gray-500 border-l-2 border-primary-400/40 pl-2">{`"${String(dim.quote)}"`}</p>
                                       ) : null}
                                     </div>
                                   );
                                 })}
                               </div>
                               {pa.pitch_summary ? (
-                                <div className="mt-3 rounded-lg bg-blue-500/5 border border-blue-500/15 px-3 py-2.5">
-                                  <p className="text-xs font-semibold text-blue-400 mb-1 uppercase tracking-wide">Pitch Verdict</p>
+                                <div className="mt-3 rounded-lg bg-primary-500/5 border border-primary-500/15 px-3 py-2.5">
+                                  <p className="text-xs font-semibold text-primary-600 dark:text-primary-400 mb-1 uppercase tracking-wide">Pitch Verdict</p>
                                   <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">{String(pa.pitch_summary)}</p>
                                 </div>
                               ) : null}

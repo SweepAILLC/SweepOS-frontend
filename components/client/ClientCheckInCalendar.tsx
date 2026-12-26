@@ -323,7 +323,7 @@ export default function ClientCheckInCalendar({
                   <button
                     onClick={handleSync}
                     disabled={syncing}
-                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                    className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                   >
                     <svg
                       className={`w-5 h-5 flex-shrink-0 ${syncing ? 'animate-spin' : ''}`}
@@ -440,9 +440,9 @@ export default function ClientCheckInCalendar({
                             className={`
                               aspect-square p-1 border rounded transition-all
                               ${date ? 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700' : ''}
-                              ${isTodayDate ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-300 dark:border-blue-700' : 'border-gray-200 dark:border-gray-700'}
-                              ${hasCheckIn ? (allCompleted ? 'bg-green-50 dark:bg-green-900/20' : hasNoShow ? 'bg-amber-50 dark:bg-amber-900/20' : hasCancelled ? 'bg-gray-100 dark:bg-gray-700/50' : hasCompleted ? 'bg-yellow-50 dark:bg-yellow-900/20' : 'bg-blue-50 dark:bg-blue-900/20') : ''}
-                              ${isSelected ? 'ring-2 ring-blue-500 ring-offset-1' : ''}
+                              ${isTodayDate ? 'bg-primary-50 dark:bg-primary-900/20 border-primary-300 dark:border-primary-700' : 'border-gray-200 dark:border-gray-700'}
+                              ${hasCheckIn ? (allCompleted ? 'bg-green-50 dark:bg-green-900/20' : hasNoShow ? 'bg-amber-50 dark:bg-amber-900/20' : hasCancelled ? 'bg-gray-100 dark:bg-gray-700/50' : hasCompleted ? 'bg-yellow-50 dark:bg-yellow-900/20' : 'bg-primary-50 dark:bg-primary-900/20') : ''}
+                              ${isSelected ? 'ring-2 ring-primary-500 ring-offset-1' : ''}
                             `}
                           >
                             {date && (
@@ -465,7 +465,7 @@ export default function ClientCheckInCalendar({
                                         <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                                       </svg>
                                     ) : (
-                                      <div className="w-2 h-2 rounded-full bg-blue-600 dark:bg-blue-400"></div>
+                                      <div className="w-2 h-2 rounded-full bg-primary-600 dark:bg-primary-400"></div>
                                     )}
                                   </div>
                                 )}
@@ -493,7 +493,7 @@ export default function ClientCheckInCalendar({
                       )}
                     </div>
                     {selectedDate && (
-                      <div className="mb-4 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+                      <div className="mb-4 p-3 bg-primary-50 dark:bg-primary-900/20 border border-primary-200 dark:border-primary-800 rounded-lg">
                         <p className="text-sm text-gray-700 dark:text-gray-300">
                           Showing check-ins for: <span className="font-semibold">
                             {selectedDate.toLocaleDateString('en-US', { 
@@ -535,7 +535,7 @@ export default function ClientCheckInCalendar({
                               ${checkIn.no_show ? 'bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800' : ''}
                               ${checkIn.cancelled && !checkIn.no_show ? 'bg-gray-50 dark:bg-gray-700/50 border-gray-200 dark:border-gray-600' : ''}
                               ${checkIn.completed && !checkIn.cancelled && !checkIn.no_show ? 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800' : ''}
-                              ${!checkIn.completed && !checkIn.cancelled && !checkIn.no_show ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800' : ''}
+                              ${!checkIn.completed && !checkIn.cancelled && !checkIn.no_show ? 'bg-primary-50 dark:bg-primary-900/20 border-primary-200 dark:border-primary-800' : ''}
                             `}
                           >
                             <div className="flex items-start justify-between">
@@ -569,7 +569,7 @@ export default function ClientCheckInCalendar({
                                     href={checkIn.meeting_url}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="text-sm text-blue-600 dark:text-blue-400 hover:underline mt-1 inline-block"
+                                    className="text-sm text-primary-600 dark:text-primary-400 hover:underline mt-1 inline-block"
                                   >
                                     Join Meeting →
                                   </a>
@@ -670,7 +670,7 @@ export default function ClientCheckInCalendar({
                   {!showTimeInput ? (
                     <button
                       onClick={() => setShowTimeInput(true)}
-                      className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm font-medium transition-colors"
+                      className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-md text-sm font-medium transition-colors"
                     >
                       Mark Day as Checked
                     </button>
@@ -684,7 +684,7 @@ export default function ClientCheckInCalendar({
                           <select
                             value={manualCheckInStatus}
                             onChange={(e) => setManualCheckInStatus(e.target.value as 'scheduled' | 'completed' | 'cancelled' | 'no_show')}
-                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                           >
                             <option value="scheduled">Scheduled</option>
                             <option value="completed">Completed</option>
@@ -700,7 +700,7 @@ export default function ClientCheckInCalendar({
                             type="time"
                             value={manualCheckInTime}
                             onChange={(e) => setManualCheckInTime(e.target.value)}
-                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                           />
                         </div>
                         <div>
@@ -710,7 +710,7 @@ export default function ClientCheckInCalendar({
                           <select
                             value={manualCheckInDuration}
                             onChange={(e) => setManualCheckInDuration(Number(e.target.value))}
-                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                           >
                             <option value={15}>15 minutes</option>
                             <option value={30}>30 minutes</option>
@@ -727,7 +727,7 @@ export default function ClientCheckInCalendar({
                               handleMarkDayAsChecked(selectedDate, manualCheckInTime, manualCheckInDuration);
                             }
                           }}
-                          className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm font-medium transition-colors"
+                          className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-md text-sm font-medium transition-colors"
                         >
                           Create Check-In
                         </button>
@@ -755,7 +755,7 @@ export default function ClientCheckInCalendar({
                         ${checkIn.no_show ? 'bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800' : ''}
                         ${checkIn.cancelled && !checkIn.no_show ? 'bg-gray-50 dark:bg-gray-700/50 border-gray-200 dark:border-gray-600' : ''}
                         ${checkIn.completed && !checkIn.cancelled && !checkIn.no_show ? 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800' : ''}
-                        ${!checkIn.completed && !checkIn.cancelled && !checkIn.no_show ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800' : ''}
+                        ${!checkIn.completed && !checkIn.cancelled && !checkIn.no_show ? 'bg-primary-50 dark:bg-primary-900/20 border-primary-200 dark:border-primary-800' : ''}
                       `}
                     >
                       <div className="flex items-start justify-between">
@@ -789,7 +789,7 @@ export default function ClientCheckInCalendar({
                               href={checkIn.meeting_url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-sm text-blue-600 dark:text-blue-400 hover:underline mt-1 inline-block"
+                              className="text-sm text-primary-600 dark:text-primary-400 hover:underline mt-1 inline-block"
                             >
                               Join Meeting →
                             </a>

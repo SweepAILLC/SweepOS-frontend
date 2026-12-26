@@ -66,7 +66,7 @@ export function PhoneDemo() {
 
   return (
     <div className="relative mx-auto w-[17rem] shrink-0">
-      <div className="absolute -inset-6 rounded-[3.5rem] bg-gradient-to-br from-violet-500/25 to-sky-500/20 blur-2xl" aria-hidden />
+      <div className="absolute -inset-6 rounded-[3.5rem] bg-gradient-to-br from-primary-500/25 to-sky-500/20 blur-2xl" aria-hidden />
       {/* Frame: titanium edge + black bezel */}
       <div className="relative rounded-[3rem] p-[3px] bg-gradient-to-b from-gray-500 via-gray-700 to-gray-500 shadow-2xl">
         <div className="rounded-[2.85rem] bg-black p-[9px]">
@@ -90,7 +90,7 @@ export function PhoneDemo() {
             {/* DM header */}
             <div className="flex items-center gap-2 px-3 py-2 border-b border-gray-200 dark:border-white/10">
               <span className="text-lg leading-none text-gray-700 dark:text-gray-300" aria-hidden>‹</span>
-              <span className="h-7 w-7 rounded-full bg-gradient-to-br from-violet-500 to-sky-500" aria-hidden />
+              <span className="h-7 w-7 rounded-full bg-gradient-to-br from-primary-500 to-sky-500" aria-hidden />
               <div className="min-w-0">
                 <p className="text-[12px] font-semibold text-gray-900 dark:text-gray-100 truncate">jess.fit</p>
                 <p className="text-[10px] text-gray-500 dark:text-gray-400 truncate">SWEEP Setter replying as you</p>
@@ -110,7 +110,7 @@ export function PhoneDemo() {
                     <p
                       className={`max-w-[82%] text-[12.5px] leading-snug px-3 py-1.5 rounded-[18px] ${
                         m.from === 'setter'
-                          ? 'bg-gradient-to-br from-violet-600 to-indigo-600 text-white rounded-br-md'
+                          ? 'bg-gradient-to-br from-primary-600 to-indigo-600 text-white rounded-br-md'
                           : 'bg-gray-200 dark:bg-white/10 text-gray-900 dark:text-gray-100 rounded-bl-md'
                       }`}
                     >
@@ -121,9 +121,9 @@ export function PhoneDemo() {
               )}
               {typing ? (
                 <div className="flex justify-end">
-                  <span className="flex gap-1 px-3 py-2 rounded-[18px] bg-violet-600/15" aria-label="typing">
+                  <span className="flex gap-1 px-3 py-2 rounded-[18px] bg-primary-600/15" aria-label="typing">
                     {[0, 150, 300].map((d) => (
-                      <span key={d} className="h-1.5 w-1.5 rounded-full bg-violet-500 animate-bounce" style={{ animationDelay: `${d}ms` }} />
+                      <span key={d} className="h-1.5 w-1.5 rounded-full bg-primary-500 animate-bounce" style={{ animationDelay: `${d}ms` }} />
                     ))}
                   </span>
                 </div>
@@ -137,7 +137,7 @@ export function PhoneDemo() {
                   type="button"
                   onClick={() => setRun((r) => r + 1)}
                   disabled={!done}
-                  className="text-[11px] font-semibold text-violet-600 dark:text-violet-300 disabled:opacity-0"
+                  className="text-[11px] font-semibold text-primary-600 dark:text-primary-300 disabled:opacity-0"
                 >
                   Replay
                 </button>
@@ -200,10 +200,10 @@ const ONBOARDING: { title: string; body: string }[] = [
 function SetterGraphic() {
   return (
     <div className="relative mx-auto h-20 w-20">
-      <div className="absolute inset-0 rounded-full bg-gradient-to-br from-violet-500/40 to-sky-500/30 blur-xl" aria-hidden />
+      <div className="absolute inset-0 rounded-full bg-gradient-to-br from-primary-500/40 to-sky-500/30 blur-xl" aria-hidden />
       <div className="relative flex items-center justify-center h-20 w-20 rounded-full glass-panel">
         <svg
-          className="h-10 w-10 text-violet-500 dark:text-violet-300"
+          className="h-10 w-10 text-primary-500 dark:text-primary-300"
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -266,7 +266,7 @@ export default function SweepSetterOffer({
             {onViewComingSoon ? (
               <span className="mr-auto text-[11px] text-gray-500 dark:text-gray-400">
                 Owners only: members see the in-development page.{' '}
-                <button type="button" onClick={onViewComingSoon} className="text-violet-600 dark:text-violet-300 hover:underline">
+                <button type="button" onClick={onViewComingSoon} className="text-primary-600 dark:text-primary-300 hover:underline">
                   View it
                 </button>
               </span>
@@ -274,7 +274,7 @@ export default function SweepSetterOffer({
             <button
               type="button"
               onClick={onViewDashboard}
-              className="text-xs text-violet-600 dark:text-violet-300 hover:underline"
+              className="text-xs text-primary-600 dark:text-primary-300 hover:underline"
             >
               Owner preview: view dashboard →
             </button>
@@ -334,12 +334,12 @@ export default function SweepSetterOffer({
               )}
 
               {onStartDemo && !owned ? (
-                <div className="mt-4 pt-4 border-t border-dashed border-violet-500/30 text-center space-y-1.5">
+                <div className="mt-4 pt-4 border-t border-dashed border-primary-500/30 text-center space-y-1.5">
                   <button
                     type="button"
                     onClick={() => void startDemo()}
                     disabled={demoBusy}
-                    className="text-xs font-semibold text-violet-600 dark:text-violet-300 hover:underline disabled:opacity-50"
+                    className="text-xs font-semibold text-primary-600 dark:text-primary-300 hover:underline disabled:opacity-50"
                   >
                     {demoBusy ? 'Starting…' : 'Owner: start onboarding without payment →'}
                   </button>
@@ -375,7 +375,7 @@ export default function SweepSetterOffer({
                     {row.human}
                   </p>
                   <p className="text-sm text-gray-800 dark:text-gray-100">
-                    <span className="sm:hidden font-medium text-violet-600 dark:text-violet-300">SWEEP Setter. </span>
+                    <span className="sm:hidden font-medium text-primary-600 dark:text-primary-300">SWEEP Setter. </span>
                     {row.sweep}
                   </p>
                 </li>
@@ -398,8 +398,8 @@ export default function SweepSetterOffer({
                 Base plus commission. The base is the floor. Commission on every booked call is the variable, and it climbs with the calendar.
               </p>
             </div>
-            <div className="glass-card p-5 space-y-2 ring-1 ring-violet-500/40">
-              <p className="text-sm text-violet-600 dark:text-violet-300">SWEEP Setter</p>
+            <div className="glass-card p-5 space-y-2 ring-1 ring-primary-500/40">
+              <p className="text-sm text-primary-600 dark:text-primary-300">SWEEP Setter</p>
               <p className="text-3xl font-semibold tracking-tight text-gray-900 dark:text-gray-100">
                 $299<span className="text-base font-medium text-gray-500 dark:text-gray-400">/mo</span>
               </p>
@@ -418,10 +418,10 @@ export default function SweepSetterOffer({
             {ONBOARDING.map((step, i) => (
               <li key={step.title} className="grid grid-cols-[2rem_1fr] gap-4">
                 <div className="flex flex-col items-center">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-violet-500/15 text-sm font-semibold text-violet-700 dark:text-violet-200">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-500/15 text-sm font-semibold text-primary-700 dark:text-primary-200">
                     {i + 1}
                   </span>
-                  {i < ONBOARDING.length - 1 ? <span className="w-px flex-1 bg-violet-500/25 my-1" aria-hidden /> : null}
+                  {i < ONBOARDING.length - 1 ? <span className="w-px flex-1 bg-primary-500/25 my-1" aria-hidden /> : null}
                 </div>
                 <div className={i < ONBOARDING.length - 1 ? 'pb-6' : ''}>
                   <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{step.title}</h4>

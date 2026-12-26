@@ -19,7 +19,7 @@ const PILL: Record<string, { label: string; cls: string }> = {
   pull_back: { label: 'Pull back', cls: 'bg-amber-500/15 text-amber-800 dark:text-amber-200' },
   fatigued: { label: 'Fatigued', cls: 'bg-rose-500/15 text-rose-700 dark:text-rose-300' },
   learning: { label: 'Learning', cls: 'bg-sky-500/15 text-sky-800 dark:text-sky-200' },
-  foundational: { label: 'Foundational', cls: 'bg-violet-500/15 text-violet-700 dark:text-violet-300' },
+  foundational: { label: 'Foundational', cls: 'bg-primary-500/15 text-primary-700 dark:text-primary-300' },
 };
 
 const ALERT_LABEL: Record<string, string> = {
@@ -500,13 +500,13 @@ export default function AdsTab() {
         </div>
       ) : null}
       {syncMessage ? (
-        <div className="glass-card border border-violet-400/30 text-violet-800 dark:text-violet-200 px-4 py-3 rounded-xl text-sm">
+        <div className="glass-card border border-primary-400/30 text-primary-800 dark:text-primary-200 px-4 py-3 rounded-xl text-sm">
           {syncMessage}
         </div>
       ) : null}
 
       {!connected ? (
-        <section className="glass-card rounded-xl p-5 space-y-3 border border-violet-400/25">
+        <section className="glass-card rounded-xl p-5 space-y-3 border border-primary-400/25">
           <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">Connect Meta Ads</h3>
           <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
             Sync spend, results, and frequency so Sweep can flag fatigue, a messaging ceiling, and when an ad set is ready to scale.

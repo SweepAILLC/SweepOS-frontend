@@ -112,7 +112,7 @@ export default function TerminalBookingsTable() {
         <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">
           Connect Cal.com, Calendly, or GHL to view synced bookings.
         </p>
-        <Link href="/?tab=settings&section=integrations" className="text-sm text-blue-600 dark:text-blue-400 hover:underline">
+        <Link href="/?tab=settings&section=integrations" className="text-sm text-primary-600 dark:text-primary-400 hover:underline">
           Go to Integrations
         </Link>
       </div>
@@ -254,7 +254,7 @@ export default function TerminalBookingsTable() {
                     <td className="px-3 py-2 text-sm whitespace-nowrap">
                       {row.is_sales_call ? (
                         <span className="inline-flex flex-wrap items-center gap-1">
-                          <span className="px-2 py-0.5 rounded text-xs bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-200">
+                          <span className="px-2 py-0.5 rounded text-xs bg-primary-100 text-primary-800 dark:bg-primary-900/40 dark:text-primary-200">
                             Sales
                           </span>
                           {row.sale_closed === true && (
@@ -279,7 +279,7 @@ export default function TerminalBookingsTable() {
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="text-primary-500 hover:underline"
+                          className="text-primary-600 dark:text-primary-400 hover:underline"
                         >
                           Link
                         </a>

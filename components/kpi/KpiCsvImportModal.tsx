@@ -133,7 +133,7 @@ export default function KpiCsvImportModal({ open, onClose, onImported }: Props) 
             <button
               type="button"
               onClick={downloadKpiCsvTemplate}
-              className="text-sm text-indigo-600 dark:text-indigo-300 hover:underline"
+              className="text-sm text-primary-600 dark:text-primary-300 hover:underline"
             >
               Download CSV template
             </button>
@@ -147,12 +147,12 @@ export default function KpiCsvImportModal({ open, onClose, onImported }: Props) 
               onClick={() => fileInputRef.current?.click()}
               className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors cursor-pointer ${
                 dragActive
-                  ? 'border-indigo-500 bg-indigo-500/5'
-                  : 'border-gray-300 dark:border-white/20 hover:border-indigo-400'
+                  ? 'border-primary-500 bg-primary-500/5'
+                  : 'border-gray-300 dark:border-white/20 hover:border-primary-400'
               }`}
             >
               <p className="text-sm text-gray-600 dark:text-gray-300">
-                Drop a CSV here, or <span className="font-medium text-indigo-500">click to browse</span>
+                Drop a CSV here, or <span className="font-medium text-primary-600 dark:text-primary-400">click to browse</span>
               </p>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Max 500 rows · date required</p>
               <input
@@ -249,7 +249,7 @@ export default function KpiCsvImportModal({ open, onClose, onImported }: Props) 
                 type="button"
                 disabled={!result.rows.length || importing}
                 onClick={() => void handleImport()}
-                className="rounded bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 px-4 py-1.5 text-sm font-medium text-white"
+                className="rounded bg-primary-600 hover:bg-primary-700 disabled:opacity-50 px-4 py-1.5 text-sm font-medium text-white"
               >
                 {importing ? 'Importing…' : `Import ${result.rows.length} days`}
               </button>
@@ -265,7 +265,7 @@ export default function KpiCsvImportModal({ open, onClose, onImported }: Props) 
             <button
               type="button"
               onClick={handleClose}
-              className="rounded bg-indigo-600 hover:bg-indigo-500 px-4 py-2 text-sm font-medium text-white"
+              className="rounded bg-primary-600 hover:bg-primary-700 px-4 py-2 text-sm font-medium text-white"
             >
               Done
             </button>

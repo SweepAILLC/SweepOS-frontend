@@ -149,7 +149,7 @@ export default function PortalKpiSnapshot({
     <section className={`glass-card rounded-xl border border-gray-200 dark:border-white/10 overflow-hidden relative ${className}`}>
       {updating ? (
         <div className="absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 text-[10px] text-gray-500 dark:text-gray-400 bg-black/30 rounded px-2 py-0.5 pointer-events-none">
-          <span className="inline-block h-1.5 w-1.5 rounded-full bg-indigo-400 animate-pulse" />
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-primary-400 animate-pulse" />
           Updating…
         </div>
       ) : null}
@@ -166,7 +166,7 @@ export default function PortalKpiSnapshot({
             <Link
               href={fullViewHref}
               shallow
-              className="inline-block mt-1 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
+              className="inline-block mt-1 text-xs font-medium text-primary-600 dark:text-primary-400 hover:underline"
             >
               Full KPIs →
             </Link>
@@ -191,7 +191,7 @@ export default function PortalKpiSnapshot({
                 onClick={() => setRange(r)}
                 className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
                   range === r
-                    ? 'bg-sky-500/20 text-sky-800 dark:text-sky-200 border border-sky-400/40'
+                    ? 'bg-primary-500/20 text-primary-800 dark:text-primary-200 border border-primary-400/40'
                     : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10 border border-transparent'
                 }`}
               >
@@ -224,7 +224,7 @@ export default function PortalKpiSnapshot({
                   key={card.key}
                   className={`glass-card rounded-lg p-3 border flex flex-col gap-1 ${
                     isCoreRate
-                      ? 'border-indigo-300/70 dark:border-indigo-400/30'
+                      ? 'border-primary-300/70 dark:border-primary-400/30'
                       : 'border-gray-200/60 dark:border-white/10'
                   }`}
                 >

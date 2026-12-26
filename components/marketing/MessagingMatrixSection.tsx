@@ -68,7 +68,7 @@ function DemandCell({ angle }: { angle: MessagingAngle }) {
     d.calls ? `${d.calls} call${d.calls === 1 ? '' : 's'}` : null,
   ].filter(Boolean);
   return (
-    <span className="tabular-nums font-semibold text-sky-700 dark:text-sky-300" title={parts.join(' · ')}>
+    <span className="tabular-nums font-semibold text-primary-700 dark:text-primary-300" title={parts.join(' · ')}>
       {d.total}
       <span className="ml-1 text-[10px] font-normal text-gray-500 dark:text-gray-400">
         ({d.themes} theme{d.themes === 1 ? '' : 's'})
@@ -83,7 +83,7 @@ function ThemeBadges({ theme }: { theme: MessagingProspectTheme }) {
       <span
         className={`px-1.5 py-0.5 rounded-full font-semibold ${
           theme.channel === 'dm'
-            ? 'bg-sky-500/15 text-sky-800 dark:text-sky-200'
+            ? 'bg-primary-500/15 text-primary-800 dark:text-primary-200'
             : 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200'
         }`}
       >
@@ -150,7 +150,7 @@ function GapsList({
                 type="button"
                 onClick={() => void add(g.theme_id)}
                 disabled={busy != null}
-                className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold border border-violet-500/50 text-violet-700 dark:text-violet-300 hover:bg-violet-500/10 disabled:opacity-50"
+                className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold border border-primary-500/50 text-primary-700 dark:text-primary-300 hover:bg-primary-500/10 disabled:opacity-50"
               >
                 {busy === g.theme_id ? 'Adding…' : 'Add as angle'}
               </button>
@@ -314,7 +314,7 @@ function AngleDetailPanel({
                     </span>
                   ) : null}
                   {s.url ? (
-                    <a href={s.url} target="_blank" rel="noreferrer" className="text-violet-600 dark:text-violet-400 underline">
+                    <a href={s.url} target="_blank" rel="noreferrer" className="text-primary-600 dark:text-primary-400 underline">
                       Open post
                     </a>
                   ) : (
@@ -362,7 +362,7 @@ function AngleDetailPanel({
             type="button"
             onClick={() => void recreate('organic')}
             disabled={busy != null}
-            className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-violet-600 text-white hover:bg-violet-700 disabled:opacity-50"
+            className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50"
           >
             {busy === 'organic' ? 'Drafting…' : 'Recreate as reel'}
           </button>
@@ -370,7 +370,7 @@ function AngleDetailPanel({
             type="button"
             onClick={() => void recreate('paid')}
             disabled={busy != null}
-            className="px-3 py-1.5 rounded-lg text-sm font-semibold border border-violet-500/50 text-violet-700 dark:text-violet-300 hover:bg-violet-500/10 disabled:opacity-50"
+            className="px-3 py-1.5 rounded-lg text-sm font-semibold border border-primary-500/50 text-primary-700 dark:text-primary-300 hover:bg-primary-500/10 disabled:opacity-50"
           >
             {busy === 'paid' ? 'Drafting…' : 'Recreate as ad'}
           </button>
@@ -402,8 +402,8 @@ function AngleRows({
   return (
     <>
       <tr
-        className={`border-b border-gray-200/40 dark:border-gray-700/40 cursor-pointer hover:bg-violet-500/5 ${
-          open ? 'bg-violet-500/5' : ''
+        className={`border-b border-gray-200/40 dark:border-gray-700/40 cursor-pointer hover:bg-primary-500/5 ${
+          open ? 'bg-primary-500/5' : ''
         }`}
         onClick={onToggle}
       >
@@ -557,7 +557,7 @@ export default function MessagingMatrixSection() {
             type="button"
             onClick={() => void refresh()}
             disabled={refreshing}
-            className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-violet-600 text-white hover:bg-violet-700 disabled:opacity-50 shrink-0"
+            className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50 shrink-0"
           >
             {refreshing ? 'Analyzing…' : 'Refresh'}
           </button>
@@ -573,7 +573,7 @@ export default function MessagingMatrixSection() {
             aria-selected={channel === c}
             onClick={() => setChannel(c)}
             className={`px-3 py-1 rounded-full text-xs font-semibold ${
-              channel === c ? 'bg-violet-600 text-white' : 'bg-gray-200/70 dark:bg-gray-700/70 text-gray-700 dark:text-gray-300'
+              channel === c ? 'bg-primary-600 text-white' : 'bg-gray-200/70 dark:bg-gray-700/70 text-gray-700 dark:text-gray-300'
             }`}
           >
             {PILLAR_LABEL[c]}

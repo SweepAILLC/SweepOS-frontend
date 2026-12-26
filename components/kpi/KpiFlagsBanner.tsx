@@ -37,9 +37,9 @@ interface Props {
 /** People problems, styled apart from the metric bottleneck flags below it. */
 function TeamAttentionListItem({ items }: { items: TeamAttentionItem[] }) {
   return (
-    <li className="rounded-lg border border-violet-400/40 bg-violet-500/10 px-3 py-2 text-sm min-h-0 border-l-4 border-l-violet-500">
+    <li className="rounded-lg border border-primary-400/40 bg-primary-500/10 px-3 py-2 text-sm min-h-0 border-l-4 border-l-primary-500">
       <div className="flex items-center gap-1.5 mb-1">
-        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-violet-500/20 text-violet-700 dark:text-violet-200">
+        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary-500/20 text-primary-700 dark:text-primary-200">
           <svg viewBox="0 0 20 20" fill="currentColor" className="h-3 w-3" aria-hidden>
             <path d="M7 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.5 1a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM1.6 15.6A5.5 5.5 0 0 1 12.4 15.6 1 1 0 0 1 11.4 17H2.6a1 1 0 0 1-1-1.4ZM14.5 11a4.5 4.5 0 0 1 4 2.4 1 1 0 0 1-.9 1.6h-3.9a7 7 0 0 0-1.5-3.4 4.5 4.5 0 0 1 2.3-.6Z" />
           </svg>
@@ -112,7 +112,7 @@ export default function KpiFlagsBanner({ flags, loading, variant = 'banner', tea
     >
       {loading ? (
         <div className="absolute top-2 right-2 z-10 inline-flex items-center gap-1.5 text-[10px] text-gray-500 dark:text-gray-400 bg-black/30 rounded px-2 py-0.5 pointer-events-none">
-          <span className="inline-block h-1.5 w-1.5 rounded-full bg-indigo-400 animate-pulse" />
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-primary-400 animate-pulse" />
           Updating…
         </div>
       ) : null}
@@ -124,7 +124,7 @@ export default function KpiFlagsBanner({ flags, loading, variant = 'banner', tea
       >
         <span
           className={`inline-block h-2 w-2 rounded-full shrink-0 ${
-            flags.length ? SEV_DOT[topSeverity] : teamCount ? 'bg-violet-500' : 'bg-green-500'
+            flags.length ? SEV_DOT[topSeverity] : teamCount ? 'bg-primary-500' : 'bg-green-500'
           }`}
           aria-hidden
         />
@@ -191,7 +191,7 @@ export default function KpiFlagsBanner({ flags, loading, variant = 'banner', tea
               {href && label && (
                 <Link
                   href={href}
-                  className="inline-flex mt-1 text-[11px] font-medium text-indigo-600 dark:text-indigo-300 hover:underline"
+                  className="inline-flex mt-1 text-[11px] font-medium text-primary-600 dark:text-primary-300 hover:underline"
                 >
                   Open {label} →
                 </Link>

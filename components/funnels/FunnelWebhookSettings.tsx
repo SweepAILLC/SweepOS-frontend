@@ -13,7 +13,7 @@ function errorDetail(error: unknown, fallback: string): string {
 
 const buttonQuiet =
   'px-3 py-1.5 text-xs rounded-md border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-50';
-const buttonPrimary = 'px-3 py-1.5 text-xs rounded-md bg-indigo-600 text-white hover:bg-indigo-500 disabled:opacity-50';
+const buttonPrimary = 'px-3 py-1.5 text-xs rounded-md bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50';
 
 const STATUS_STYLE: Record<FunnelWebhookDelivery['status'], string> = {
   done: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300',

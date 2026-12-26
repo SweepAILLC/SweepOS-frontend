@@ -434,7 +434,7 @@ export default function SettingsPanel({
                     className="sr-only peer"
                     aria-label="Toggle dark mode"
                   />
-                  <div className="w-11 h-6 bg-gray-200 dark:bg-gray-700 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600 dark:peer-checked:bg-blue-500" />
+                  <div className="w-11 h-6 bg-gray-200 dark:bg-gray-700 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary-300 dark:peer-focus:ring-primary-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600 dark:peer-checked:bg-primary-500" />
                 </label>
               </div>
               <div className="flex items-center justify-between py-2 border-t border-gray-200 dark:border-gray-700 pt-4">
@@ -481,7 +481,7 @@ export default function SettingsPanel({
                             disabled={isCurrent || isSwitching}
                             className={`flex-1 text-left px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
                               isCurrent
-                                ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-200 cursor-default'
+                                ? 'bg-primary-100 dark:bg-primary-900/30 text-primary-800 dark:text-primary-200 cursor-default'
                                 : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700/50'
                             } disabled:opacity-70`}
                           >
@@ -492,7 +492,7 @@ export default function SettingsPanel({
                                   <span className="ml-2 text-xs text-gray-500 dark:text-gray-400">(primary)</span>
                                 )}
                                 {isCurrent && (
-                                  <span className="ml-2 text-xs text-blue-600 dark:text-blue-400">Current</span>
+                                  <span className="ml-2 text-xs text-primary-600 dark:text-primary-400">Current</span>
                                 )}
                               </span>
                               {isSwitching && (
@@ -542,7 +542,7 @@ export default function SettingsPanel({
                     type="text"
                     value={formData.org_name}
                     onChange={(e) => setFormData({ ...formData, org_name: e.target.value })}
-                    className="w-full max-w-md px-3 py-2 glass-input rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full max-w-md px-3 py-2 glass-input rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
                     placeholder="Your organization name"
                   />
                   <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
@@ -556,7 +556,7 @@ export default function SettingsPanel({
                   type="email"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full max-w-md px-3 py-2 glass-input rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full max-w-md px-3 py-2 glass-input rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
                   required
                 />
               </div>
@@ -623,7 +623,7 @@ export default function SettingsPanel({
                       type="password"
                       value={formData.current_password}
                       onChange={(e) => setFormData({ ...formData, current_password: e.target.value })}
-                      className="w-full px-3 py-2 glass-input rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                      className="w-full px-3 py-2 glass-input rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm"
                       placeholder="Leave blank to keep current password"
                     />
                   </div>
@@ -636,7 +636,7 @@ export default function SettingsPanel({
                       type="password"
                       value={formData.new_password}
                       onChange={(e) => setFormData({ ...formData, new_password: e.target.value })}
-                      className="w-full px-3 py-2 glass-input rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                      className="w-full px-3 py-2 glass-input rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm"
                       placeholder={hasPassword ? 'Leave blank to keep current password' : 'Set a password for email login'}
                       minLength={8}
                     />
@@ -647,7 +647,7 @@ export default function SettingsPanel({
                       type="password"
                       value={formData.confirm_password}
                       onChange={(e) => setFormData({ ...formData, confirm_password: e.target.value })}
-                      className="w-full px-3 py-2 glass-input rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                      className="w-full px-3 py-2 glass-input rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm"
                       placeholder="Leave blank to keep current password"
                       minLength={8}
                     />
@@ -688,7 +688,7 @@ export default function SettingsPanel({
                       className="sr-only peer"
                       aria-label="Toggle data sharing"
                     />
-                    <div className="w-11 h-6 bg-gray-200 dark:bg-gray-700 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600 dark:peer-checked:bg-blue-500" />
+                    <div className="w-11 h-6 bg-gray-200 dark:bg-gray-700 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary-300 dark:peer-focus:ring-primary-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600 dark:peer-checked:bg-primary-500" />
                   </label>
                 </div>
                 <div className="flex items-center justify-between py-2">
@@ -704,7 +704,7 @@ export default function SettingsPanel({
                       className="sr-only peer"
                       aria-label="Toggle analytics"
                     />
-                    <div className="w-11 h-6 bg-gray-200 dark:bg-gray-700 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600 dark:peer-checked:bg-blue-500" />
+                    <div className="w-11 h-6 bg-gray-200 dark:bg-gray-700 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary-300 dark:peer-focus:ring-primary-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600 dark:peer-checked:bg-primary-500" />
                   </label>
                 </div>
               </div>

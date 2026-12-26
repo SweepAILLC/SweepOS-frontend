@@ -71,7 +71,7 @@ function Segmented<T extends string>({
           onClick={() => onChange(it.id)}
           className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
             value === it.id
-              ? 'bg-violet-600 text-white shadow-sm'
+              ? 'bg-primary-600 text-white shadow-sm'
               : 'text-gray-600 dark:text-gray-300 hover:bg-white/60 dark:hover:bg-white/10'
           }`}
         >
@@ -161,7 +161,7 @@ export default function OrgPortalPanel({
             ) : null}
             {label ? (
               <span
-                className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-violet-500/20 text-violet-900 dark:text-violet-100 border-violet-400/40"
+                className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-primary-500/20 text-primary-900 dark:text-primary-100 border-primary-400/40"
               >
                 {label}
               </span>

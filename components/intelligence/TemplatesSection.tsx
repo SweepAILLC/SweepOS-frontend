@@ -57,7 +57,7 @@ export default function TemplatesSection({ profile, update }: SectionProps) {
       key={idx}
       className={`rounded-lg border p-4 space-y-3 ${
         campaign
-          ? 'border-violet-500/30 bg-violet-500/[0.06]'
+          ? 'border-primary-500/30 bg-primary-500/[0.06]'
           : 'border-teal-500/25 bg-teal-500/5'
       }`}
     >
@@ -123,7 +123,7 @@ export default function TemplatesSection({ profile, update }: SectionProps) {
               onClick={() => updateWritingSample(idx, { format: 'html' })}
               className={`px-3 py-1.5 font-medium border-l border-gray-300 dark:border-white/10 transition-colors ${
                 fmt === 'html'
-                  ? 'bg-violet-600 text-white'
+                  ? 'bg-primary-600 text-white'
                   : 'bg-transparent text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5'
               }`}
             >
@@ -155,7 +155,7 @@ export default function TemplatesSection({ profile, update }: SectionProps) {
               onClick={() =>
                 updateWritingSample(idx, { html_template: DEFAULT_EMAIL_HTML_TEMPLATE })
               }
-              className="text-xs font-medium text-violet-600 dark:text-violet-400 hover:underline"
+              className="text-xs font-medium text-primary-600 dark:text-primary-400 hover:underline"
             >
               Load starter template
             </button>
@@ -165,7 +165,7 @@ export default function TemplatesSection({ profile, update }: SectionProps) {
             onChange={(e) => updateWritingSample(idx, { html_template: e.target.value })}
             rows={12}
             placeholder="Paste branded HTML, or click “Load starter template”. Use {{BODY_HTML}} where the message body should appear."
-            className="w-full px-3 py-2 glass-input rounded-md text-sm font-mono focus:outline-none focus:ring-2 focus:ring-violet-500"
+            className="w-full px-3 py-2 glass-input rounded-md text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary-500"
           />
           <p className="text-[11px] text-gray-500 dark:text-gray-400">
             Tokens supported:{' '}

@@ -155,7 +155,7 @@ export default function CalendarEventTypeNodes({
             Event types
           </p>
           <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-            Copy share links · toggle <span className="text-indigo-600 dark:text-indigo-300">Sales call</span> for close &amp; show-up metrics
+            Copy share links · toggle <span className="text-primary-600 dark:text-primary-300">Sales call</span> for close &amp; show-up metrics
           </p>
         </div>
         <span className="text-[10px] uppercase tracking-wide px-2 py-0.5 rounded-full bg-gray-500/10 text-gray-600 dark:text-gray-300">

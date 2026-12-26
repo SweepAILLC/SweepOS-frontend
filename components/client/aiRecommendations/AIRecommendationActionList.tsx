@@ -4,7 +4,7 @@ import type { AIRecommendationAction } from './types';
 
 const categoryStyles: Record<string, string> = {
   conversion: 'bg-amber-500/15 text-amber-800 dark:text-amber-200 border-amber-500/30',
-  upsell: 'bg-violet-500/15 text-violet-800 dark:text-violet-200 border-violet-500/30',
+  upsell: 'bg-primary-500/15 text-primary-800 dark:text-primary-200 border-primary-500/30',
   testimonial: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-500/30',
   referral: 'bg-sky-500/15 text-sky-800 dark:text-sky-200 border-sky-500/30',
   win_back: 'bg-rose-500/15 text-rose-800 dark:text-rose-200 border-rose-500/30',
@@ -65,7 +65,7 @@ export default function AIRecommendationActionList({
               checked={action.completed}
               disabled={pendingIds.has(action.id)}
               onChange={(e) => onToggle(action.id, e.target.checked)}
-              className={`rounded border-gray-300 text-violet-600 focus:ring-violet-500 disabled:opacity-50 ${
+              className={`rounded border-gray-300 text-primary-600 focus:ring-primary-500 disabled:opacity-50 ${
                 compact ? 'mt-0.5 h-3.5 w-3.5' : 'mt-0.5 h-4 w-4'
               }`}
             />
@@ -79,7 +79,7 @@ export default function AIRecommendationActionList({
               </span>
               {action.detail ? (
                 <p
-                  className={`text-gray-600 dark:text-gray-300 mt-0.5 leading-snug border-l-2 border-violet-400/40 pl-2 ${
+                  className={`text-gray-600 dark:text-gray-300 mt-0.5 leading-snug border-l-2 border-primary-400/40 pl-2 ${
                     compact ? 'text-[11px] line-clamp-2' : 'text-xs mt-1 leading-relaxed'
                   }`}
                   title={compact ? action.detail : 'Personalized to this client’s profile'}
@@ -106,7 +106,7 @@ export default function AIRecommendationActionList({
                       onViewDraft(action.id);
                     }}
                     disabled={draftLoadingId === action.id || pendingIds.has(action.id)}
-                    className="text-[10px] font-semibold text-violet-600 dark:text-violet-400 hover:underline disabled:opacity-50"
+                    className="text-[10px] font-semibold text-primary-600 dark:text-primary-400 hover:underline disabled:opacity-50"
                   >
                     {draftLoadingId === action.id ? 'Draft…' : 'View draft'}
                   </button>

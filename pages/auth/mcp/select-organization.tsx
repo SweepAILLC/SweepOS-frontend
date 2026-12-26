@@ -120,7 +120,7 @@ export default function McpSelectOrganization() {
                 key={org.id}
                 className={`flex cursor-pointer items-start gap-3 rounded-xl border-2 px-4 py-3 ${
                   selectedOrgId === org.id
-                    ? 'border-sky-600 bg-sky-50 dark:border-sky-400 dark:bg-sky-950/40'
+                    ? 'border-primary-600 bg-primary-50 dark:border-primary-400 dark:bg-primary-950/40'
                     : 'border-zinc-200 dark:border-zinc-700'
                 }`}
               >

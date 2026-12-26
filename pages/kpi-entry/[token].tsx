@@ -292,7 +292,7 @@ function KpiEntryFormClient() {
     return (
       <SurveyShell>
         <div className="rounded-xl border border-white/10 bg-white/5 p-8 text-center space-y-3">
-          <div className="mx-auto h-8 w-8 rounded-full border-2 border-indigo-400/40 border-t-indigo-300 animate-spin" />
+          <div className="mx-auto h-8 w-8 rounded-full border-2 border-primary-400/40 border-t-primary-300 animate-spin" />
           <p className="text-sm text-gray-200 font-medium">Submitting…</p>
           <p className="text-xs text-gray-500">Adding your numbers to today&apos;s totals.</p>
         </div>
@@ -367,7 +367,7 @@ function KpiEntryFormClient() {
             className="absolute top-3 right-3 flex items-center gap-1.5 text-[11px] text-gray-400"
             aria-live="polite"
           >
-            <span className="inline-block h-2 w-2 rounded-full bg-indigo-400 animate-pulse" />
+            <span className="inline-block h-2 w-2 rounded-full bg-primary-400 animate-pulse" />
             {logged ? 'Refreshing…' : 'Loading…'}
           </div>
         )}
@@ -439,7 +439,7 @@ function KpiEntryFormClient() {
                   <button
                     type="button"
                     onClick={() => setShowBookedPicker(true)}
-                    className="ml-1.5 text-indigo-300 hover:text-indigo-200 underline"
+                    className="ml-1.5 text-primary-300 hover:text-primary-200 underline"
                   >
                     {(logged?.setter_booked_client_ids?.length ?? 0) > 0 ? 'edit tags' : 'tag who'}
                   </button>
@@ -554,7 +554,7 @@ function KpiEntryFormClient() {
             onClick={() => void submit()}
             disabled={formDisabled || !hasSubmitPayload(form) || (requireRep && !repUserId)}
             title={requireRep && !repUserId ? 'Choose your name first' : undefined}
-            className="rounded bg-indigo-600 px-4 py-2 text-sm font-medium hover:bg-indigo-500 disabled:opacity-50"
+            className="rounded bg-primary-600 px-4 py-2 text-sm font-medium hover:bg-primary-700 disabled:opacity-50"
           >
             {saving
               ? 'Saving…'

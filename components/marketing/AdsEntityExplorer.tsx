@@ -34,7 +34,7 @@ const PILL: Record<string, { label: string; cls: string }> = {
   pull_back: { label: 'Pull back', cls: 'bg-amber-500/15 text-amber-800 dark:text-amber-200' },
   fatigued: { label: 'Fatigued', cls: 'bg-rose-500/15 text-rose-700 dark:text-rose-300' },
   learning: { label: 'Learning', cls: 'bg-sky-500/15 text-sky-800 dark:text-sky-200' },
-  foundational: { label: 'Foundational', cls: 'bg-violet-500/15 text-violet-700 dark:text-violet-300' },
+  foundational: { label: 'Foundational', cls: 'bg-primary-500/15 text-primary-700 dark:text-primary-300' },
 };
 
 const TIP = {
@@ -100,7 +100,7 @@ function Checkbox({ checked, onChange }: { checked: boolean; onChange: () => voi
       checked={checked}
       onChange={onChange}
       onClick={(e) => e.stopPropagation()}
-      className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-violet-600 focus:ring-violet-500"
+      className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-primary-600 focus:ring-primary-500"
     />
   );
 }
@@ -318,13 +318,13 @@ export default function AdsEntityExplorer({
               onClick={() => setTab(t.id)}
               className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium ${
                 tab === t.id
-                  ? 'bg-violet-500/15 text-violet-700 dark:text-violet-300'
+                  ? 'bg-primary-500/15 text-primary-700 dark:text-primary-300'
                   : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5'
               }`}
             >
               {t.label}
               {t.count > 0 ? (
-                <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-violet-600 text-white">
+                <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-primary-600 text-white">
                   {t.count} selected
                 </span>
               ) : null}
@@ -360,7 +360,7 @@ export default function AdsEntityExplorer({
                     <tr
                       key={row.id}
                       className={`border-t border-gray-200/40 dark:border-gray-700/40 ${
-                        selectedCampaignIds.has(row.id) ? 'bg-violet-500/10' : ''
+                        selectedCampaignIds.has(row.id) ? 'bg-primary-500/10' : ''
                       }`}
                     >
                       <td className="px-3 py-2">
@@ -450,7 +450,7 @@ export default function AdsEntityExplorer({
                     <tr
                       key={row.id}
                       className={`border-t border-gray-200/40 dark:border-gray-700/40 ${
-                        selectedAdsetIds.has(row.id) ? 'bg-violet-500/10' : ''
+                        selectedAdsetIds.has(row.id) ? 'bg-primary-500/10' : ''
                       }`}
                     >
                       <td className="px-3 py-2">
@@ -528,7 +528,7 @@ export default function AdsEntityExplorer({
                     <tr
                       key={row.id}
                       className={`border-t border-gray-200/40 dark:border-gray-700/40 ${
-                        selectedAdIds.has(row.id) ? 'bg-violet-500/10' : ''
+                        selectedAdIds.has(row.id) ? 'bg-primary-500/10' : ''
                       }`}
                     >
                       <td className="px-3 py-2">

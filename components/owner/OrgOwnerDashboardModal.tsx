@@ -110,7 +110,7 @@ function OrgTerminalTrendChart({ periods }: { periods: HealthTrendPeriod[] }) {
               type="monotone"
               dataKey="calls_booked_count"
               name="Calls booked"
-              stroke="#0ea5e9"
+              stroke="#a866ff"
               strokeWidth={2}
               dot={{ r: 2 }}
             />
@@ -119,7 +119,7 @@ function OrgTerminalTrendChart({ periods }: { periods: HealthTrendPeriod[] }) {
               type="monotone"
               dataKey="show_up_rate_pct"
               name="Show-up %"
-              stroke="#8b5cf6"
+              stroke="#ec4899"
               strokeWidth={2}
               dot={false}
               connectNulls
@@ -652,7 +652,7 @@ function OrgOwnerDashboardInner({
                               setEditingFunnel(id);
                               setFunnelFormData({ name, client_id: '', slug: '', domain: domain || '', env: '' });
                             }}
-                            className="text-blue-500 hover:text-blue-400"
+                            className="text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300"
                           >
                             Edit
                           </button>

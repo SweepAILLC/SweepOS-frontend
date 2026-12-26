@@ -183,7 +183,7 @@ export default function NewFunnelPage() {
             <button
               type="button"
               onClick={() => void goToDashboard(created.id)}
-              className="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm hover:bg-indigo-500"
+              className="px-4 py-2 rounded-lg bg-primary-600 text-white text-sm hover:bg-primary-700"
             >
               Go to funnel dashboard
             </button>
@@ -213,7 +213,7 @@ export default function NewFunnelPage() {
                       onClick={() => setSource(opt.value)}
                       className={`text-left rounded-lg border px-3 py-2.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                         active
-                          ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-500/10'
+                          ? 'border-primary-500 bg-primary-50 dark:bg-primary-500/10'
                           : 'border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800'
                       }`}
                     >
@@ -235,7 +235,7 @@ export default function NewFunnelPage() {
                   {ghlConnected === false ? (
                     <Link
                       href={{ pathname: '/', query: { tab: 'settings', section: 'integrations' } }}
-                      className="underline text-indigo-600 dark:text-indigo-400"
+                      className="underline text-primary-600 dark:text-primary-400"
                     >
                       Open Integrations
                     </Link>

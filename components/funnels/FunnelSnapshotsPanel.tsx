@@ -157,7 +157,7 @@ function NumField({
   return (
     <label className="block min-w-0">
       <span className="block text-[11px] font-medium text-gray-500 dark:text-gray-400 mb-1 truncate">{label}</span>
-      <div className="flex items-center rounded-lg bg-gray-100 dark:bg-white/10 border border-gray-200/80 dark:border-white/10 focus-within:ring-2 focus-within:ring-sky-500/40">
+      <div className="flex items-center rounded-lg bg-gray-100 dark:bg-white/10 border border-gray-200/80 dark:border-white/10 focus-within:ring-2 focus-within:ring-primary-500/40">
         {prefix ? <span className="pl-2.5 text-xs text-gray-400">{prefix}</span> : null}
         <input
           type="text"
@@ -560,7 +560,7 @@ export default function FunnelSnapshotsPanel({ mode, funnelId, initialScenarioId
           type="button"
           onClick={() => void save(false)}
           disabled={saving}
-          className="px-2.5 py-1.5 text-[11px] font-semibold rounded-md bg-indigo-600 hover:bg-indigo-500 text-white disabled:opacity-50"
+          className="px-2.5 py-1.5 text-[11px] font-semibold rounded-md bg-primary-600 hover:bg-primary-700 text-white disabled:opacity-50"
         >
           {saving ? 'Saving…' : 'Save snapshot'}
         </button>
@@ -587,7 +587,7 @@ export default function FunnelSnapshotsPanel({ mode, funnelId, initialScenarioId
           onClick={() => baselines && setInputs((prev) => applyHistoric(prev, baselines))}
           disabled={!baselines}
           title={baselines ? `Average window ${baselines.lookback_start} → ${baselines.lookback_end}` : undefined}
-          className="ml-auto px-2.5 py-1.5 text-[11px] font-semibold rounded-md border border-violet-400/40 text-violet-700 dark:text-violet-300 hover:bg-violet-500/10 disabled:opacity-50"
+          className="ml-auto px-2.5 py-1.5 text-[11px] font-semibold rounded-md border border-primary-400/40 text-primary-700 dark:text-primary-300 hover:bg-primary-500/10 disabled:opacity-50"
         >
           Use 30-day averages
         </button>
@@ -837,7 +837,7 @@ export default function FunnelSnapshotsPanel({ mode, funnelId, initialScenarioId
                     type="button"
                     onClick={() => patchOrganic({ goalMode: id })}
                     className={`px-2 py-1 text-[11px] font-semibold rounded ${
-                      inputs.organic.goalMode === id ? 'bg-sky-500/20 text-sky-800 dark:text-sky-200' : 'text-gray-500'
+                      inputs.organic.goalMode === id ? 'bg-primary-500/20 text-primary-800 dark:text-primary-200' : 'text-gray-500'
                     }`}
                   >
                     {label}

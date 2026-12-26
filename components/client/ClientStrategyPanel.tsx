@@ -57,7 +57,7 @@ export default function ClientStrategyPanel({
   if (linkedOrg) {
     return (
       <section className="space-y-6">
-        <div className="rounded-lg border border-violet-400/30 bg-violet-500/10 px-3 py-2.5 text-sm text-violet-900 dark:text-violet-100">
+        <div className="rounded-lg border border-primary-400/30 bg-primary-500/10 px-3 py-2.5 text-sm text-primary-900 dark:text-primary-100">
           <p className="font-semibold">Call takeaways now live on {linkedOrg}&apos;s roadmap</p>
           <p className="mt-0.5 text-xs opacity-80">
             Each analysed call adds its next steps and priorities as draft tasks in that week. Approve them on the roadmap

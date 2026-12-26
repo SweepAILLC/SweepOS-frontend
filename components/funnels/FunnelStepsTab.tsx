@@ -152,7 +152,7 @@ function SortableStepItem({
           <button
             type="button"
             onClick={startEdit}
-            className="text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300 text-sm"
+            className="text-primary-600 hover:text-primary-800 dark:text-primary-400 dark:hover:text-primary-300 text-sm"
           >
             Edit
           </button>

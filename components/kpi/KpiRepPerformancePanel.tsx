@@ -172,7 +172,7 @@ export default function KpiRepPerformancePanel({ isActive = true, orgId, rangeSt
                 onClick={() => setSubView(id)}
                 className={`px-3 py-1.5 text-xs font-medium ${
                   subView === id
-                    ? 'bg-indigo-600 text-white'
+                    ? 'bg-primary-600 text-white'
                     : 'bg-white/5 text-gray-700 dark:text-gray-200 hover:bg-white/10'
                 }`}
               >

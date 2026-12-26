@@ -466,7 +466,7 @@ export default function AdminPanel() {
                   : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
               }`}
               style={activeTab === tab ? {
-                textShadow: '0 0 8px rgba(139, 92, 246, 0.5), 0 0 12px rgba(59, 130, 246, 0.3)'
+                textShadow: '0 0 8px rgba(139, 92, 246, 0.5), 0 0 12px rgba(191,140,255,0.3)'
               } : {}}
             >
               {tab}
@@ -509,7 +509,7 @@ export default function AdminPanel() {
                     type="checkbox"
                     checked={inviteOrgMultiUse}
                     onChange={(e) => setInviteOrgMultiUse(e.target.checked)}
-                    className="h-4 w-4 rounded border-gray-300 text-violet-600"
+                    className="h-4 w-4 rounded border-gray-300 text-primary-600"
                   />
                   Multi-use (no limit)
                 </label>
@@ -518,7 +518,7 @@ export default function AdminPanel() {
                     type="checkbox"
                     checked={inviteNeverExpires}
                     onChange={(e) => setInviteNeverExpires(e.target.checked)}
-                    className="h-4 w-4 rounded border-gray-300 text-violet-600"
+                    className="h-4 w-4 rounded border-gray-300 text-primary-600"
                   />
                   Never expires
                 </label>
@@ -608,7 +608,7 @@ export default function AdminPanel() {
                                   }
                                 })()
                               }
-                              className="text-xs text-violet-600 dark:text-violet-300 hover:underline"
+                              className="text-xs text-primary-600 dark:text-primary-300 hover:underline"
                             >
                               Never
                             </button>
@@ -640,7 +640,7 @@ export default function AdminPanel() {
                             <button
                               type="button"
                               onClick={() => void navigator.clipboard.writeText(inv.invitation_link as string)}
-                              className="text-xs text-violet-600 dark:text-violet-300 hover:underline"
+                              className="text-xs text-primary-600 dark:text-primary-300 hover:underline"
                             >
                               Copy
                             </button>
@@ -849,7 +849,7 @@ export default function AdminPanel() {
                         type="monotone"
                         dataKey="calls_booked_count"
                         name="Calls booked"
-                        stroke="#0ea5e9"
+                        stroke="#a866ff"
                         strokeWidth={2}
                         dot={{ r: 3 }}
                       />
@@ -1167,12 +1167,12 @@ export default function AdminPanel() {
               Funnels & engagement
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="glass-card p-4 rounded-lg border border-gray-200 dark:border-white/10 bg-indigo-50/80 dark:bg-indigo-950/30">
+              <div className="glass-card p-4 rounded-lg border border-gray-200 dark:border-white/10 bg-primary-50/80 dark:bg-primary-950/30">
                 <p className="text-sm text-gray-700 dark:text-gray-300 digitized-text">Funnel first-step views (all time)</p>
                 <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{health.funnel_first_step_views_all_time.toLocaleString()}</p>
                 <p className="text-xs text-gray-600 dark:text-gray-500 mt-1">Events matching each funnel&apos;s first step</p>
               </div>
-              <div className="glass-card p-4 rounded-lg border border-gray-200 dark:border-white/10 bg-indigo-50/80 dark:bg-indigo-950/30">
+              <div className="glass-card p-4 rounded-lg border border-gray-200 dark:border-white/10 bg-primary-50/80 dark:bg-primary-950/30">
                 <p className="text-sm text-gray-700 dark:text-gray-300 digitized-text">First-step views (30 days)</p>
                 <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{health.funnel_first_step_views_last_30_days.toLocaleString()}</p>
               </div>

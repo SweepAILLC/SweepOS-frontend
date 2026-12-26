@@ -116,7 +116,7 @@ export default function IntelligencePanel({
                     aria-valuenow={fill.done}
                   >
                     <span
-                      className={`block h-full rounded-full ${complete ? 'bg-emerald-500' : 'bg-violet-500'}`}
+                      className={`block h-full rounded-full ${complete ? 'bg-emerald-500' : 'bg-primary-500'}`}
                       style={{ width: `${(fill.done / fill.total) * 100}%` }}
                     />
                   </span>
@@ -129,7 +129,7 @@ export default function IntelligencePanel({
           <div className="mt-3 glass-card p-4">
             <div className="flex items-start gap-2">
               <span
-                className="flex-shrink-0 w-8 h-8 rounded-md bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300 flex items-center justify-center"
+                className="flex-shrink-0 w-8 h-8 rounded-md bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300 flex items-center justify-center"
                 aria-hidden
               >
                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" className="w-4 h-4">
@@ -156,7 +156,7 @@ export default function IntelligencePanel({
                       window.location.href = '/?tab=automations';
                     }
                   }}
-                  className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-violet-700 dark:text-violet-300 hover:text-violet-900 dark:hover:text-violet-100"
+                  className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-primary-700 dark:text-primary-300 hover:text-primary-900 dark:hover:text-primary-100"
                 >
                   Open Automations
                   <span aria-hidden>→</span>
@@ -187,7 +187,7 @@ export default function IntelligencePanel({
                 <button
                   type="button"
                   onClick={() => goTo(nextSection.id)}
-                  className="text-sm font-medium text-violet-700 dark:text-violet-300 hover:underline"
+                  className="text-sm font-medium text-primary-700 dark:text-primary-300 hover:underline"
                 >
                   Next: {nextSection.title} →
                 </button>

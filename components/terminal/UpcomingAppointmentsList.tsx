@@ -73,7 +73,7 @@ export default function UpcomingAppointmentsList() {
     return (
       <div className="rounded-lg border border-dashed border-gray-300 dark:border-gray-600 p-4 text-center">
         <p className="text-sm text-gray-500 dark:text-gray-400 mb-2">No calendar connected</p>
-        <Link href="/?tab=settings&section=integrations" className="text-sm text-blue-600 dark:text-blue-400 hover:underline">
+        <Link href="/?tab=settings&section=integrations" className="text-sm text-primary-600 dark:text-primary-400 hover:underline">
           Connect in Integrations
         </Link>
       </div>
@@ -91,12 +91,12 @@ export default function UpcomingAppointmentsList() {
       {appointments.map((appointment, index) => (
         <div
           key={appointment.id || index}
-          className="premium-reveal bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3 border border-blue-200 dark:border-blue-800 min-w-0"
+          className="premium-reveal bg-primary-50 dark:bg-primary-900/20 rounded-lg p-3 border border-primary-200 dark:border-primary-800 min-w-0"
           style={{ animationDelay: `${index * 80}ms` }}
         >
           <div className="flex items-start justify-between gap-2 min-w-0">
             <div className="flex-1 min-w-0">
-              <span className="text-xs font-semibold text-blue-600 dark:text-blue-400 uppercase tracking-wide">
+              <span className="text-xs font-semibold text-primary-600 dark:text-primary-400 uppercase tracking-wide">
                 {index === 0 ? 'Next' : `#${index + 1}`}
               </span>
               <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate mt-0.5">
@@ -113,7 +113,7 @@ export default function UpcomingAppointmentsList() {
                   href={appointment.location}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-xs text-primary-500 hover:underline mt-0.5 inline-block truncate max-w-full"
+                  className="text-xs text-primary-600 dark:text-primary-400 hover:underline mt-0.5 inline-block truncate max-w-full"
                 >
                   Join link
                 </a>
@@ -124,7 +124,7 @@ export default function UpcomingAppointmentsList() {
                 href={appointment.link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="shrink-0 px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded transition-colors"
+                className="shrink-0 px-2 py-1 bg-primary-600 hover:bg-primary-700 text-white text-xs font-medium rounded transition-colors"
               >
                 Open
               </a>

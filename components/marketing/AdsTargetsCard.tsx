@@ -102,7 +102,7 @@ export default function AdsTargetsCard({
             disabled={busy || !connected}
             onClick={() => void save(!follow)}
             className={`relative inline-flex h-5 w-9 flex-shrink-0 rounded-full transition-colors disabled:opacity-50 ${
-              follow ? 'bg-indigo-600' : 'bg-gray-300 dark:bg-gray-600'
+              follow ? 'bg-primary-600' : 'bg-gray-300 dark:bg-gray-600'
             }`}
           >
             <span
@@ -214,7 +214,7 @@ export default function AdsTargetsCard({
                 type="button"
                 onClick={applySuggested}
                 disabled={busy || !connected}
-                className="rounded-md border border-indigo-400/50 px-2 py-0.5 font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/10 disabled:opacity-50"
+                className="rounded-md border border-primary-400/50 px-2 py-0.5 font-semibold text-primary-700 dark:text-primary-300 hover:bg-primary-500/10 disabled:opacity-50"
               >
                 Apply
               </button>

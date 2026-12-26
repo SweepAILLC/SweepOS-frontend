@@ -38,7 +38,7 @@ function cashDeltaPct(curr: number, prev: number): number | null {
 }
 
 function tierBadge(tier: string | null | undefined) {
-  if (hasConsultingTier(tier)) return { label: 'Consulting', className: 'bg-violet-500/20 text-violet-900 dark:text-violet-100 border-violet-400/40' };
+  if (hasConsultingTier(tier)) return { label: 'Consulting', className: 'bg-primary-500/20 text-primary-900 dark:text-primary-100 border-primary-400/40' };
   return null;
 }
 
@@ -170,7 +170,7 @@ export default function OwnerOrgsLeaderboard({
             type="checkbox"
             checked={onlineOnly}
             onChange={(e) => setOnlineOnly(e.target.checked)}
-            className="h-4 w-4 rounded border-gray-300 text-violet-600"
+            className="h-4 w-4 rounded border-gray-300 text-primary-600"
           />
           Online now
         </label>
@@ -262,7 +262,7 @@ export default function OwnerOrgsLeaderboard({
                       <td className="px-3 py-3 font-medium">
                         {editingOrg === org.id ? (
                           <div className="flex flex-wrap gap-x-2 gap-y-1">
-                            <button type="button" onClick={() => onSaveEdit(org.id)} className="text-blue-600 dark:text-blue-400">
+                            <button type="button" onClick={() => onSaveEdit(org.id)} className="text-primary-600 dark:text-primary-400">
                               Save
                             </button>
                             <button type="button" onClick={onCancelEdit} className="text-gray-600 dark:text-gray-400">
@@ -274,7 +274,7 @@ export default function OwnerOrgsLeaderboard({
                             <button type="button" onClick={() => onViewDashboard(org.id)} className="text-green-600 dark:text-green-400">
                               Dashboard
                             </button>
-                            <button type="button" onClick={() => onStartEdit(org)} className="text-blue-600 dark:text-blue-400">
+                            <button type="button" onClick={() => onStartEdit(org)} className="text-primary-600 dark:text-primary-400">
                               Edit
                             </button>
                             <button type="button" onClick={() => onDelete(org.id)} className="text-red-600 dark:text-red-400">

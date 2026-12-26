@@ -49,14 +49,14 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background-image:
-    radial-gradient(1200px circle at 10% 0%, rgba(14, 165, 233, 0.08), transparent 40%),
-    radial-gradient(800px circle at 90% 10%, rgba(59, 130, 246, 0.08), transparent 40%);
+    radial-gradient(1200px circle at 10% 0%, rgba(168,102,255,0.08), transparent 40%),
+    radial-gradient(800px circle at 90% 10%, rgba(191,140,255,0.07), transparent 40%);
 }
 
 .dark body::before {
   background-image:
-    radial-gradient(1200px circle at 10% 0%, rgba(14, 165, 233, 0.12), transparent 45%),
-    radial-gradient(800px circle at 90% 10%, rgba(59, 130, 246, 0.12), transparent 45%);
+    radial-gradient(1200px circle at 10% 0%, rgba(168,102,255,0.13), transparent 45%),
+    radial-gradient(800px circle at 90% 10%, rgba(191,140,255,0.10), transparent 45%);
 }
 
 @layer components {
@@ -71,9 +71,10 @@ body::before {
   }
 
   .glass-button {
-    /* Brand primary: sky to blue, no glow. New code should use the Button primitive. */
-    @apply bg-gradient-to-r from-sky-500 to-blue-600 text-white border border-white/10 hover:from-sky-400 hover:to-blue-500 transition-colors;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+    /* Brand primary: solid neon purple (white text needs primary-600 or darker for
+       contrast). New code should use the Button primitive. */
+    @apply bg-primary-600 text-white border border-white/10 hover:bg-primary-700 transition-colors;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12), 0 2px 10px rgba(168,102,255,0.25);
   }
 
   .glass-button-secondary {
@@ -95,9 +96,9 @@ body::before {
     background-color: rgb(255 255 255 / 0.095);
   }
 
-  /* Kept for existing markup: a quiet blue ring instead of the old purple neon glow. */
+  /* Kept for existing markup: a quiet brand-purple ring. */
   .neon-glow {
-    box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.25), 0 4px 16px rgba(15, 23, 42, 0.08);
+    box-shadow: 0 0 0 1px rgba(168,102,255,0.28), 0 4px 16px rgba(15, 23, 42, 0.08);
   }
 
   .digitized-text {
@@ -216,11 +217,11 @@ body::before {
   @keyframes premium-pulse-ring {
     0%,
     100% {
-      box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.3);
+      box-shadow: 0 0 0 0 rgba(168,102,255,0.3);
       opacity: 0.85;
     }
     50% {
-      box-shadow: 0 0 0 10px rgba(59, 130, 246, 0);
+      box-shadow: 0 0 0 10px rgba(168,102,255,0);
       opacity: 1;
     }
   }
@@ -254,7 +255,7 @@ body::before {
     background: linear-gradient(
       180deg,
       transparent 0%,
-      rgba(59, 130, 246, 0.05) 48%,
+      rgba(168,102,255,0.05) 48%,
       transparent 100%
     );
     animation: premium-scanline 3.5s linear infinite;
@@ -383,7 +384,7 @@ body::before {
   width: 0.95rem;
   height: 0.95rem;
   cursor: pointer;
-  accent-color: rgb(14 165 233);
+  accent-color: rgb(143 69 240);
 }
 
 .shared-pad-editor ul[data-type='taskList'] li > div {

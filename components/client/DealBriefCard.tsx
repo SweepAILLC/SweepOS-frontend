@@ -140,7 +140,7 @@ export default function DealBriefCard({ client, brief, pipeline, converted }: De
       )}
 
       {brief?.next_move ? (
-        <p className="text-[11px] leading-snug rounded-md bg-violet-500/10 text-violet-900 dark:text-violet-100 px-2 py-1">
+        <p className="text-[11px] leading-snug rounded-md bg-primary-500/10 text-primary-900 dark:text-primary-100 px-2 py-1">
           <span className="font-semibold">Next: </span>
           {brief.next_move}
         </p>

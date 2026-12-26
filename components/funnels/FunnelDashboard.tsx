@@ -68,7 +68,7 @@ const TOOLTIP_STYLE = {
   labelStyle: { color: '#e5e7eb' },
 };
 // Same blue palette as Terminal's "Leads by Source" pie.
-const SOURCE_COLORS = ['#93c5fd', '#60a5fa', '#3b82f6', '#2563eb', '#1d4ed8'];
+const SOURCE_COLORS = ['#d4b3ff', '#bf8cff', '#a866ff', '#8f45f0', '#7630d0'];
 
 const UTM_GROUP_OPTIONS: { value: 'source' | 'medium' | 'campaign' | 'content'; label: string }[] = [
   { value: 'source', label: 'Source' },
@@ -584,7 +584,7 @@ export default function FunnelDashboard({
                     }}
                     className={`rounded-md px-2.5 py-1 text-xs font-medium ${
                       selected
-                        ? 'bg-sky-500/20 text-sky-800 dark:text-sky-200'
+                        ? 'bg-primary-500/20 text-primary-800 dark:text-primary-200'
                         : 'text-gray-600 dark:text-gray-300 hover:bg-white/10'
                     }`}
                   >
@@ -836,10 +836,10 @@ export default function FunnelDashboard({
                 type="button"
                 onClick={() => setAdPerfOpen(true)}
                 aria-haspopup="dialog"
-                className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 dark:border-white/10 bg-white/80 dark:bg-black/30 px-2.5 py-1 text-xs font-medium text-gray-800 dark:text-gray-100 hover:bg-sky-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500"
+                className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 dark:border-white/10 bg-white/80 dark:bg-black/30 px-2.5 py-1 text-xs font-medium text-gray-800 dark:text-gray-100 hover:bg-primary-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500"
               >
                 Ad performance
-                {selectedCampaignId ? <span className="text-sky-700 dark:text-sky-300">· 1 campaign</span> : null}
+                {selectedCampaignId ? <span className="text-primary-700 dark:text-primary-300">· 1 campaign</span> : null}
               </button>
             ) : null}
             {showPaidSnapshot ? (

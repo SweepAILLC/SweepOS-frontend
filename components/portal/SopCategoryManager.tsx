@@ -128,14 +128,14 @@ function CategoryRow({
             if (e.key === 'Enter' && dirty) void rename();
           }}
           aria-label={`Name for ${cat.label}`}
-          className="min-w-0 flex-1 rounded-md border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-black/30 px-2 py-1 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-sky-500/40"
+          className="min-w-0 flex-1 rounded-md border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-black/30 px-2 py-1 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-500/40"
         />
         {dirty ? (
           <button
             type="button"
             disabled={busy}
             onClick={() => void rename()}
-            className="rounded-md bg-sky-600 hover:bg-sky-500 disabled:opacity-50 px-2.5 py-1 text-xs font-semibold text-white"
+            className="rounded-md bg-primary-600 hover:bg-primary-700 disabled:opacity-50 px-2.5 py-1 text-xs font-semibold text-white"
           >
             Save
           </button>
@@ -319,13 +319,13 @@ export default function SopCategoryManager({ categories, counts, onClose, onChan
                   if (e.key === 'Enter') addCategory();
                 }}
                 placeholder="e.g. Hiring"
-                className="min-w-0 flex-1 rounded-md border border-gray-200 dark:border-white/10 bg-white dark:bg-black/30 px-2 py-1.5 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-sky-500/40"
+                className="min-w-0 flex-1 rounded-md border border-gray-200 dark:border-white/10 bg-white dark:bg-black/30 px-2 py-1.5 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500/40"
               />
               <button
                 type="button"
                 disabled={busy || !newLabel.trim()}
                 onClick={addCategory}
-                className="rounded-md bg-sky-600 hover:bg-sky-500 disabled:opacity-50 px-3 py-1.5 text-xs font-semibold text-white"
+                className="rounded-md bg-primary-600 hover:bg-primary-700 disabled:opacity-50 px-3 py-1.5 text-xs font-semibold text-white"
               >
                 Add
               </button>

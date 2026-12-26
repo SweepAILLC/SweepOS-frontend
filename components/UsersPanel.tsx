@@ -21,7 +21,7 @@ const ROLE_LABEL: Record<RoleKey, string> = {
 };
 
 const ROLE_PILL: Record<RoleKey, string> = {
-  owner: 'bg-purple-100 text-purple-800 border-purple-300 dark:bg-purple-900/60 dark:text-purple-100 dark:border-purple-500/50',
+  owner: 'bg-primary-100 text-primary-800 border-primary-300 dark:bg-primary-900/60 dark:text-primary-100 dark:border-primary-500/50',
   admin: 'bg-blue-100 text-blue-800 border-blue-300 dark:bg-blue-900/60 dark:text-blue-100 dark:border-blue-500/50',
   sales_rep: 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-900/50 dark:text-emerald-100 dark:border-emerald-500/50',
   marketing_rep: 'bg-pink-100 text-pink-800 border-pink-300 dark:bg-pink-900/50 dark:text-pink-100 dark:border-pink-500/50',
@@ -454,7 +454,7 @@ export default function UsersPanel() {
             type="button"
             onClick={handleAddSystemOwner}
             disabled={addingSystemOwner}
-            className="px-4 py-2 rounded-md bg-purple-100 border border-purple-300 text-purple-800 hover:bg-purple-200 dark:bg-purple-900/60 dark:text-purple-100 dark:border-purple-500/50 dark:hover:bg-purple-900/70 text-sm font-medium disabled:opacity-50"
+            className="px-4 py-2 rounded-md bg-primary-100 border border-primary-300 text-primary-800 hover:bg-primary-200 dark:bg-primary-900/60 dark:text-primary-100 dark:border-primary-500/50 dark:hover:bg-primary-900/70 text-sm font-medium disabled:opacity-50"
           >
             {addingSystemOwner ? 'Adding…' : 'Add System Owner'}
           </button>
@@ -531,7 +531,7 @@ export default function UsersPanel() {
                       <button
                         type="button"
                         onClick={() => handleResendInvitation(inv.id)}
-                        className="text-blue-500 hover:text-blue-300 mr-3"
+                        className="text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300 mr-3"
                       >
                         Resend
                       </button>
@@ -666,7 +666,7 @@ export default function UsersPanel() {
                             setShowInviteUserForm(false);
                             setFormData({ email: user.email, password: '' });
                           }}
-                          className="text-blue-500 hover:text-blue-300 mr-4"
+                          className="text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300 mr-4"
                         >
                           Edit
                         </button>

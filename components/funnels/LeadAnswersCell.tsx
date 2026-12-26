@@ -56,7 +56,7 @@ export default function LeadAnswersCell({ answers }: { answers?: Record<string, 
           type="button"
           onClick={() => setExpanded((open) => !open)}
           aria-expanded={expanded}
-          className="mt-1 block text-[11px] text-violet-600 dark:text-violet-400 hover:underline"
+          className="mt-1 block text-[11px] text-primary-600 dark:text-primary-400 hover:underline"
         >
           {expanded ? 'Show less' : 'Show more'}
         </button>

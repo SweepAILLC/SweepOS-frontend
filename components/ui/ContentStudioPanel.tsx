@@ -217,7 +217,7 @@ export default function ContentStudioPanel() {
         <>
           Your top-converting content and video concepts grounded in
           that performance and your{' '}
-          <Link href="/?tab=intelligence" className="text-violet-600 dark:text-violet-400 underline">
+          <Link href="/?tab=intelligence" className="text-primary-600 dark:text-primary-400 underline">
             Intelligence
           </Link>{' '}
           ICP — nothing here is sent automatically.

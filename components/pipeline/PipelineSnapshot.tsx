@@ -181,7 +181,7 @@ export default function PipelineSnapshot({
               }`}
               style={{
                 ...(isActive
-                  ? { backgroundColor: 'rgba(59, 130, 246, 0.2)', boxShadow: 'inset 0 0 0 1px rgb(96 165 250)' }
+                  ? { backgroundColor: 'rgba(168,102,255,0.2)', boxShadow: 'inset 0 0 0 1px rgb(191 140 255)' }
                   : {}),
               }}
               title={`${column.title}: ${count}. Click to filter board.`}
@@ -202,9 +202,9 @@ export default function PipelineSnapshot({
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="0" gradientUnits="objectBoundingBox">
               <stop offset="0%" stopColor="#93c5fd" stopOpacity="1" />
-              <stop offset="25%" stopColor="#60a5fa" stopOpacity="1" />
-              <stop offset="50%" stopColor="#3b82f6" stopOpacity="1" />
-              <stop offset="75%" stopColor="#2563eb" stopOpacity="1" />
+              <stop offset="25%" stopColor="#d4b3ff" stopOpacity="1" />
+              <stop offset="50%" stopColor="#a866ff" stopOpacity="1" />
+              <stop offset="75%" stopColor="#8f45f0" stopOpacity="1" />
               <stop offset="100%" stopColor="#1d4ed8" stopOpacity="1" />
             </linearGradient>
           </defs>
@@ -221,10 +221,10 @@ export default function PipelineSnapshot({
               style={{
                 left: `${index * SEGMENT_WIDTH}%`,
                 width: `${SEGMENT_WIDTH}%`,
-                backgroundColor: isActive ? 'rgba(59, 130, 246, 0.15)' : 'transparent',
+                backgroundColor: isActive ? 'rgba(168,102,255,0.15)' : 'transparent',
               }}
               onMouseEnter={(e) => {
-                if (!activeFilter) e.currentTarget.style.backgroundColor = 'rgba(59, 130, 246, 0.08)';
+                if (!activeFilter) e.currentTarget.style.backgroundColor = 'rgba(168,102,255,0.08)';
               }}
               onMouseLeave={(e) => {
                 if (activeFilter !== column.id) e.currentTarget.style.backgroundColor = 'transparent';
@@ -236,7 +236,7 @@ export default function PipelineSnapshot({
       </div>
 
       {biggestDrop && (
-        <div className="mt-3 flex items-start gap-2 text-xs text-blue-600 dark:text-blue-400 min-w-0">
+        <div className="mt-3 flex items-start gap-2 text-xs text-primary-600 dark:text-primary-400 min-w-0">
           <svg className="w-4 h-4 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20" aria-hidden>
             <path
               fillRule="evenodd"

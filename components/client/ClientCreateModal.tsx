@@ -381,7 +381,7 @@ export default function ClientCreateModal({
                     </span>
                   )}
                   {csvResult.duplicateCount > 0 && (
-                    <span className="px-2 py-1 rounded bg-blue-500/10 text-blue-700 dark:text-blue-300">
+                    <span className="px-2 py-1 rounded bg-primary-500/10 text-primary-700 dark:text-primary-300">
                       {csvResult.duplicateCount} duplicate(s) merged
                     </span>
                   )}
@@ -482,7 +482,7 @@ export default function ClientCreateModal({
             {/* Importing phase */}
             {importPhase === 'importing' && (
               <div className="py-12 text-center">
-                <svg className="mx-auto h-8 w-8 animate-spin text-primary-500" fill="none" viewBox="0 0 24 24">
+                <svg className="mx-auto h-8 w-8 animate-spin text-primary-600 dark:text-primary-400" fill="none" viewBox="0 0 24 24">
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                 </svg>

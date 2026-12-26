@@ -121,7 +121,7 @@ export default function InviteAcceptPage() {
         <div className="max-w-md w-full space-y-6 glass-card p-8 text-center">
           <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Invalid invitation</h2>
           <p className="text-gray-600 dark:text-gray-400">{validateState?.message || 'This link is invalid or has expired.'}</p>
-          <Link href="/login" className="inline-block text-primary-500 hover:text-primary-600 font-medium">
+          <Link href="/login" className="inline-block text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300 font-medium">
             Go to login
           </Link>
         </div>
@@ -270,7 +270,7 @@ export default function InviteAcceptPage() {
 
         <p className="text-center text-sm text-gray-500 dark:text-gray-400">
           Already have an account?{' '}
-          <Link href="/login" className="text-primary-500 hover:text-primary-600 font-medium">
+          <Link href="/login" className="text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300 font-medium">
             Sign in
           </Link>
         </p>
