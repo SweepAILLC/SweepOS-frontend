@@ -191,7 +191,7 @@ export function TableSkeletonPremium({
 export function LoadingPulseLabel({ label = 'Synchronizing…' }: { label?: string }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 py-6">
-      <div className="premium-pulse-ring h-8 w-8 rounded-full border border-indigo-400/40" />
+      <div className="premium-pulse-ring h-8 w-8 rounded-full border border-primary-400/40" />
       <p className="digitized-text text-[10px] text-gray-500 dark:text-gray-400">{label}</p>
     </div>
   );

@@ -850,7 +850,7 @@ function CanvasHeader({
             id="automation-preview-client"
             value={previewClientId ?? ''}
             onChange={(e) => onPreviewClientChange(e.target.value || null)}
-            className="w-full rounded-lg border border-gray-300/80 dark:border-white/15 bg-white dark:bg-gray-950 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 shadow-sm focus:border-violet-500/50 focus:outline-none focus:ring-2 focus:ring-violet-500/20"
+            className="w-full rounded-lg border border-gray-300/80 dark:border-white/15 bg-white dark:bg-gray-950 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 shadow-sm focus:border-primary-500/50 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
           >
             <option value="">No client — static view</option>
             {previewClientOptions.map((c) => {
@@ -889,7 +889,7 @@ function CanvasHeader({
               value={testEmail}
               onChange={(e) => setTestEmail(e.target.value)}
               placeholder="you@company.com"
-              className="w-full rounded-lg border border-gray-300/80 dark:border-white/15 bg-white dark:bg-gray-950 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 shadow-sm focus:border-violet-500/50 focus:outline-none focus:ring-2 focus:ring-violet-500/20"
+              className="w-full rounded-lg border border-gray-300/80 dark:border-white/15 bg-white dark:bg-gray-950 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 shadow-sm focus:border-primary-500/50 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
             />
             <p className="text-[11px] text-gray-500 dark:text-gray-400">
               Sends a quick [TEST] email per enabled action (skips waits). Confirms Brevo without waiting on live triggers.

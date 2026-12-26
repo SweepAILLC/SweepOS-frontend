@@ -58,7 +58,7 @@ function ToolbarBtn({ onClick, active, disabled, title, children }: ToolbarBtnPr
       onClick={onClick}
       className={`inline-flex h-7 min-w-[1.75rem] items-center justify-center rounded px-1.5 text-xs font-semibold transition-colors disabled:opacity-40 ${
         active
-          ? 'bg-sky-100 text-sky-900 dark:bg-sky-900/50 dark:text-sky-100'
+          ? 'bg-primary-100 text-primary-900 dark:bg-primary-900/50 dark:text-primary-100'
           : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10'
       }`}
     >
@@ -264,7 +264,7 @@ export default function SharedTypingPad({
         defaultProtocol: 'https',
         HTMLAttributes: {
           class:
-            'text-sky-600 dark:text-sky-400 underline underline-offset-2 break-all hover:text-sky-500',
+            'text-primary-600 dark:text-primary-400 underline underline-offset-2 break-all hover:text-primary-500',
           target: '_blank',
           rel: 'noopener noreferrer',
         },
@@ -698,7 +698,7 @@ export default function SharedTypingPad({
               key={tab.id}
               className={`group relative max-w-[10rem] sm:max-w-[12rem] rounded-md border px-2 py-1 text-xs font-medium transition-colors ${
                 active
-                  ? 'border-sky-400/60 bg-sky-50 dark:bg-sky-950/40 text-sky-900 dark:text-sky-100'
+                  ? 'border-primary-400/60 bg-primary-50 dark:bg-primary-950/40 text-primary-900 dark:text-primary-100'
                   : 'border-transparent bg-gray-100/80 dark:bg-white/5 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10'
               }`}
             >

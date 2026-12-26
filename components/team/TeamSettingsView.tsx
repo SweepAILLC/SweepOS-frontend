@@ -118,7 +118,7 @@ export default function TeamSettingsView({
                   onClick={() => toggleWeekday(d)}
                   aria-pressed={on}
                   className={`rounded-md border px-2.5 py-1 text-xs font-medium disabled:opacity-60 ${
-                    on ? 'border-indigo-500 bg-indigo-600 text-white' : 'border-white/10 bg-white/5 text-gray-700 dark:text-gray-200'
+                    on ? 'border-primary-500 bg-primary-600 text-white' : 'border-white/10 bg-white/5 text-gray-700 dark:text-gray-200'
                   }`}
                 >
                   {label}

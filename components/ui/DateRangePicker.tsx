@@ -125,8 +125,8 @@ function MonthGrid({
           const roundL = isEdge && ymd === main[0] ? 'rounded-l-md' : dow === 0 ? 'rounded-l-md' : '';
           const roundR = isEdge && ymd === main[1] ? 'rounded-r-md' : dow === 6 ? 'rounded-r-md' : '';
           let cls = 'text-gray-800 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-white/10 rounded-md';
-          if (inMain) cls = `bg-indigo-100 text-indigo-900 dark:bg-indigo-500/25 dark:text-indigo-100 ${roundL} ${roundR}`;
-          if (isEdge && main[0] != null) cls = 'bg-indigo-600 text-white rounded-md font-semibold';
+          if (inMain) cls = `bg-primary-100 text-primary-900 dark:bg-primary-500/25 dark:text-primary-100 ${roundL} ${roundR}`;
+          if (isEdge && main[0] != null) cls = 'bg-primary-600 text-white rounded-md font-semibold';
           if (future) cls = 'text-gray-300 dark:text-gray-600 cursor-not-allowed';
           return (
             <button
@@ -143,7 +143,7 @@ function MonthGrid({
             >
               {Number(ymd.slice(8))}
               {ymd === today ? (
-                <span className={`absolute bottom-1 left-1/2 -translate-x-1/2 h-1 w-1 rounded-full ${isEdge ? 'bg-white' : 'bg-indigo-500'}`} />
+                <span className={`absolute bottom-1 left-1/2 -translate-x-1/2 h-1 w-1 rounded-full ${isEdge ? 'bg-white' : 'bg-primary-500'}`} />
               ) : null}
             </button>
           );
@@ -338,11 +338,11 @@ export default function DateRangePicker({
       >
         <span
           className={`h-4 w-4 shrink-0 rounded-full border flex items-center justify-center ${
-            active ? 'border-indigo-600' : 'border-gray-400 dark:border-gray-500'
+            active ? 'border-primary-600' : 'border-gray-400 dark:border-gray-500'
           }`}
           aria-hidden
         >
-          {active ? <span className="h-2 w-2 rounded-full bg-indigo-600" /> : null}
+          {active ? <span className="h-2 w-2 rounded-full bg-primary-600" /> : null}
         </span>
         {presets.find((p) => p.id === id)?.label}
       </button>
@@ -368,9 +368,9 @@ export default function DateRangePicker({
         onClick={() => (open ? cancel() : openPanel())}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className="group inline-flex items-center gap-2.5 rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-900/70 px-3 py-1.5 text-left shadow-sm hover:border-indigo-400 dark:hover:border-indigo-400/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 min-w-0 max-w-full"
+        className="group inline-flex items-center gap-2.5 rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-900/70 px-3 py-1.5 text-left shadow-sm hover:border-primary-400 dark:hover:border-primary-400/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 min-w-0 max-w-full"
       >
-        <CalendarIcon className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
+        <CalendarIcon className="h-4 w-4 shrink-0 text-primary-600 dark:text-primary-400" />
         <span className="min-w-0">
           <span className="block truncate text-sm text-gray-900 dark:text-gray-100">
             <span className="font-semibold">{title}</span>
@@ -446,7 +446,7 @@ export default function DateRangePicker({
 
                 <div className="space-y-2 text-sm">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="h-3 w-3 rounded-sm bg-indigo-600" aria-hidden />
+                    <span className="h-3 w-3 rounded-sm bg-primary-600" aria-hidden />
                     <span className="font-medium text-gray-900 dark:text-gray-100 w-20">{presetLabel(draft.preset)}</span>
                     <span className="rounded-md border border-gray-300 dark:border-white/15 px-2.5 py-1 tabular-nums text-gray-800 dark:text-gray-100">
                       {anchor && target === 'range'
@@ -524,7 +524,7 @@ export default function DateRangePicker({
                       type="button"
                       onClick={apply}
                       disabled={Boolean(anchor)}
-                      className="rounded-lg bg-indigo-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
+                      className="rounded-lg bg-primary-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50"
                     >
                       Update
                     </button>

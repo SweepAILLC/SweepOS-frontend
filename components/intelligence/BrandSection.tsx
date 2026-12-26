@@ -19,7 +19,7 @@ export default function BrandSection({ profile, update }: SectionProps) {
             onChange={(e) => update('unique_selling_proposition', e.target.value)}
             rows={3}
             placeholder="e.g. Medically-informed programming, direct access to me via Voxer, and a money-back guarantee if you don't see results in 8 weeks."
-            className="w-full px-3 py-2 glass-input rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+            className="w-full px-3 py-2 glass-input rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
           />
         </div>
 
@@ -33,7 +33,7 @@ export default function BrandSection({ profile, update }: SectionProps) {
             onChange={(e) => update('personal_story', e.target.value)}
             rows={5}
             placeholder="Tell us about your journey — your background, what led you here, and what makes your approach different."
-            className="w-full px-3 py-2 glass-input rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+            className="w-full px-3 py-2 glass-input rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
           />
         </div>
 
@@ -44,7 +44,7 @@ export default function BrandSection({ profile, update }: SectionProps) {
             onChange={(e) => update('mission_statement', e.target.value)}
             rows={3}
             placeholder="e.g. Help busy parents reclaim strength and confidence with coaching that fits real life — not another unsustainable grind."
-            className="w-full px-3 py-2 glass-input rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+            className="w-full px-3 py-2 glass-input rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
           />
         </div>
       </>

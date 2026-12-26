@@ -305,7 +305,7 @@ export function ResourceModal({ resource, canEditDocs, onClose, onSaved, startIn
               <button
                 onClick={handleDownload}
                 disabled={downloading || loading}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold transition-colors disabled:opacity-50"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold transition-colors disabled:opacity-50"
               >
                 Download
               </button>
@@ -335,7 +335,7 @@ export function ResourceModal({ resource, canEditDocs, onClose, onSaved, startIn
                   <select
                     value={draftSopCategory}
                     onChange={(e) => setDraftSopCategory(e.target.value as SopCategory | '')}
-                    className="w-full text-sm bg-gray-800/60 border border-gray-600/40 rounded-lg px-3 py-2 text-gray-100 focus:outline-none focus:ring-2 focus:ring-violet-500/50"
+                    className="w-full text-sm bg-gray-800/60 border border-gray-600/40 rounded-lg px-3 py-2 text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-500/50"
                   >
                     <option value="">Uncategorized</option>
                     {sopCategories.map((c) => (
@@ -352,7 +352,7 @@ export function ResourceModal({ resource, canEditDocs, onClose, onSaved, startIn
                   value={draftVideoUrlsText}
                   onChange={(e) => setDraftVideoUrlsText(e.target.value)}
                   rows={3}
-                  className="w-full text-sm bg-gray-800/60 border border-gray-600/40 rounded-lg px-3 py-2 text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-violet-500/50"
+                  className="w-full text-sm bg-gray-800/60 border border-gray-600/40 rounded-lg px-3 py-2 text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50"
                   placeholder={"https://www.loom.com/share/…\nhttps://fathom.video/share/…\nhttps://www.figma.com/board/…"}
                 />
                 <p className="mt-1 text-[11px] text-gray-500">
@@ -365,7 +365,7 @@ export function ResourceModal({ resource, canEditDocs, onClose, onSaved, startIn
                   value={draftDescription}
                   onChange={(e) => setDraftDescription(e.target.value)}
                   rows={2}
-                  className="w-full text-sm bg-gray-800/60 border border-gray-600/40 rounded-lg px-3 py-2 text-gray-100 placeholder-gray-500 resize-y focus:outline-none focus:ring-2 focus:ring-violet-500/50"
+                  className="w-full text-sm bg-gray-800/60 border border-gray-600/40 rounded-lg px-3 py-2 text-gray-100 placeholder-gray-500 resize-y focus:outline-none focus:ring-2 focus:ring-primary-500/50"
                   placeholder="Short summary shown on the tile"
                 />
               </div>
@@ -376,7 +376,7 @@ export function ResourceModal({ resource, canEditDocs, onClose, onSaved, startIn
                 <input
                   value={draftPoweredBy}
                   onChange={(e) => setDraftPoweredBy(e.target.value)}
-                  className="w-full text-sm bg-gray-800/60 border border-gray-600/40 rounded-lg px-3 py-2 text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-violet-500/50"
+                  className="w-full text-sm bg-gray-800/60 border border-gray-600/40 rounded-lg px-3 py-2 text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50"
                   placeholder="e.g. Used as context for Call Library"
                 />
               </div>
@@ -388,7 +388,7 @@ export function ResourceModal({ resource, canEditDocs, onClose, onSaved, startIn
                   value={draftContent}
                   onChange={(e) => setDraftContent(e.target.value)}
                   rows={18}
-                  className="w-full text-sm font-mono bg-gray-800/60 border border-gray-600/40 rounded-lg px-3 py-2.5 text-gray-100 placeholder-gray-500 resize-y focus:outline-none focus:ring-2 focus:ring-violet-500/50"
+                  className="w-full text-sm font-mono bg-gray-800/60 border border-gray-600/40 rounded-lg px-3 py-2.5 text-gray-100 placeholder-gray-500 resize-y focus:outline-none focus:ring-2 focus:ring-primary-500/50"
                   placeholder="# SOP Title&#10;&#10;Write your SOP in markdown…"
                 />
               </div>
@@ -397,7 +397,7 @@ export function ResourceModal({ resource, canEditDocs, onClose, onSaved, startIn
                 <button
                   onClick={handleSave}
                   disabled={saving}
-                  className="px-4 py-2 text-xs font-semibold rounded-lg bg-violet-600 hover:bg-violet-500 text-white transition-colors disabled:opacity-50"
+                  className="px-4 py-2 text-xs font-semibold rounded-lg bg-primary-600 hover:bg-primary-700 text-white transition-colors disabled:opacity-50"
                 >
                   {saving ? 'Saving…' : 'Save SOP'}
                 </button>
@@ -582,7 +582,7 @@ export function CreateSopModal({ onClose, onCreated }: CreateSopModalProps) {
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full text-sm bg-gray-800/60 border border-gray-600/40 rounded-lg px-3 py-2 text-gray-100 focus:outline-none focus:ring-2 focus:ring-violet-500/50"
+              className="w-full text-sm bg-gray-800/60 border border-gray-600/40 rounded-lg px-3 py-2 text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-500/50"
               placeholder="Discovery Call Audit"
             />
           </div>
@@ -592,7 +592,7 @@ export function CreateSopModal({ onClose, onCreated }: CreateSopModalProps) {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
-              className="w-full text-sm bg-gray-800/60 border border-gray-600/40 rounded-lg px-3 py-2 text-gray-100 resize-y focus:outline-none focus:ring-2 focus:ring-violet-500/50"
+              className="w-full text-sm bg-gray-800/60 border border-gray-600/40 rounded-lg px-3 py-2 text-gray-100 resize-y focus:outline-none focus:ring-2 focus:ring-primary-500/50"
             />
           </div>
           <div>
@@ -600,7 +600,7 @@ export function CreateSopModal({ onClose, onCreated }: CreateSopModalProps) {
             <select
               value={sopCategory}
               onChange={(e) => setSopCategory(e.target.value as SopCategory | '')}
-              className="w-full text-sm bg-gray-800/60 border border-gray-600/40 rounded-lg px-3 py-2 text-gray-100 focus:outline-none focus:ring-2 focus:ring-violet-500/50"
+              className="w-full text-sm bg-gray-800/60 border border-gray-600/40 rounded-lg px-3 py-2 text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-500/50"
             >
               <option value="">Uncategorized</option>
               {sopCategories.map((c) => (
@@ -616,7 +616,7 @@ export function CreateSopModal({ onClose, onCreated }: CreateSopModalProps) {
               value={videoUrlsText}
               onChange={(e) => setVideoUrlsText(e.target.value)}
               rows={3}
-              className="w-full text-sm bg-gray-800/60 border border-gray-600/40 rounded-lg px-3 py-2 text-gray-100 focus:outline-none focus:ring-2 focus:ring-violet-500/50"
+              className="w-full text-sm bg-gray-800/60 border border-gray-600/40 rounded-lg px-3 py-2 text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-500/50"
               placeholder={"https://www.loom.com/share/…\nhttps://fathom.video/share/…"}
             />
             <p className="mt-1 text-[11px] text-gray-500">
@@ -629,7 +629,7 @@ export function CreateSopModal({ onClose, onCreated }: CreateSopModalProps) {
               value={content}
               onChange={(e) => setContent(e.target.value)}
               rows={16}
-              className="w-full text-sm font-mono bg-gray-800/60 border border-gray-600/40 rounded-lg px-3 py-2.5 text-gray-100 resize-y focus:outline-none focus:ring-2 focus:ring-violet-500/50"
+              className="w-full text-sm font-mono bg-gray-800/60 border border-gray-600/40 rounded-lg px-3 py-2.5 text-gray-100 resize-y focus:outline-none focus:ring-2 focus:ring-primary-500/50"
             />
           </div>
           {error && <p className="text-xs text-red-400">{error}</p>}
@@ -638,7 +638,7 @@ export function CreateSopModal({ onClose, onCreated }: CreateSopModalProps) {
           <button
             onClick={handleSave}
             disabled={saving}
-            className="px-4 py-2 text-xs font-semibold rounded-lg bg-violet-600 hover:bg-violet-500 text-white disabled:opacity-50"
+            className="px-4 py-2 text-xs font-semibold rounded-lg bg-primary-600 hover:bg-primary-700 text-white disabled:opacity-50"
           >
             {saving ? 'Creating…' : 'Create SOP'}
           </button>
@@ -838,7 +838,7 @@ export function OrgLibraryItemModal({
                 value={draft.kind}
                 disabled={!canEdit || mode === 'edit'}
                 onChange={(e) => setDraft((d) => ({ ...d, kind: e.target.value as OrgLibraryKind }))}
-                className="w-full text-sm bg-gray-800/60 border border-gray-600/40 rounded-lg px-3 py-2 text-gray-100 focus:outline-none focus:ring-2 focus:ring-violet-500/50 disabled:opacity-60"
+                className="w-full text-sm bg-gray-800/60 border border-gray-600/40 rounded-lg px-3 py-2 text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-500/50 disabled:opacity-60"
               >
                 <option value="markdown">Markdown</option>
                 <option value="text">Text</option>
@@ -853,7 +853,7 @@ export function OrgLibraryItemModal({
                 value={draft.title}
                 disabled={!canEdit}
                 onChange={(e) => setDraft((d) => ({ ...d, title: e.target.value }))}
-                className="w-full text-sm bg-gray-800/60 border border-gray-600/40 rounded-lg px-3 py-2 text-gray-100 focus:outline-none focus:ring-2 focus:ring-violet-500/50 disabled:opacity-60"
+                className="w-full text-sm bg-gray-800/60 border border-gray-600/40 rounded-lg px-3 py-2 text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-500/50 disabled:opacity-60"
                 placeholder="e.g. Top 10 testimonials"
               />
             </div>
@@ -866,7 +866,7 @@ export function OrgLibraryItemModal({
               disabled={!canEdit}
               onChange={(e) => setDraft((d) => ({ ...d, description: e.target.value }))}
               rows={2}
-              className="w-full text-sm bg-gray-800/60 border border-gray-600/40 rounded-lg px-3 py-2 text-gray-100 resize-y focus:outline-none focus:ring-2 focus:ring-violet-500/50 disabled:opacity-60"
+              className="w-full text-sm bg-gray-800/60 border border-gray-600/40 rounded-lg px-3 py-2 text-gray-100 resize-y focus:outline-none focus:ring-2 focus:ring-primary-500/50 disabled:opacity-60"
               placeholder="Short context for your team / AI"
             />
           </div>
@@ -905,7 +905,7 @@ export function OrgLibraryItemModal({
                 disabled={!canEdit}
                 onChange={(e) => setDraft((d) => ({ ...d, content_text: e.target.value }))}
                 rows={14}
-                className="w-full text-sm font-mono bg-gray-800/60 border border-gray-600/40 rounded-lg px-3 py-2.5 text-gray-100 resize-y focus:outline-none focus:ring-2 focus:ring-violet-500/50 disabled:opacity-60"
+                className="w-full text-sm font-mono bg-gray-800/60 border border-gray-600/40 rounded-lg px-3 py-2.5 text-gray-100 resize-y focus:outline-none focus:ring-2 focus:ring-primary-500/50 disabled:opacity-60"
                 placeholder={draft.kind === 'markdown' ? '# Title\n\n...' : 'Paste text...'}
               />
             </div>
@@ -918,7 +918,7 @@ export function OrgLibraryItemModal({
                 value={String(draft.content_url ?? '')}
                 disabled={!canEdit}
                 onChange={(e) => setDraft((d) => ({ ...d, content_url: e.target.value }))}
-                className="w-full text-sm bg-gray-800/60 border border-gray-600/40 rounded-lg px-3 py-2 text-gray-100 focus:outline-none focus:ring-2 focus:ring-violet-500/50 disabled:opacity-60"
+                className="w-full text-sm bg-gray-800/60 border border-gray-600/40 rounded-lg px-3 py-2 text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-500/50 disabled:opacity-60"
                 placeholder="https://..."
               />
             </div>
@@ -955,7 +955,7 @@ export function OrgLibraryItemModal({
               <button
                 onClick={handleSave}
                 disabled={saving}
-                className="px-4 py-2 text-xs font-semibold rounded-lg bg-violet-600 hover:bg-violet-500 text-white disabled:opacity-50"
+                className="px-4 py-2 text-xs font-semibold rounded-lg bg-primary-600 hover:bg-primary-700 text-white disabled:opacity-50"
               >
                 {saving ? 'Saving…' : 'Save'}
               </button>
@@ -1101,7 +1101,7 @@ export default function ResourcesPanel() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search library…"
-              className="pl-9 pr-4 py-2 text-sm rounded-lg bg-white/60 dark:bg-gray-800/60 border border-gray-200/60 dark:border-white/10 text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500/40 w-56"
+              className="pl-9 pr-4 py-2 text-sm rounded-lg bg-white/60 dark:bg-gray-800/60 border border-gray-200/60 dark:border-white/10 text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500/40 w-56"
             />
           </div>
         </div>
@@ -1178,7 +1178,7 @@ export default function ResourcesPanel() {
               <button
                 type="button"
                 onClick={() => setShowNewLibraryItem(true)}
-                className="px-4 py-2 text-xs font-semibold rounded-lg bg-violet-600 hover:bg-violet-500 text-white"
+                className="px-4 py-2 text-xs font-semibold rounded-lg bg-primary-600 hover:bg-primary-700 text-white"
               >
                 New item
               </button>

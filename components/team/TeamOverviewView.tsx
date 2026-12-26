@@ -158,7 +158,7 @@ function SetterNotes({ m }: { m: TeamOverviewMember }) {
         <button
           type="button"
           onClick={() => setShowAll((v) => !v)}
-          className="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline"
+          className="text-[11px] text-primary-600 dark:text-primary-400 hover:underline"
         >
           {showAll ? 'Show fewer' : `Show all ${m.notes.length} notes`}
         </button>
@@ -358,7 +358,7 @@ export default function TeamOverviewView({
       {data && data.members.length === 0 && !loading ? (
         <div className="glass-card rounded-xl border border-white/10 p-6 text-center text-sm text-gray-600 dark:text-gray-300">
           No sales reps yet.{' '}
-          <button type="button" onClick={onOpenRoster} className="text-indigo-600 dark:text-indigo-400 hover:underline">
+          <button type="button" onClick={onOpenRoster} className="text-primary-600 dark:text-primary-400 hover:underline">
             Set someone&apos;s role to Sales rep in Settings → Team →
           </button>
         </div>

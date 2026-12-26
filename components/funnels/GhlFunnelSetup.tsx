@@ -152,7 +152,7 @@ function VisitorCard({ funnel, mode }: { funnel: Funnel; mode: GhlFunnelSetupPro
             <StatusDot tone="wait" />
             <span>
               No page views yet.{' '}
-              <button type="button" onClick={() => void check()} className="underline text-indigo-600 dark:text-indigo-400">
+              <button type="button" onClick={() => void check()} className="underline text-primary-600 dark:text-primary-400">
                 Check installation
               </button>
             </span>
@@ -236,7 +236,7 @@ function WebhookCard({ funnel, canManage }: { funnel: Funnel; canManage: boolean
                 type="button"
                 onClick={() => void rotate()}
                 disabled={rotating}
-                className="shrink-0 px-2.5 py-1 text-xs rounded-md bg-indigo-600 text-white hover:bg-indigo-500 disabled:opacity-50"
+                className="shrink-0 px-2.5 py-1 text-xs rounded-md bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50"
               >
                 {rotating ? 'Generating…' : status?.webhook_secret_set ? 'Rotate' : 'Generate secret'}
               </button>

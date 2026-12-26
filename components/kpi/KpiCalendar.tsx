@@ -307,9 +307,9 @@ function MonthGrid({
               className={`
                 min-h-[4.5rem] rounded-lg border px-1 py-1 flex flex-col items-stretch justify-start gap-0.5
                 transition-all text-left
-                ${isSelected ? 'ring-2 ring-indigo-500 border-indigo-400/50' : 'border-white/10'}
+                ${isSelected ? 'ring-2 ring-primary-500 border-primary-400/50' : 'border-white/10'}
                 ${kpiTierCellClass(tier)}
-                ${!tier && isToday ? 'bg-blue-500/10' : ''}
+                ${!tier && isToday ? 'bg-primary-500/10' : ''}
                 ${!tier && !hasInput ? 'opacity-60 hover:bg-white/5' : ''}
                 ${!tier && hasInput ? 'bg-white/[0.03] hover:bg-white/5' : 'hover:brightness-110'}
               `}
@@ -533,7 +533,7 @@ export default function KpiCalendar({
     <div className="space-y-4 relative">
       {(loading || refreshing) && (
         <div className="absolute top-0 right-0 z-10 inline-flex items-center gap-1.5 text-[10px] text-gray-500 dark:text-gray-400 bg-black/30 rounded px-2 py-0.5 pointer-events-none">
-          <span className="inline-block h-1.5 w-1.5 rounded-full bg-indigo-400 animate-pulse" />
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-primary-400 animate-pulse" />
           {loading && entries.length === 0 ? 'Loading…' : 'Updating…'}
         </div>
       )}
@@ -634,7 +634,7 @@ export default function KpiCalendar({
                 </div>
               ) : null}
               {!scopedRepId && !modalRepId && selected?.team_eod_totals && Object.keys(selected.team_eod_totals).length ? (
-                <div className="col-span-full rounded-md border border-indigo-400/30 bg-indigo-500/10 px-2.5 py-1.5 text-[11px] text-indigo-800 dark:text-indigo-200">
+                <div className="col-span-full rounded-md border border-primary-400/30 bg-primary-500/10 px-2.5 py-1.5 text-[11px] text-primary-800 dark:text-primary-200">
                   Includes team EODs:{' '}
                   {Object.entries(selected.team_eod_totals)
                     .map(([k, v]) => `${k.replace(/_/g, ' ')} +${v}`)
@@ -810,7 +810,7 @@ export default function KpiCalendar({
                 <button
                   type="button"
                   onClick={() => setShowContributors(true)}
-                  className="text-indigo-500 hover:text-indigo-400 underline"
+                  className="text-primary-500 hover:text-primary-400 underline"
                 >
                   who contributed?
                 </button>
@@ -837,7 +837,7 @@ export default function KpiCalendar({
                 type="button"
                 onClick={() => void saveDay()}
                 disabled={saving}
-                className="rounded bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 px-3 py-1.5 text-xs font-medium text-white"
+                className="rounded bg-primary-600 hover:bg-primary-700 disabled:opacity-50 px-3 py-1.5 text-xs font-medium text-white"
               >
                 {saving ? 'Saving…' : 'Save day'}
               </button>

@@ -531,7 +531,7 @@ export default function UsersPanel() {
                       <button
                         type="button"
                         onClick={() => handleResendInvitation(inv.id)}
-                        className="text-blue-500 hover:text-blue-300 mr-3"
+                        className="text-primary-400 hover:text-primary-300 mr-3"
                       >
                         Resend
                       </button>
@@ -666,7 +666,7 @@ export default function UsersPanel() {
                             setShowInviteUserForm(false);
                             setFormData({ email: user.email, password: '' });
                           }}
-                          className="text-blue-500 hover:text-blue-300 mr-4"
+                          className="text-primary-400 hover:text-primary-300 mr-4"
                         >
                           Edit
                         </button>

@@ -121,7 +121,7 @@ export default function ClientProfileRail({
               value={formData.first_name}
               onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
               onBlur={fieldBlurSave}
-              className="mt-0.5 block w-full rounded-md glass-input focus:border-blue-500 focus:ring-blue-500 text-sm"
+              className="mt-0.5 block w-full rounded-md glass-input focus:border-primary-500 focus:ring-primary-500 text-sm"
             />
           </div>
           <div>
@@ -131,7 +131,7 @@ export default function ClientProfileRail({
               value={formData.last_name}
               onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
               onBlur={fieldBlurSave}
-              className="mt-0.5 block w-full rounded-md glass-input focus:border-blue-500 focus:ring-blue-500 text-sm"
+              className="mt-0.5 block w-full rounded-md glass-input focus:border-primary-500 focus:ring-primary-500 text-sm"
             />
           </div>
           <div>
@@ -141,7 +141,7 @@ export default function ClientProfileRail({
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
               onBlur={fieldBlurSave}
-              className="mt-0.5 block w-full rounded-md glass-input focus:border-blue-500 focus:ring-blue-500 text-sm"
+              className="mt-0.5 block w-full rounded-md glass-input focus:border-primary-500 focus:ring-primary-500 text-sm"
             />
           </div>
           <div>
@@ -158,7 +158,7 @@ export default function ClientProfileRail({
                       setFormData({ ...formData, emails: next });
                     }}
                     onBlur={fieldBlurSave}
-                    className="flex-1 rounded-md glass-input text-sm focus:ring-blue-500"
+                    className="flex-1 rounded-md glass-input text-sm focus:ring-primary-500"
                   />
                   <button
                     type="button"
@@ -193,7 +193,7 @@ export default function ClientProfileRail({
               onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
               onBlur={fieldBlurSave}
               placeholder="+1234567890"
-              className="mt-0.5 block w-full rounded-md glass-input focus:border-blue-500 focus:ring-blue-500 text-sm"
+              className="mt-0.5 block w-full rounded-md glass-input focus:border-primary-500 focus:ring-primary-500 text-sm"
             />
           </div>
           <div>
@@ -204,7 +204,7 @@ export default function ClientProfileRail({
               onChange={(e) => setFormData({ ...formData, instagram: e.target.value })}
               onBlur={fieldBlurSave}
               placeholder="@username"
-              className="mt-0.5 block w-full rounded-md glass-input focus:border-blue-500 focus:ring-blue-500 text-sm"
+              className="mt-0.5 block w-full rounded-md glass-input focus:border-primary-500 focus:ring-primary-500 text-sm"
             />
           </div>
           <div>
@@ -223,7 +223,7 @@ export default function ClientProfileRail({
                 setFormData(next);
                 void saveClientFields(next);
               }}
-              className="mt-0.5 block w-full rounded-md glass-input focus:border-blue-500 focus:ring-blue-500 text-sm"
+              className="mt-0.5 block w-full rounded-md glass-input focus:border-primary-500 focus:ring-primary-500 text-sm"
             >
               <option value="">Unset</option>
               <option value="organic">Organic</option>
@@ -237,7 +237,7 @@ export default function ClientProfileRail({
                   setFormData(next);
                   void saveClientFields(next);
                 }}
-                className="mt-1 block w-full rounded-md glass-input focus:border-blue-500 focus:ring-blue-500 text-[11px]"
+                className="mt-1 block w-full rounded-md glass-input focus:border-primary-500 focus:ring-primary-500 text-[11px]"
               >
                 <option value="">No funnel</option>
                 {funnels.map((f) => (
@@ -420,7 +420,7 @@ export default function ClientProfileRail({
           <button
             type="button"
             onClick={onAddManualPayment}
-            className="text-[10px] px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-md"
+            className="text-[10px] px-2 py-1 bg-primary-600 hover:bg-primary-700 text-white rounded-md"
           >
             + Manual
           </button>
@@ -438,7 +438,7 @@ export default function ClientProfileRail({
                   <span className="font-medium tabular-nums">
                     {formatCurrency(payment.amount)}
                     {payment.type === 'manual_payment' ? (
-                      <span className="ml-1 text-blue-600 dark:text-blue-400">(M)</span>
+                      <span className="ml-1 text-primary-600 dark:text-primary-400">(M)</span>
                     ) : payment.type === 'whop' ? (
                       <span className="ml-1 text-violet-600 dark:text-violet-400">(W)</span>
                     ) : null}
@@ -501,7 +501,7 @@ export default function ClientProfileRail({
                 href={nextCheckIn.meeting_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-blue-600 dark:text-blue-400 hover:underline mt-1 inline-block"
+                className="text-primary-600 dark:text-primary-400 hover:underline mt-1 inline-block"
               >
                 Join →
               </a>
@@ -524,7 +524,7 @@ export default function ClientProfileRail({
           <div className="flex justify-between gap-2">
             <dt className="text-gray-500 dark:text-gray-400">Lifecycle</dt>
             <dd>
-              <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200">
+              <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-medium bg-primary-100 text-primary-800 dark:bg-primary-900/40 dark:text-primary-200">
                 {client.lifecycle_state.replace(/_/g, ' ')}
               </span>
             </dd>

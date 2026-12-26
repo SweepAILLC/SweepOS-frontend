@@ -31,7 +31,7 @@ export default function MonthNavigator({
       >
         ← Prev
       </button>
-      <div className="rounded-lg border border-indigo-400/30 bg-indigo-500/10 px-3 py-1 text-gray-800 dark:text-gray-100">
+      <div className="rounded-lg border border-primary-400/30 bg-primary-500/10 px-3 py-1 text-gray-800 dark:text-gray-100">
         <span className="text-[10px] uppercase tracking-wide text-gray-500 dark:text-gray-400">Viewing</span>
         <div className="text-xs font-semibold leading-tight">{label}</div>
         <div className="text-[10px] text-gray-500 dark:text-gray-400">

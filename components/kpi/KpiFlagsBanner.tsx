@@ -112,7 +112,7 @@ export default function KpiFlagsBanner({ flags, loading, variant = 'banner', tea
     >
       {loading ? (
         <div className="absolute top-2 right-2 z-10 inline-flex items-center gap-1.5 text-[10px] text-gray-500 dark:text-gray-400 bg-black/30 rounded px-2 py-0.5 pointer-events-none">
-          <span className="inline-block h-1.5 w-1.5 rounded-full bg-indigo-400 animate-pulse" />
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-primary-400 animate-pulse" />
           Updating…
         </div>
       ) : null}
@@ -191,7 +191,7 @@ export default function KpiFlagsBanner({ flags, loading, variant = 'banner', tea
               {href && label && (
                 <Link
                   href={href}
-                  className="inline-flex mt-1 text-[11px] font-medium text-indigo-600 dark:text-indigo-300 hover:underline"
+                  className="inline-flex mt-1 text-[11px] font-medium text-primary-600 dark:text-primary-300 hover:underline"
                 >
                   Open {label} →
                 </Link>

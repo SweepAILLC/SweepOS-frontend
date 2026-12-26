@@ -47,7 +47,7 @@ function Field({
   return (
     <label className="block space-y-1">
       <span className="text-sm font-medium text-gray-800 dark:text-gray-200">{label}</span>
-      <div className="flex items-center rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 focus-within:ring-2 focus-within:ring-indigo-500">
+      <div className="flex items-center rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 focus-within:ring-2 focus-within:ring-primary-500">
         {prefix ? <span className="pl-3 text-sm text-gray-500">{prefix}</span> : null}
         <input
           type="number"
@@ -280,7 +280,7 @@ export default function BusinessEconomicsSettings({
               onClick={() => setRisk(opt.value)}
               className={`text-left rounded-lg border px-3 py-2 transition-colors ${
                 risk === opt.value
-                  ? 'border-indigo-500 bg-indigo-500/10'
+                  ? 'border-primary-500 bg-primary-500/10'
                   : 'border-gray-300 dark:border-gray-600 hover:bg-gray-500/5'
               }`}
             >
@@ -309,7 +309,7 @@ export default function BusinessEconomicsSettings({
           type="button"
           onClick={() => void save()}
           disabled={saving}
-          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
+          className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50"
         >
           {saving ? 'Saving…' : 'Save'}
         </button>

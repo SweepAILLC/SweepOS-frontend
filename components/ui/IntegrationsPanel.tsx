@@ -52,16 +52,16 @@ const MCP_RESOURCE_URL = `${(process.env.NEXT_PUBLIC_API_BASE_URL || 'http://loc
 
 /** High-contrast fields inside integration modals (solid surfaces). */
 const fieldInputClass =
-  'w-full rounded-lg border-2 border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 shadow-sm placeholder:text-zinc-500 focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-500/35 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-50 dark:placeholder:text-zinc-400';
+  'w-full rounded-lg border-2 border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 shadow-sm placeholder:text-zinc-500 focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-500/35 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-50 dark:placeholder:text-zinc-400';
 
 const mutedClass = 'text-xs text-zinc-700 dark:text-zinc-300';
-const linkClass = 'font-medium text-blue-700 underline decoration-blue-700/40 underline-offset-2 hover:text-blue-900 dark:text-blue-400 dark:decoration-blue-400/40 dark:hover:text-blue-300';
+const linkClass = 'font-medium text-primary-700 underline decoration-primary-700/40 underline-offset-2 hover:text-primary-900 dark:text-primary-400 dark:decoration-primary-400/40 dark:hover:text-primary-300';
 
 /** Plain-language steps for people who have never handled API keys or developer settings. */
 function BeginnerSetupGuide({ intro, steps }: { intro: string; steps: ReactNode[] }) {
   return (
-    <div className="rounded-xl border-2 border-sky-200 bg-sky-50/95 p-4 text-zinc-900 shadow-sm dark:border-sky-800/80 dark:bg-sky-950/40 dark:text-zinc-50 sm:p-5">
-      <p className="text-xs font-bold uppercase tracking-[0.08em] text-sky-900 dark:text-sky-200">Where to find this</p>
+    <div className="rounded-xl border-2 border-primary-200 bg-primary-50/95 p-4 text-zinc-900 shadow-sm dark:border-primary-800/80 dark:bg-primary-950/40 dark:text-zinc-50 sm:p-5">
+      <p className="text-xs font-bold uppercase tracking-[0.08em] text-primary-900 dark:text-primary-200">Where to find this</p>
       <p className="mt-2 text-sm leading-relaxed text-zinc-800 dark:text-zinc-100">{intro}</p>
       <ol className="mt-3 list-decimal space-y-2.5 pl-[1.35rem] text-sm leading-relaxed text-zinc-800 marker:font-semibold dark:text-zinc-100">
         {steps.map((step, i) => (
@@ -93,7 +93,7 @@ function ChatGptTileMark() {
 
 function WebhookTileMark() {
   return (
-    <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-indigo-600 p-3 text-white shadow-inner ring-1 ring-zinc-200/80 dark:ring-zinc-600/80">
+    <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-primary-600 p-3 text-white shadow-inner ring-1 ring-zinc-200/80 dark:ring-zinc-600/80">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="h-full w-full" aria-hidden>
         <path strokeLinecap="round" strokeLinejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
       </svg>
@@ -205,7 +205,7 @@ function FathomWebhookStatusRow({
   let dotClass = 'bg-zinc-400';
   let label = 'Not configured';
   if (registering) {
-    dotClass = 'bg-sky-500 animate-pulse';
+    dotClass = 'bg-primary-500 animate-pulse';
     label = 'Registering webhook…';
   } else if (status?.webhook_active || status?.webhook_status === 'active') {
     dotClass = 'bg-emerald-500';
@@ -245,7 +245,7 @@ function StripeWebhookStatusRow({
   let dotClass = 'bg-zinc-400';
   let label = 'Webhook not configured';
   if (repairing) {
-    dotClass = 'bg-sky-500 animate-pulse';
+    dotClass = 'bg-primary-500 animate-pulse';
     label = 'Repairing webhook…';
   } else if (status?.webhook_active || status?.webhook_status === 'active') {
     dotClass = 'bg-emerald-500';
@@ -1029,7 +1029,7 @@ export default function IntegrationsPanel() {
   const metaAdsConnected = metaAdsStatus?.connected === true;
 
   const tileBtn =
-    'group aspect-square w-full rounded-2xl border-2 border-zinc-200 bg-white p-3 text-left shadow-sm transition hover:border-zinc-400 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 dark:border-zinc-700 dark:bg-zinc-900/80 dark:hover:border-zinc-500';
+    'group aspect-square w-full rounded-2xl border-2 border-zinc-200 bg-white p-3 text-left shadow-sm transition hover:border-zinc-400 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:border-zinc-700 dark:bg-zinc-900/80 dark:hover:border-zinc-500';
 
   return (
     <div className="w-full min-w-0 pb-12 space-y-6">
@@ -1088,7 +1088,7 @@ export default function IntegrationsPanel() {
             <p
               className={`mt-auto text-[10px] font-semibold uppercase tracking-wide ${
                 fathomWebhookRegistering
-                  ? 'text-sky-700 dark:text-sky-400'
+                  ? 'text-primary-700 dark:text-primary-400'
                   : fathomWebhookActive
                     ? 'text-emerald-700 dark:text-emerald-400'
                     : fathomConfigured
@@ -1592,7 +1592,7 @@ export default function IntegrationsPanel() {
                     type="button"
                     disabled={stripeBusy || !stripeApiKey.trim()}
                     onClick={() => void handleStripeConnect()}
-                    className="w-full rounded-lg border-2 border-violet-700 bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow hover:bg-violet-700 disabled:opacity-50"
+                    className="w-full rounded-lg border-2 border-primary-700 bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white shadow hover:bg-primary-700 disabled:opacity-50"
                   >
                     {stripeBusy ? 'Connecting…' : 'Connect Stripe'}
                   </button>
@@ -1774,7 +1774,7 @@ export default function IntegrationsPanel() {
                     type="button"
                     disabled={calendlyBusy || !calendlyKey.trim() || calcomConnected}
                     onClick={() => void handleCalendlyConnect()}
-                    className="w-full rounded-lg border-2 border-sky-800 bg-sky-600 py-2.5 text-sm font-semibold text-white hover:bg-sky-700"
+                    className="w-full rounded-lg border-2 border-primary-800 bg-primary-600 py-2.5 text-sm font-semibold text-white hover:bg-primary-700"
                   >
                     {calendlyBusy ? 'Connecting…' : 'Connect Calendly'}
                   </button>
@@ -1838,7 +1838,7 @@ export default function IntegrationsPanel() {
                       type="button"
                       disabled={whopBusy}
                       onClick={() => void handleWhopSync()}
-                      className="rounded-lg border-2 border-indigo-300 bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-950 dark:border-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-100"
+                      className="rounded-lg border-2 border-primary-300 bg-primary-50 px-3 py-2 text-sm font-semibold text-primary-950 dark:border-primary-700 dark:bg-primary-950/50 dark:text-primary-100"
                     >
                       {whopBusy ? 'Working…' : 'Sync Whop'}
                     </button>
@@ -1881,7 +1881,7 @@ export default function IntegrationsPanel() {
                     type="button"
                     disabled={whopBusy || !whopKey.trim() || !whopCompanyId.trim()}
                     onClick={() => void handleWhopConnect()}
-                    className="w-full rounded-lg border-2 border-indigo-800 bg-indigo-600 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                    className="w-full rounded-lg border-2 border-primary-800 bg-primary-600 py-2.5 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50"
                   >
                     {whopBusy ? 'Connecting…' : 'Connect Whop'}
                   </button>

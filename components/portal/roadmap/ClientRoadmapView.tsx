@@ -69,7 +69,7 @@ export interface ClientRoadmapViewProps {
 
 const card = 'glass-card rounded-xl border border-gray-200 dark:border-white/10';
 const fieldCls =
-  'w-full rounded-md border border-violet-400/60 bg-white dark:bg-gray-900 px-2 py-1 text-sm text-gray-900 dark:text-gray-100 outline-none focus:ring-1 focus:ring-violet-500';
+  'w-full rounded-md border border-violet-400/60 bg-white dark:bg-gray-900 px-2 py-1 text-sm text-gray-900 dark:text-gray-100 outline-none focus:ring-1 focus:ring-primary-500';
 
 const PACE_STYLE: Record<PaceStatus, { box: string; dot: string; text: string }> = {
   ahead: { box: 'bg-emerald-500/15 border-emerald-400/40', dot: 'bg-emerald-500', text: 'text-emerald-900 dark:text-emerald-100' },
@@ -828,7 +828,7 @@ export default function ClientRoadmapView({
                   {month.intangible_goals.length === 0 && !editLive ? <li className="text-sm text-gray-500">No goals set for this month yet.</li> : null}
                   {month.intangible_goals.map((g) => (
                     <li key={g.id} className="group flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
-                      <input type="checkbox" className="w-4 h-4 accent-violet-500 flex-shrink-0" checked={g.done} disabled={busy || !real} onChange={(e) => toggleGoal(g.id, e.target.checked)} aria-label={g.text} />
+                      <input type="checkbox" className="w-4 h-4 accent-primary-600 flex-shrink-0" checked={g.done} disabled={busy || !real} onChange={(e) => toggleGoal(g.id, e.target.checked)} aria-label={g.text} />
                       <span className={`flex-1 min-w-0 ${g.done ? 'line-through text-gray-500' : ''}`}>
                         <Inline value={g.text} editable={editLive} maxLength={300} onSave={(v) => saveGoals(v ? month.intangible_goals.map((x) => (x.id === g.id ? { ...x, text: v } : x)) : month.intangible_goals.filter((x) => x.id !== g.id))} />
                       </span>

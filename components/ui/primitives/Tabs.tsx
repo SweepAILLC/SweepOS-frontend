@@ -75,10 +75,10 @@ export default function Tabs<K extends string = string>({
             onClick={() => onChange(t.key)}
             className={cx(
               '-mb-px inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors duration-150',
-              'focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-t',
+              'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded-t',
               'disabled:opacity-50 disabled:cursor-not-allowed',
               active
-                ? 'border-blue-600 text-blue-700 dark:border-blue-400 dark:text-blue-300'
+                ? 'border-primary-600 text-primary-700 dark:border-primary-400 dark:text-primary-300'
                 : 'border-transparent text-gray-600 hover:text-gray-900 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-200',
             )}
           >
@@ -87,7 +87,7 @@ export default function Tabs<K extends string = string>({
               <span
                 className={cx(
                   'rounded-full px-1.5 text-xs tabular-nums',
-                  active ? 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-200' : 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300',
+                  active ? 'bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-200' : 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300',
                 )}
               >
                 {t.count}

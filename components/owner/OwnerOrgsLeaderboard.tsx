@@ -262,7 +262,7 @@ export default function OwnerOrgsLeaderboard({
                       <td className="px-3 py-3 font-medium">
                         {editingOrg === org.id ? (
                           <div className="flex flex-wrap gap-x-2 gap-y-1">
-                            <button type="button" onClick={() => onSaveEdit(org.id)} className="text-blue-600 dark:text-blue-400">
+                            <button type="button" onClick={() => onSaveEdit(org.id)} className="text-primary-600 dark:text-primary-400">
                               Save
                             </button>
                             <button type="button" onClick={onCancelEdit} className="text-gray-600 dark:text-gray-400">
@@ -274,7 +274,7 @@ export default function OwnerOrgsLeaderboard({
                             <button type="button" onClick={() => onViewDashboard(org.id)} className="text-green-600 dark:text-green-400">
                               Dashboard
                             </button>
-                            <button type="button" onClick={() => onStartEdit(org)} className="text-blue-600 dark:text-blue-400">
+                            <button type="button" onClick={() => onStartEdit(org)} className="text-primary-600 dark:text-primary-400">
                               Edit
                             </button>
                             <button type="button" onClick={() => onDelete(org.id)} className="text-red-600 dark:text-red-400">

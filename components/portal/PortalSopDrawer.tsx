@@ -86,7 +86,7 @@ function SopRowBody({
 }) {
   // Fixed row height + fixed thumbnail slot: every row is the same size regardless of content.
   return (
-    <div className="flex h-[68px] items-center rounded-lg border border-gray-200/70 dark:border-white/10 bg-white dark:bg-white/[0.03] transition-colors hover:border-sky-300/60 hover:bg-sky-50/70 dark:hover:bg-sky-950/30">
+    <div className="flex h-[68px] items-center rounded-lg border border-gray-200/70 dark:border-white/10 bg-white dark:bg-white/[0.03] transition-colors hover:border-primary-300/60 hover:bg-primary-50/70 dark:hover:bg-primary-950/30">
       {dragHandle}
       <button
         type="button"
@@ -680,14 +680,14 @@ export default function PortalSopDrawer({
           <button
             type="button"
             onClick={() => onOpenChange(true)}
-            className="h-full w-full flex flex-col items-center justify-center gap-4 bg-sky-50/80 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/50 transition-colors border-l-2 border-sky-400/50"
+            className="h-full w-full flex flex-col items-center justify-center gap-4 bg-primary-50/80 dark:bg-primary-950/40 hover:bg-primary-100 dark:hover:bg-primary-900/50 transition-colors border-l-2 border-primary-400/50"
             title="Open SOP library"
           >
-            <svg className="w-5 h-5 text-sky-600 dark:text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-5 h-5 text-primary-600 dark:text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
             </svg>
             <span
-              className="text-xs font-bold uppercase tracking-[0.22em] text-sky-800 dark:text-sky-200"
+              className="text-xs font-bold uppercase tracking-[0.22em] text-primary-800 dark:text-primary-200"
               style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
             >
               SOP library
@@ -756,7 +756,7 @@ export default function PortalSopDrawer({
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                       placeholder="Search SOPs…"
-                      className="w-full pl-8 pr-3 py-1.5 text-xs rounded-md bg-gray-50 dark:bg-black/30 border border-gray-200 dark:border-white/10 text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-sky-500/40"
+                      className="w-full pl-8 pr-3 py-1.5 text-xs rounded-md bg-gray-50 dark:bg-black/30 border border-gray-200 dark:border-white/10 text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500/40"
                     />
                   </div>
                 </div>
@@ -848,7 +848,7 @@ export default function PortalSopDrawer({
                         <button
                           type="button"
                           onClick={() => setShowCreate(true)}
-                          className="w-full inline-flex items-center justify-center gap-1.5 rounded-md bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold px-3 py-2"
+                          className="w-full inline-flex items-center justify-center gap-1.5 rounded-md bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold px-3 py-2"
                         >
                           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />

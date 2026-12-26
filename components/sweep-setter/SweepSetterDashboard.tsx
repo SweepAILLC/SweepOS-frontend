@@ -14,7 +14,7 @@ const STAGE_COLORS: Record<string, string> = {
   closed: '#22c55e',
 };
 
-const LINE = '#8b5cf6';
+const LINE = '#a866ff';
 const AXIS_TICK = { fontSize: 11, fill: '#9ca3af' };
 
 function pct(n: number, d: number): string {
@@ -162,7 +162,7 @@ export default function SweepSetterDashboard({
               type="button"
               onClick={openConversations}
               disabled={linkBusy}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-violet-600 hover:bg-violet-500 text-white disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-primary-600 hover:bg-primary-700 text-white disabled:opacity-50"
               title="Open your setter's conversation dashboard"
             >
               {linkBusy ? 'Opening…' : 'Open conversations'}
@@ -173,7 +173,7 @@ export default function SweepSetterDashboard({
               href={status.dashboard_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-violet-600 hover:bg-violet-500 text-white"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-primary-600 hover:bg-primary-700 text-white"
               title="Open the conversation dashboard (sign in there)"
             >
               Open conversations

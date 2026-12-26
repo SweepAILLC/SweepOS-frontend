@@ -29,7 +29,7 @@ export default function DmSalesDashboard() {
           <Link
             href={{ pathname: '/', query: { tab: 'funnels', channel: 'organic' } }}
             shallow
-            className="text-indigo-600 dark:text-indigo-400 hover:underline"
+            className="text-primary-600 dark:text-primary-400 hover:underline"
           >
             Funnels → Organic
           </Link>

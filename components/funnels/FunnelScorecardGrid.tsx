@@ -97,7 +97,7 @@ function EditableValue({
             if (e.key === 'Escape') setEditing(false);
           }}
           placeholder={overridden ? 'empty = computed' : ''}
-          className="w-24 rounded border border-sky-400 bg-white dark:bg-gray-900 px-1.5 py-0.5 text-right tabular-nums text-sm"
+          className="w-24 rounded border border-primary-400 bg-white dark:bg-gray-900 px-1.5 py-0.5 text-right tabular-nums text-sm"
         />
         {error ? <span className="text-xs text-red-500">{error}</span> : null}
       </span>
@@ -114,18 +114,18 @@ function EditableValue({
             : `Edited by hand. Calculated: ${formatKpiValue(original, metric.format)}. Click to change; clear to revert.`
           : 'Click to edit this week'
       }
-      className={`rounded px-1 -mx-1 underline decoration-dotted underline-offset-2 hover:bg-sky-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500 ${
+      className={`rounded px-1 -mx-1 underline decoration-dotted underline-offset-2 hover:bg-primary-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500 ${
         overridden
           ? writtenByAgent
             ? 'decoration-cyan-400'
-            : 'decoration-sky-500'
+            : 'decoration-primary-500'
           : 'decoration-gray-400 dark:decoration-gray-500'
       }`}
     >
       {formatKpiValue(value, metric.format)}
       {overridden ? (
         <span
-          className={`ml-0.5 align-super text-[10px] ${writtenByAgent ? 'text-cyan-500' : 'text-sky-600 dark:text-sky-400'}`}
+          className={`ml-0.5 align-super text-[10px] ${writtenByAgent ? 'text-cyan-500' : 'text-primary-600 dark:text-primary-400'}`}
           aria-label={writtenByAgent ? 'set by an automated agent' : 'edited'}
         >
           {writtenByAgent ? 'auto' : '✎'}
@@ -275,7 +275,7 @@ export default function FunnelScorecardGrid({
   const fromCompare = scorecard.benchmark_source === 'compare';
   const modelValue = (key: string): number | null => (model ? model.values[key] ?? null : null);
   // One name ("Benchmark") and one accent, whether it's the range average, the compare range or a snapshot.
-  const benchmarkTint = 'bg-sky-500/10 text-sky-800 dark:text-sky-200';
+  const benchmarkTint = 'bg-primary-500/10 text-primary-800 dark:text-primary-200';
   const stickyCell = 'sticky left-0 z-10 bg-white dark:bg-gray-950';
 
   return (

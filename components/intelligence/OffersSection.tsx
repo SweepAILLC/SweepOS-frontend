@@ -8,7 +8,7 @@ import type { SectionProps } from './types';
 const MAX_UPSELLS = 10;
 
 const inputCls =
-  'w-full px-3 py-2 glass-input rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-violet-500';
+  'w-full px-3 py-2 glass-input rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary-500';
 
 function hasContent(o: OfferEntry | undefined): boolean {
   return !!(o && ((o.name || '').trim() || (o.promise || '').trim()));

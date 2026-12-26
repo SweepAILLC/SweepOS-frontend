@@ -362,7 +362,7 @@ function AngleDetailPanel({
             type="button"
             onClick={() => void recreate('organic')}
             disabled={busy != null}
-            className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-violet-600 text-white hover:bg-violet-700 disabled:opacity-50"
+            className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50"
           >
             {busy === 'organic' ? 'Drafting…' : 'Recreate as reel'}
           </button>
@@ -557,7 +557,7 @@ export default function MessagingMatrixSection() {
             type="button"
             onClick={() => void refresh()}
             disabled={refreshing}
-            className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-violet-600 text-white hover:bg-violet-700 disabled:opacity-50 shrink-0"
+            className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50 shrink-0"
           >
             {refreshing ? 'Analyzing…' : 'Refresh'}
           </button>

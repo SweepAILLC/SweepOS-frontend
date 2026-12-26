@@ -15,7 +15,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT: Record<ButtonVariant, string> = {
   primary:
-    'bg-blue-600 text-white hover:bg-blue-500 active:bg-blue-700 shadow-sm disabled:hover:bg-blue-600',
+    'bg-primary-600 text-white hover:bg-primary-700 active:bg-primary-800 shadow-sm shadow-primary-500/30 disabled:hover:bg-primary-600',
   secondary:
     'bg-white text-gray-900 border border-gray-300 hover:bg-gray-50 dark:bg-white/5 dark:text-gray-100 dark:border-white/15 dark:hover:bg-white/10',
   ghost:
@@ -45,7 +45,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
       aria-busy={loading || undefined}
       className={cx(
         'inline-flex items-center justify-center rounded-lg font-medium whitespace-nowrap transition-colors duration-150',
-        'focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-gray-900',
+        'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-gray-900',
         'disabled:opacity-50 disabled:cursor-not-allowed',
         VARIANT[variant],
         SIZE[size],

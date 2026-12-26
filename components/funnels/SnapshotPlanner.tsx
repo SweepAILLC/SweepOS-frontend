@@ -340,7 +340,7 @@ export default function SnapshotPlanner({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
               <label className="block min-w-0">
                 <span className="block text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">Monthly profit goal</span>
-                <div className="mt-1 flex items-center rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 focus-within:ring-2 focus-within:ring-indigo-500">
+                <div className="mt-1 flex items-center rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 focus-within:ring-2 focus-within:ring-primary-500">
                   <span className="pl-2 text-xs text-gray-500">$</span>
                   <input
                     type="number"
@@ -379,7 +379,7 @@ export default function SnapshotPlanner({
                   step={5}
                   value={growthPct}
                   onChange={(e) => onGoalChange({ growthPct: Number(e.target.value) })}
-                  className="mt-2 w-full accent-indigo-500"
+                  className="mt-2 w-full accent-primary-600"
                   aria-label="Monthly spend growth"
                 />
               </label>

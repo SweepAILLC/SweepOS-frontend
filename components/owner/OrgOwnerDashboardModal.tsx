@@ -110,7 +110,7 @@ function OrgTerminalTrendChart({ periods }: { periods: HealthTrendPeriod[] }) {
               type="monotone"
               dataKey="calls_booked_count"
               name="Calls booked"
-              stroke="#0ea5e9"
+              stroke="#a866ff"
               strokeWidth={2}
               dot={{ r: 2 }}
             />
@@ -652,7 +652,7 @@ function OrgOwnerDashboardInner({
                               setEditingFunnel(id);
                               setFunnelFormData({ name, client_id: '', slug: '', domain: domain || '', env: '' });
                             }}
-                            className="text-blue-500 hover:text-blue-400"
+                            className="text-primary-500 hover:text-primary-400"
                           >
                             Edit
                           </button>

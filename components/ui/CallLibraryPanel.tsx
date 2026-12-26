@@ -495,7 +495,7 @@ export default function CallLibraryPanel() {
                 {/* Graceful loading overlay that preserves clickability */}
                 {refreshing ? (
                   <div className="pointer-events-none absolute inset-0 z-[2]">
-                    <div className="absolute top-0 left-0 right-0 h-0.5 bg-blue-500/70 animate-pulse" />
+                    <div className="absolute top-0 left-0 right-0 h-0.5 bg-primary-500/70 animate-pulse" />
                   </div>
                 ) : null}
                 <ul className="flex-1 min-h-0 overflow-auto overscroll-contain relative z-[1]">
@@ -954,7 +954,7 @@ export default function CallLibraryPanel() {
                           return (
                             <section>
                               <div className="flex items-center justify-between mb-3">
-                                <h4 className="text-xs font-semibold uppercase tracking-wide text-blue-500 dark:text-blue-400">
+                                <h4 className="text-xs font-semibold uppercase tracking-wide text-primary-500 dark:text-primary-400">
                                   Pitching Audit
                                 </h4>
                                 {ps !== null && (
@@ -984,15 +984,15 @@ export default function CallLibraryPanel() {
                                         <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">{String(dim.summary)}</p>
                                       ) : null}
                                       {dim.quote ? (
-                                        <p className="text-[11px] italic text-gray-500 border-l-2 border-blue-400/40 pl-2">{`"${String(dim.quote)}"`}</p>
+                                        <p className="text-[11px] italic text-gray-500 border-l-2 border-primary-400/40 pl-2">{`"${String(dim.quote)}"`}</p>
                                       ) : null}
                                     </div>
                                   );
                                 })}
                               </div>
                               {pa.pitch_summary ? (
-                                <div className="mt-3 rounded-lg bg-blue-500/5 border border-blue-500/15 px-3 py-2.5">
-                                  <p className="text-xs font-semibold text-blue-400 mb-1 uppercase tracking-wide">Pitch Verdict</p>
+                                <div className="mt-3 rounded-lg bg-primary-500/5 border border-primary-500/15 px-3 py-2.5">
+                                  <p className="text-xs font-semibold text-primary-400 mb-1 uppercase tracking-wide">Pitch Verdict</p>
                                   <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">{String(pa.pitch_summary)}</p>
                                 </div>
                               ) : null}

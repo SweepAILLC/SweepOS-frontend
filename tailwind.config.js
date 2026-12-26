@@ -13,20 +13,22 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // Brand accent (sky). 500/600 are unchanged; the rest of the scale was missing,
-        // so classes such as text-primary-400 rendered nothing.
+        // Brand accent: light neon purple. Use primary-* for every accent (buttons,
+        // selected tabs, focus rings, links, highlights); never a raw sky/blue/indigo/violet.
+        // Contrast: white text needs 600 or darker (600 on white is 4.9:1); text on a dark
+        // surface uses 300-400; text on a light surface uses 600-700.
         primary: {
-          50: '#f0f9ff',
-          100: '#e0f2fe',
-          200: '#bae6fd',
-          300: '#7dd3fc',
-          400: '#38bdf8',
-          500: '#0ea5e9',
-          600: '#0284c7',
-          700: '#0369a1',
-          800: '#075985',
-          900: '#0c4a6e',
-          950: '#082f49',
+          50: '#faf5ff',
+          100: '#f3e8ff',
+          200: '#e6d3ff',
+          300: '#d4b3ff',
+          400: '#bf8cff',
+          500: '#a866ff',
+          600: '#8f45f0',
+          700: '#7630d0',
+          800: '#5f25a6',
+          900: '#4b1d82',
+          950: '#2e0f55',
         },
       },
     },

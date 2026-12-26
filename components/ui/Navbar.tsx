@@ -33,7 +33,7 @@ const navBtnBase =
   'relative w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2.5';
 const navBtnInactive =
   'text-gray-600 dark:text-gray-400 hover:bg-gray-900/5 dark:hover:bg-white/5 hover:text-gray-900 dark:hover:text-gray-100';
-const navBtnActive = 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300';
+const navBtnActive = 'bg-primary-50 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300';
 
 function Icon({ d, small = false }: { d: string; small?: boolean }) {
   return (
@@ -172,7 +172,7 @@ function groupOfTab(tab: TabId): NavGroupDef['id'] | null {
 
 function Tag({ children }: { children: ReactNode }) {
   return (
-    <span className="flex-shrink-0 rounded-full border border-blue-500/30 bg-blue-500/10 px-1.5 py-px text-[10px] font-medium text-blue-700 dark:text-blue-300">
+    <span className="flex-shrink-0 rounded-full border border-primary-500/30 bg-primary-500/10 px-1.5 py-px text-[10px] font-medium text-primary-700 dark:text-primary-300">
       {children}
     </span>
   );
@@ -405,7 +405,7 @@ export default function Navbar({
                       <Icon d={item.icon} small />
                       {iconOnly && item.tag ? (
                         <span
-                          className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-blue-500 ring-2 ring-white dark:ring-gray-900"
+                          className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-primary-500 ring-2 ring-white dark:ring-gray-900"
                           aria-hidden
                         />
                       ) : null}

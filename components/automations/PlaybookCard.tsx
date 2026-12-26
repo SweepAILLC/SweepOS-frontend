@@ -141,7 +141,7 @@ interface PlaybookCardProps {
 }
 
 const fieldClass =
-  'block w-full rounded-lg border border-gray-300/80 dark:border-white/10 bg-white dark:bg-gray-900/80 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 shadow-sm focus:border-violet-500/60 focus:outline-none focus:ring-2 focus:ring-violet-500/25';
+  'block w-full rounded-lg border border-gray-300/80 dark:border-white/10 bg-white dark:bg-gray-900/80 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 shadow-sm focus:border-primary-500/60 focus:outline-none focus:ring-2 focus:ring-primary-500/25';
 
 function Section({
   title,
@@ -714,7 +714,7 @@ export default function PlaybookCard({ rule, onSaved, previewClientId, embedded 
           onClick={onSave}
           disabled={saving}
           aria-busy={saving}
-          className="rounded-lg bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white text-sm font-semibold px-4 py-2 shadow-[0_0_20px_rgba(139,92,246,0.25)] transition-colors"
+          className="rounded-lg bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white text-sm font-semibold px-4 py-2 shadow-[0_0_20px_rgba(139,92,246,0.25)] transition-colors"
         >
           {saving ? 'Saving…' : 'Save playbook'}
         </button>

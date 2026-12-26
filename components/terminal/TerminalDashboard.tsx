@@ -190,7 +190,7 @@ export default function TerminalDashboard({ canOpenSales = false }: TerminalDash
                       <button
                         type="button"
                         onClick={() => openSection('bookings')}
-                        className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                        className="text-xs font-medium text-primary-600 hover:underline dark:text-primary-400"
                       >
                         All bookings
                       </button>

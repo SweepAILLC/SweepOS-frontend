@@ -576,7 +576,7 @@ export function overridesFrom(form: PlaybookForm, start: PlaybookForm, prev: Rec
 }
 
 const fieldClass =
-  'w-full rounded-md border border-gray-300/70 bg-white px-2 py-1.5 text-xs text-gray-900 focus:border-violet-500 focus:outline-none disabled:bg-gray-50 disabled:text-gray-500 dark:border-white/15 dark:bg-white/5 dark:text-gray-100 dark:disabled:bg-white/[0.02]';
+  'w-full rounded-md border border-gray-300/70 bg-white px-2 py-1.5 text-xs text-gray-900 focus:border-primary-500 focus:outline-none disabled:bg-gray-50 disabled:text-gray-500 dark:border-white/15 dark:bg-white/5 dark:text-gray-100 dark:disabled:bg-white/[0.02]';
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (

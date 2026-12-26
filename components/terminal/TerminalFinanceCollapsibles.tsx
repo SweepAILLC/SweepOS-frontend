@@ -42,7 +42,7 @@ const sectionChevron = (
 );
 
 const sectionToggleClass =
-  'inline-flex items-center justify-center w-8 h-8 rounded-md border border-blue-200 bg-blue-100 text-blue-700 shadow-sm hover:bg-blue-200 dark:border-blue-400/35 dark:bg-blue-500/20 dark:text-blue-200 dark:shadow-none dark:hover:bg-blue-500/30 transition-colors';
+  'inline-flex items-center justify-center w-8 h-8 rounded-md border border-primary-200 bg-primary-100 text-primary-700 shadow-sm hover:bg-primary-200 dark:border-primary-400/35 dark:bg-primary-500/20 dark:text-primary-200 dark:shadow-none dark:hover:bg-primary-500/30 transition-colors';
 
 function formatCurrency(amount: number) {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
@@ -131,7 +131,7 @@ const financeTableStickyHeadClass =
   'sticky top-0 z-10 bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm';
 
 const transactionsInlinePanelClass =
-  'mb-4 rounded-lg border border-blue-200/70 dark:border-blue-500/30 bg-blue-50/80 dark:bg-blue-950/30 p-4 shadow-sm';
+  'mb-4 rounded-lg border border-primary-200/70 dark:border-primary-500/30 bg-primary-50/80 dark:bg-primary-950/30 p-4 shadow-sm';
 
 interface TerminalFinanceCollapsiblesProps {
   /** Bookings column height (lg layout) — when tall enough, tables show all rows without scroll. */
@@ -551,7 +551,7 @@ export default function TerminalFinanceCollapsibles({
                           {brevoConnected && p.client_email ? (
                             <button
                               type="button"
-                              className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
+                              className="text-xs text-primary-600 dark:text-primary-400 hover:underline"
                               onClick={() => {
                                 setRecoveryPayment(p);
                                 setShowEmailComposer(true);
@@ -612,7 +612,7 @@ export default function TerminalFinanceCollapsibles({
               e.stopPropagation();
               openManualPaymentCreate();
             }}
-            className="text-xs px-2.5 sm:px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-md shrink-0"
+            className="text-xs px-2.5 sm:px-3 py-1.5 bg-primary-600 hover:bg-primary-700 text-white rounded-md shrink-0"
           >
             + Manual payment
           </button>
@@ -751,7 +751,7 @@ export default function TerminalFinanceCollapsibles({
                   <button
                     type="submit"
                     disabled={submittingManualPayment || manualPaymentClientsLoading}
-                    className="px-3 py-1.5 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:opacity-50"
+                    className="px-3 py-1.5 text-sm font-medium text-white bg-primary-600 rounded-md hover:bg-primary-700 disabled:opacity-50"
                   >
                     {submittingManualPayment ? 'Adding…' : 'Add payment'}
                   </button>
@@ -817,7 +817,7 @@ export default function TerminalFinanceCollapsibles({
                       type="button"
                       onClick={() => handleAssignPayment(assignConfirmClient.id)}
                       disabled={assigning}
-                      className="px-3 py-1.5 text-sm text-white bg-blue-600 hover:bg-blue-700 rounded disabled:opacity-50"
+                      className="px-3 py-1.5 text-sm text-white bg-primary-600 hover:bg-primary-700 rounded disabled:opacity-50"
                     >
                       {assigning ? 'Assigning…' : 'Confirm assign'}
                     </button>
@@ -916,7 +916,7 @@ export default function TerminalFinanceCollapsibles({
                                 e.stopPropagation();
                                 openManualPaymentEdit(p);
                               }}
-                              className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
+                              className="text-xs text-primary-600 dark:text-primary-400 hover:underline"
                             >
                               Edit
                             </button>
@@ -927,7 +927,7 @@ export default function TerminalFinanceCollapsibles({
                                 e.stopPropagation();
                                 void handleOpenAssignModal(p.id);
                               }}
-                              className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
+                              className="text-xs text-primary-600 dark:text-primary-400 hover:underline"
                             >
                               Assign
                             </button>
@@ -972,7 +972,7 @@ export default function TerminalFinanceCollapsibles({
                   type="button"
                   disabled={paymentsLoading}
                   onClick={() => loadPayments(paymentsPage + 1, true)}
-                  className="mt-2 text-xs text-blue-600 dark:text-blue-400 hover:underline disabled:opacity-50"
+                  className="mt-2 text-xs text-primary-600 dark:text-primary-400 hover:underline disabled:opacity-50"
                 >
                   Load more
                 </button>

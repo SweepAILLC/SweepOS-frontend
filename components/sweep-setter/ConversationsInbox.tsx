@@ -217,7 +217,7 @@ function StageTagFilter({
                 type="checkbox"
                 checked={stages.includes(s.key)}
                 onChange={() => toggleStage(s.key)}
-                className="h-3.5 w-3.5 accent-violet-600"
+                className="h-3.5 w-3.5 accent-primary-600"
               />
               <span className="truncate">{s.label}</span>
             </label>
@@ -230,7 +230,7 @@ function StageTagFilter({
                   type="checkbox"
                   checked={tags.includes(tag)}
                   onChange={() => toggleTag(tag)}
-                  className="h-3.5 w-3.5 accent-violet-600"
+                  className="h-3.5 w-3.5 accent-primary-600"
                 />
                 <span className="truncate">{tag}</span>
               </label>
@@ -895,7 +895,7 @@ function ThreadTags({
             }}
             aria-label="Pipeline stage"
             title={stageColumn ? `In Pipeline: ${stageColumn}` : 'Put this lead in a Pipeline column'}
-            className={`cursor-pointer rounded-full border-0 py-0.5 pl-2.5 pr-7 text-[11px] font-semibold focus:ring-1 focus:ring-violet-500 disabled:opacity-60 ${
+            className={`cursor-pointer rounded-full border-0 py-0.5 pl-2.5 pr-7 text-[11px] font-semibold focus:ring-1 focus:ring-primary-500 disabled:opacity-60 ${
               thread.stage ? STAGE_CLASS[thread.stage] : 'bg-gray-500/10 text-gray-600 dark:text-gray-300'
             }`}
           >
@@ -1059,7 +1059,7 @@ function Composer({
           maxLength={MAX_TEXT}
           placeholder={`Reply to ${name(thread)}`}
           aria-label="Reply"
-          className="min-h-[2.5rem] flex-1 resize-none rounded-lg border border-gray-300/70 bg-white px-3 py-2 text-sm text-gray-900 focus:border-violet-500 focus:outline-none dark:border-white/15 dark:bg-white/5 dark:text-gray-100"
+          className="min-h-[2.5rem] flex-1 resize-none rounded-lg border border-gray-300/70 bg-white px-3 py-2 text-sm text-gray-900 focus:border-primary-500 focus:outline-none dark:border-white/15 dark:bg-white/5 dark:text-gray-100"
         />
         <button
           type="button"
@@ -1865,7 +1865,7 @@ export default function ConversationsInbox({
                 }}
                 placeholder="Search name, tag or message"
                 aria-label="Search conversations"
-                className="w-full rounded-lg border border-gray-300/70 bg-white px-3 py-1.5 text-xs text-gray-900 focus:border-violet-500 focus:outline-none dark:border-white/15 dark:bg-white/5 dark:text-gray-100"
+                className="w-full rounded-lg border border-gray-300/70 bg-white px-3 py-1.5 text-xs text-gray-900 focus:border-primary-500 focus:outline-none dark:border-white/15 dark:bg-white/5 dark:text-gray-100"
               />
               <div className="flex gap-1.5">
                 <StageTagFilter

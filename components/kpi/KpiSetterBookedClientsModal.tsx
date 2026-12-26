@@ -167,7 +167,7 @@ export default function KpiSetterBookedClientsModal({
             type="button"
             onClick={() => void handleSave()}
             disabled={saving}
-            className="text-xs px-3 py-1.5 rounded-md bg-indigo-600 text-white disabled:opacity-50"
+            className="text-xs px-3 py-1.5 rounded-md bg-primary-600 text-white disabled:opacity-50"
           >
             {saving ? 'Saving…' : `Save (${selected.size})`}
           </button>

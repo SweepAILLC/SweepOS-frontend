@@ -174,7 +174,7 @@ export default function BrevoIntegrationCard({
                   value={apiKey}
                   onChange={(e) => setApiKey(e.target.value)}
                   placeholder="Enter your Brevo API key"
-                  className="mt-1 w-full max-w-md px-3 py-2 glass-input rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-mono"
+                  className="mt-1 w-full max-w-md px-3 py-2 glass-input rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm font-mono"
                   autoComplete="off"
                 />
                 <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
@@ -182,7 +182,7 @@ export default function BrevoIntegrationCard({
                     href="https://app.brevo.com/settings/keys/api"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-blue-600 dark:text-blue-400 hover:underline"
+                    className="text-primary-600 dark:text-primary-400 hover:underline"
                   >
                     Brevo → Settings → API Keys
                   </a>

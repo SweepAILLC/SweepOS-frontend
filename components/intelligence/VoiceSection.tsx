@@ -43,7 +43,7 @@ export default function VoiceSection({ profile, update }: SectionProps) {
             value={profile.writing_style && !WRITING_STYLE_OPTIONS.includes(profile.writing_style) ? profile.writing_style : ''}
             onChange={(e) => update('writing_style', e.target.value)}
             placeholder="e.g. Witty but professional, lots of short paragraphs"
-            className="mt-1 w-full max-w-lg px-3 py-2 glass-input rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
+            className="mt-1 w-full max-w-lg px-3 py-2 glass-input rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
           />
         </div>
 

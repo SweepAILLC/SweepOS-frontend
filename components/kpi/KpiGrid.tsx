@@ -378,7 +378,7 @@ export default function KpiGrid({
             </select>
           </label>
           {savingDate && (
-            <span className="text-xs text-indigo-500">Saving {savingDate}…</span>
+            <span className="text-xs text-primary-500">Saving {savingDate}…</span>
           )}
           {saveError && (
             <span className="text-xs text-red-500">{saveError}</span>
@@ -388,7 +388,7 @@ export default function KpiGrid({
           <button
             type="button"
             onClick={() => exportKpiEntriesCsv(entries)}
-            className="rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-xs font-medium text-white"
+            className="rounded-lg bg-primary-600 hover:bg-primary-700 px-3 py-1.5 text-xs font-medium text-white"
           >
             Export CSV
           </button>
@@ -398,7 +398,7 @@ export default function KpiGrid({
       <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-white/10 relative">
         {refreshing && (
           <div className="absolute top-2 right-2 z-10 inline-flex items-center gap-1.5 text-[10px] text-gray-500 dark:text-gray-400 bg-black/40 rounded px-2 py-0.5 pointer-events-none">
-            <span className="inline-block h-1.5 w-1.5 rounded-full bg-indigo-400 animate-pulse" />
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-primary-400 animate-pulse" />
             Updating…
           </div>
         )}
@@ -501,7 +501,7 @@ export default function KpiGrid({
                                 ref={(el) => {
                                   inputRef.current = el;
                                 }}
-                                className="w-full rounded border border-indigo-400/50 bg-white dark:bg-gray-900 px-1 py-0.5"
+                                className="w-full rounded border border-primary-400/50 bg-white dark:bg-gray-900 px-1 py-0.5"
                                 value={draft}
                                 onChange={(e) => {
                                   setDraft(e.target.value);
@@ -522,7 +522,7 @@ export default function KpiGrid({
                               ref={(el) => {
                                 inputRef.current = el;
                               }}
-                              className="w-20 rounded border border-indigo-400/50 bg-white dark:bg-gray-900 px-1 py-0.5"
+                              className="w-20 rounded border border-primary-400/50 bg-white dark:bg-gray-900 px-1 py-0.5"
                               value={draft}
                               onChange={(e) => {
                                 setDraft(e.target.value);
@@ -569,7 +569,7 @@ export default function KpiGrid({
                                     e.stopPropagation();
                                     setContributorsDate(d);
                                   }}
-                                  className="text-[10px] text-indigo-500 hover:text-indigo-400 underline"
+                                  className="text-[10px] text-primary-500 hover:text-primary-400 underline"
                                   title="View which clients contributed"
                                 >
                                   who?
@@ -586,7 +586,7 @@ export default function KpiGrid({
                                     e.stopPropagation();
                                     setBookedPickerDate(d);
                                   }}
-                                  className="text-[10px] text-indigo-500 hover:text-indigo-400 underline"
+                                  className="text-[10px] text-primary-500 hover:text-primary-400 underline"
                                   title="Tag which specific clients you booked"
                                 >
                                   {entry.setter_booked_client_ids?.length ? 'tagged' : 'tag'}
@@ -608,14 +608,14 @@ export default function KpiGrid({
               {visibleRollups.map((r) => (
                 <tr
                   key={r.period_label}
-                  className="border-t border-gray-200 dark:border-white/20 bg-indigo-500/10 font-medium"
+                  className="border-t border-gray-200 dark:border-white/20 bg-primary-500/10 font-medium"
                 >
                   {COLUMNS.map((col, i) => {
                     if (i === 0) {
                       return (
                         <td
                           key={col.key}
-                          className={`px-2 py-2 whitespace-nowrap ${stickyDateColClass('z-20 bg-indigo-100 dark:bg-indigo-950')}`}
+                          className={`px-2 py-2 whitespace-nowrap ${stickyDateColClass('z-20 bg-primary-100 dark:bg-primary-950')}`}
                           colSpan={2}
                         >
                           {r.period_label} totals ({r.days_with_data}d)

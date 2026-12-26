@@ -381,7 +381,7 @@ export default function ClientCreateModal({
                     </span>
                   )}
                   {csvResult.duplicateCount > 0 && (
-                    <span className="px-2 py-1 rounded bg-blue-500/10 text-blue-700 dark:text-blue-300">
+                    <span className="px-2 py-1 rounded bg-primary-500/10 text-primary-700 dark:text-primary-300">
                       {csvResult.duplicateCount} duplicate(s) merged
                     </span>
                   )}

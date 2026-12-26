@@ -665,7 +665,7 @@ export default function ClientDetailDrawer({
                                   type="button"
                                   onClick={() => void handleAdvanceStage()}
                                   disabled={advancingStage || savingFields}
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium rounded-lg border border-blue-300 dark:border-blue-500/50 bg-blue-50 dark:bg-blue-900/20 text-blue-800 dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors disabled:opacity-50 min-w-0"
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium rounded-lg border border-primary-300 dark:border-primary-500/50 bg-primary-50 dark:bg-primary-900/20 text-primary-800 dark:text-primary-200 hover:bg-primary-100 dark:hover:bg-primary-900/30 transition-colors disabled:opacity-50 min-w-0"
                                   title={`Move from ${currentStageTitle} to ${nextStage.title}`}
                                 >
                                   <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
@@ -925,7 +925,7 @@ export default function ClientDetailDrawer({
                                       revenue: f.revenue === '' || f.revenue === f.amount ? amount : f.revenue,
                                     }));
                                   }}
-                                  className="w-full rounded-md glass-input focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                                  className="w-full rounded-md glass-input focus:border-primary-500 focus:ring-primary-500 sm:text-sm"
                                   placeholder="0.00"
                                 />
                               </div>
@@ -942,7 +942,7 @@ export default function ClientDetailDrawer({
                                   onChange={(e) =>
                                     setManualPaymentForm({ ...manualPaymentForm, revenue: e.target.value })
                                   }
-                                  className="w-full rounded-md glass-input focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                                  className="w-full rounded-md glass-input focus:border-primary-500 focus:ring-primary-500 sm:text-sm"
                                   placeholder="0.00"
                                 />
                               </div>
@@ -960,7 +960,7 @@ export default function ClientDetailDrawer({
                                       payment_date: e.target.value,
                                     })
                                   }
-                                  className="w-full rounded-md glass-input focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                                  className="w-full rounded-md glass-input focus:border-primary-500 focus:ring-primary-500 sm:text-sm"
                                 />
                               </div>
                               <div>
@@ -975,7 +975,7 @@ export default function ClientDetailDrawer({
                                       payment_method: e.target.value,
                                     })
                                   }
-                                  className="w-full rounded-md glass-input focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                                  className="w-full rounded-md glass-input focus:border-primary-500 focus:ring-primary-500 sm:text-sm"
                                 >
                                   <option value="">Select method...</option>
                                   <option value="cash">Cash</option>
@@ -996,7 +996,7 @@ export default function ClientDetailDrawer({
                                       description: e.target.value,
                                     })
                                   }
-                                  className="w-full rounded-md glass-input focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                                  className="w-full rounded-md glass-input focus:border-primary-500 focus:ring-primary-500 sm:text-sm"
                                   rows={3}
                                 />
                               </div>
@@ -1013,7 +1013,7 @@ export default function ClientDetailDrawer({
                                       receipt_url: e.target.value,
                                     })
                                   }
-                                  className="w-full rounded-md glass-input focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                                  className="w-full rounded-md glass-input focus:border-primary-500 focus:ring-primary-500 sm:text-sm"
                                   placeholder="https://..."
                                 />
                               </div>
@@ -1029,7 +1029,7 @@ export default function ClientDetailDrawer({
                               <button
                                 type="submit"
                                 disabled={submittingManualPayment}
-                                className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:opacity-50"
+                                className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-md hover:bg-primary-700 disabled:opacity-50"
                               >
                                 {submittingManualPayment ? 'Adding...' : 'Add Payment'}
                               </button>

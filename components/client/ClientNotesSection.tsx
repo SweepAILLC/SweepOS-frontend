@@ -136,7 +136,7 @@ export default function ClientNotesSection({
             onChange={(e) => onChange(e.target.value)}
             onBlur={onBlurSave}
             rows={8}
-            className="block w-full min-h-[10rem] rounded-md glass-input font-mono text-sm leading-relaxed focus:border-blue-500 focus:ring-blue-500"
+            className="block w-full min-h-[10rem] rounded-md glass-input font-mono text-sm leading-relaxed focus:border-primary-500 focus:ring-primary-500"
             placeholder={'## Goals\n- [ ] Follow up on offer\nhttps://...\n\nCall prep, links, personal context.'}
           />
         </>

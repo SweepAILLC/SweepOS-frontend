@@ -165,7 +165,7 @@ export default function TemplatesSection({ profile, update }: SectionProps) {
             onChange={(e) => updateWritingSample(idx, { html_template: e.target.value })}
             rows={12}
             placeholder="Paste branded HTML, or click “Load starter template”. Use {{BODY_HTML}} where the message body should appear."
-            className="w-full px-3 py-2 glass-input rounded-md text-sm font-mono focus:outline-none focus:ring-2 focus:ring-violet-500"
+            className="w-full px-3 py-2 glass-input rounded-md text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary-500"
           />
           <p className="text-[11px] text-gray-500 dark:text-gray-400">
             Tokens supported:{' '}
