@@ -18,16 +18,24 @@ import { apiClient } from '@/lib/api';
 import PageDateRange from '@/components/ui/PageDateRange';
 import { useDateRange } from '@/contexts/DateRangeContext';
 import { formatRange, ymdOf } from '@/lib/dateRange';
-import KpiCommandCenterPanel from '@/components/kpi/KpiCommandCenterPanel';
-import TeamSettingsView from '@/components/team/TeamSettingsView';
+import dynamic from 'next/dynamic';
 import FunnelScorecardGrid from '@/components/funnels/FunnelScorecardGrid';
-import FunnelOverviewTab from '@/components/funnels/FunnelOverviewTab';
 import GhlBadge from '@/components/funnels/GhlBadge';
-import FunnelStepsTab from '@/components/funnels/FunnelStepsTab';
 import FunnelStepDropoff from '@/components/funnels/FunnelStepDropoff';
-import FunnelAdPerformanceDrawer from '@/components/funnels/FunnelAdPerformanceDrawer';
 import FunnelSnapshotPicker, { rememberActiveSnapshot } from '@/components/funnels/FunnelSnapshotPicker';
-import FunnelSnapshotsPanel from '@/components/funnels/FunnelSnapshotsPanel';
+
+// Parts that only one view, modal or drawer needs load on first use, so the paid
+// scorecard (the default view) doesn't download the Organic KPI panel, the snapshot
+// planner, the team targets editor, the ad drawer or the drag-and-drop steps editor.
+function PartLoading() {
+  return <p className="text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
+}
+const KpiCommandCenterPanel = dynamic(() => import('@/components/kpi/KpiCommandCenterPanel'), { loading: PartLoading });
+const TeamSettingsView = dynamic(() => import('@/components/team/TeamSettingsView'), { loading: PartLoading });
+const FunnelOverviewTab = dynamic(() => import('@/components/funnels/FunnelOverviewTab'), { loading: PartLoading });
+const FunnelStepsTab = dynamic(() => import('@/components/funnels/FunnelStepsTab'), { loading: PartLoading });
+const FunnelAdPerformanceDrawer = dynamic(() => import('@/components/funnels/FunnelAdPerformanceDrawer'));
+const FunnelSnapshotsPanel = dynamic(() => import('@/components/funnels/FunnelSnapshotsPanel'), { loading: PartLoading });
 import { GearIcon, LockIcon } from '@/components/ui/primitives/icons';
 import Tabs from '@/components/ui/primitives/Tabs';
 import { breakEvenRoas } from '@/lib/scalePlanner';
