@@ -120,9 +120,9 @@ export function PieChartSkeleton({ height = 220 }: { height?: number }) {
   );
 }
 
-export function KpiGridSkeleton({ count = 7 }: { count?: number }) {
+export function KpiGridSkeleton({ count = 8 }: { count?: number }) {
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 min-w-0">
+    <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2 min-w-0">
       {Array.from({ length: count }).map((_, i) => (
         <div
           key={i}

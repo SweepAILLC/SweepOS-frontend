@@ -4310,6 +4310,13 @@ class ApiClient {
     return response.data;
   }
 
+  /** Ad spend across all paid funnels for the range, with scorecard overrides applied
+   *  (the "All paid funnels" figure). Used by Home's blended ROAS. */
+  async getFunnelAdSpendTotal(params: { start: string; end: string }): Promise<number> {
+    const response = await this.client.get('/funnels/ad-spend/total', { params });
+    return Number(response.data?.spend_usd ?? 0);
+  }
+
   async getFunnelAdSpend(params: {
     start: string;
     end: string;
