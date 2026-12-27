@@ -746,7 +746,7 @@ export default function FunnelDashboard({
         </div>
       ) : null}
 
-      {/* Left: leak + UTM stacked. Right: the scorecard; Ad performance opens from its header. */}
+      {/* Left: leak, UTM and VSL stats stacked. Right: the scorecard; Ad performance opens from its header. */}
       <div className="flex flex-col xl:flex-row gap-4 items-stretch">
       <div className="w-full xl:w-[22rem] xl:flex-shrink-0 space-y-4 order-2 xl:order-1 min-w-0">
         <Panel
@@ -863,6 +863,43 @@ export default function FunnelDashboard({
             </p>
           )}
         </Panel>
+        {vslWatch ? (
+          <div className="space-y-2">
+            <div className="glass-card rounded-xl border border-white/10 px-3 py-2 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div
+                  className="text-xs font-medium text-gray-700 dark:text-gray-200"
+                  title={`Average across ${vslWatch.sessions} watch session${vslWatch.sessions === 1 ? '' : 's'}`}
+                >
+                  Avg VSL watch time
+                </div>
+                <div className="text-xs text-gray-500 dark:text-gray-400">
+                  {vslWatch.sessions} session{vslWatch.sessions === 1 ? '' : 's'} with video
+                </div>
+              </div>
+              <div className="flex-shrink-0 text-lg font-bold text-gray-900 dark:text-gray-100 tabular-nums">
+                {watchTime(vslWatch.avg_seconds)}
+              </div>
+            </div>
+            <div className="glass-card rounded-xl border border-white/10 px-3 py-2 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div
+                  className="text-xs font-medium text-gray-700 dark:text-gray-200"
+                  title="Share of landing visitors who hit play on the VSL"
+                >
+                  Play rate
+                </div>
+                <div className="text-xs text-gray-500 dark:text-gray-400">
+                  {vslWatch.plays != null ? `${vslWatch.plays} play${vslWatch.plays === 1 ? '' : 's'}` : 'Visitors who started the video'}
+                  {data?.visitors != null ? ` · ${data.visitors} visitors` : ''}
+                </div>
+              </div>
+              <div className="flex-shrink-0 text-lg font-bold text-gray-900 dark:text-gray-100 tabular-nums">
+                {vslWatch.play_rate != null ? `${Math.round(vslWatch.play_rate * 100)}%` : '—'}
+              </div>
+            </div>
+          </div>
+        ) : null}
       </div>
       <div className="min-w-0 flex-1 order-1 xl:order-2">
       <div className="glass-card rounded-xl border border-white/10 p-3 sm:p-4 h-full">
@@ -1000,40 +1037,6 @@ export default function FunnelDashboard({
           </div>
         </div>
       </Panel>
-
-      {vslWatch ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="glass-card rounded-xl border border-white/10 px-4 py-3">
-            <div
-              className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400"
-              title={`Average across ${vslWatch.sessions} watch session${vslWatch.sessions === 1 ? '' : 's'}`}
-            >
-              Avg VSL watch time
-            </div>
-            <div className="mt-1 text-2xl font-bold text-gray-900 dark:text-gray-100 tabular-nums">
-              {watchTime(vslWatch.avg_seconds)}
-            </div>
-            <div className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-              {vslWatch.sessions} session{vslWatch.sessions === 1 ? '' : 's'} with video
-            </div>
-          </div>
-          <div className="glass-card rounded-xl border border-white/10 px-4 py-3">
-            <div
-              className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400"
-              title="Share of landing visitors who hit play on the VSL"
-            >
-              Play rate
-            </div>
-            <div className="mt-1 text-2xl font-bold text-gray-900 dark:text-gray-100 tabular-nums">
-              {vslWatch.play_rate != null ? `${Math.round(vslWatch.play_rate * 100)}%` : '—'}
-            </div>
-            <div className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-              {vslWatch.plays != null ? `${vslWatch.plays} play${vslWatch.plays === 1 ? '' : 's'}` : 'Visitors who started the video'}
-              {data?.visitors != null ? ` · ${data.visitors} visitors` : ''}
-            </div>
-          </div>
-        </div>
-      ) : null}
 
       {/* Steps belong to one funnel, so the drop-off view needs a funnel selected */}
       {funnelId ? (
