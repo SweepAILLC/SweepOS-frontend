@@ -93,8 +93,9 @@ function usd(v: number | null | undefined, digits = 0): string {
 }
 
 function watchTime(seconds: number): string {
-  const m = Math.floor(seconds / 60);
-  const s = Math.round(seconds % 60);
+  const total = Math.round(seconds);
+  const m = Math.floor(total / 60);
+  const s = total % 60;
   return m > 0 ? `${m}m ${s}s` : `${s}s`;
 }
 
@@ -522,6 +523,10 @@ export default function FunnelDashboard({
   );
   const tracking = TRACKING[data?.tracking.status ?? 'no_funnels'];
   const vslWatch = data?.vsl_watch ?? null;
+  // Rewatching can push the average past the video's length, so cap at 100%.
+  const vslWatchedPct = vslWatch?.video_seconds
+    ? Math.min(100, Math.round((vslWatch.avg_seconds / vslWatch.video_seconds) * 100))
+    : null;
 
   const stageBars = useMemo(() => {
     if (!summary) return [];
@@ -865,21 +870,40 @@ export default function FunnelDashboard({
         </Panel>
         {vslWatch ? (
           <div className="space-y-2">
-            <div className="glass-card rounded-xl border border-white/10 px-3 py-2 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div
-                  className="text-xs font-medium text-gray-700 dark:text-gray-200"
-                  title={`Average across ${vslWatch.sessions} watch session${vslWatch.sessions === 1 ? '' : 's'}`}
-                >
-                  Avg VSL watch time
+            <div className="glass-card rounded-xl border border-white/10 px-3 py-2">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div
+                    className="text-xs font-medium text-gray-700 dark:text-gray-200"
+                    title={`Average across ${vslWatch.sessions} watch session${vslWatch.sessions === 1 ? '' : 's'}`}
+                  >
+                    Avg VSL watch time
+                  </div>
+                  <div className="text-xs text-gray-500 dark:text-gray-400">
+                    {vslWatch.sessions} session{vslWatch.sessions === 1 ? '' : 's'} with video
+                  </div>
                 </div>
-                <div className="text-xs text-gray-500 dark:text-gray-400">
-                  {vslWatch.sessions} session{vslWatch.sessions === 1 ? '' : 's'} with video
+                <div className="flex-shrink-0 text-lg font-bold text-gray-900 dark:text-gray-100 tabular-nums">
+                  {watchTime(vslWatch.avg_seconds)}
                 </div>
               </div>
-              <div className="flex-shrink-0 text-lg font-bold text-gray-900 dark:text-gray-100 tabular-nums">
-                {watchTime(vslWatch.avg_seconds)}
-              </div>
+              {vslWatchedPct != null && vslWatch.video_seconds ? (
+                <div className="mt-2">
+                  <div
+                    role="progressbar"
+                    aria-label="Average share of the video watched"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={vslWatchedPct}
+                    className="h-1.5 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-white/10"
+                  >
+                    <div className="h-full rounded-full" style={{ width: `${vslWatchedPct}%`, backgroundColor: STAGE_COLOR }} />
+                  </div>
+                  <div className="mt-1 text-xs text-gray-500 dark:text-gray-400 tabular-nums">
+                    {vslWatchedPct}% of {watchTime(vslWatch.video_seconds)} video
+                  </div>
+                </div>
+              ) : null}
             </div>
             <div className="glass-card rounded-xl border border-white/10 px-3 py-2 flex items-center justify-between gap-3">
               <div className="min-w-0">
