@@ -268,9 +268,9 @@ export default function TerminalKpiRow() {
     : !fullCash
       ? 'Needs Stripe + Whop + Manual cash'
       : adSpend != null && adSpend > 0
-        ? `${formatCurrency(combinedCash)} cash ÷ ${formatCurrency(adSpend)} ad spend`
+        ? `${formatCurrency(combinedCash)} cash ÷ ${formatCurrency(adSpend)} ad spend (weeks starting in range)`
         : adSpend === 0
-          ? 'No ad spend logged in this range'
+          ? 'No ad spend in weeks starting in this range'
           : undefined;
   const roasTrendPct = hasCompare ? pctChange(roas, priorRoas) : null;
 
