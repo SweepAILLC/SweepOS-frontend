@@ -204,6 +204,8 @@ export interface FunnelDashboardResponse {
   visitors: number | null;
   vsl_watch: {
     avg_seconds: number;
+    /** Length of the watched video (average length if several); null when never reported. */
+    video_seconds?: number | null;
     sessions: number;
     plays?: number;
     /** Fraction 0–1: unique play sessions / visitors. */
