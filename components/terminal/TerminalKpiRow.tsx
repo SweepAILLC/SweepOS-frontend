@@ -99,6 +99,7 @@ export default function TerminalKpiRow() {
   // Ad spend summed across every funnel (incl. unassigned spend) for the range and the compare range.
   const [adSpend, setAdSpend] = useState<number | null>(null);
   const [priorAdSpend, setPriorAdSpend] = useState<number | null>(null);
+  const [adSpendFailed, setAdSpendFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
@@ -119,19 +120,19 @@ export default function TerminalKpiRow() {
     const bustTerminalCache = opts?.forceRefresh === true || opts?.silent === true;
 
     // Spend is logged per week (Monday key); "All time" has no start, so read from 2000.
-    const sumSpend = (rows: { amount_usd: number }[]) => rows.reduce((t, r) => t + (r.amount_usd || 0), 0);
     const [finRes, stripeRes, terminalRes, spendRes, priorSpendRes] = await Promise.allSettled([
       apiClient.getFinancesSummary(true, w),
       apiClient.getStripeSummary(undefined, true, w),
       apiClient.getTerminalSummary(bustTerminalCache),
-      apiClient.getFunnelAdSpend({ start: w.start ?? '2000-01-01', end: w.end }),
+      apiClient.getFunnelAdSpendTotal({ start: w.start ?? '2000-01-01', end: w.end }),
       w.compare_start && w.compare_end
-        ? apiClient.getFunnelAdSpend({ start: w.compare_start, end: w.compare_end })
+        ? apiClient.getFunnelAdSpendTotal({ start: w.compare_start, end: w.compare_end })
         : Promise.resolve(null),
     ]);
-    setAdSpend(spendRes.status === 'fulfilled' ? sumSpend(spendRes.value) : null);
+    setAdSpend(spendRes.status === 'fulfilled' ? spendRes.value : null);
+    setAdSpendFailed(spendRes.status === 'rejected');
     setPriorAdSpend(
-      priorSpendRes.status === 'fulfilled' && priorSpendRes.value ? sumSpend(priorSpendRes.value) : null,
+      priorSpendRes.status === 'fulfilled' && priorSpendRes.value != null ? priorSpendRes.value : null,
     );
 
     const finSum = finRes.status === 'fulfilled' ? (finRes.value as FinancesCombinedSummary) : null;
@@ -254,11 +255,23 @@ export default function TerminalKpiRow() {
 
   const mrr = stripeSummary?.total_mrr ?? terminalSummary?.mrr?.current_mrr ?? 0;
 
-  // Blended ROAS: all cash collected (Stripe + Whop + Manual) ÷ ad spend across every funnel,
-  // both for the selected range. No spend logged shows "—", never infinity.
-  const roas = adSpend != null && adSpend > 0 ? combinedCash / adSpend : null;
+  // Blended ROAS: all cash collected (Stripe + Whop + Manual) ÷ ad spend across every paid
+  // funnel with scorecard edits applied (the "All paid funnels" figure), both for the selected
+  // range. No spend shows "—", never infinity. When only Stripe cash loaded, the ratio would
+  // understate ROAS, so it shows "—" too.
+  const fullCash = financesSummary != null;
+  const roas = fullCash && adSpend != null && adSpend > 0 ? combinedCash / adSpend : null;
   const priorRoas =
-    priorAdSpend != null && priorAdSpend > 0 && priorCash != null ? priorCash / priorAdSpend : null;
+    fullCash && priorAdSpend != null && priorAdSpend > 0 && priorCash != null ? priorCash / priorAdSpend : null;
+  const roasSub = adSpendFailed
+    ? "Couldn't load ad spend"
+    : !fullCash
+      ? 'Needs Stripe + Whop + Manual cash'
+      : adSpend != null && adSpend > 0
+        ? `${formatCurrency(combinedCash)} cash ÷ ${formatCurrency(adSpend)} ad spend`
+        : adSpend === 0
+          ? 'No ad spend logged in this range'
+          : undefined;
   const roasTrendPct = hasCompare ? pctChange(roas, priorRoas) : null;
 
   return (
@@ -324,13 +337,7 @@ export default function TerminalKpiRow() {
                   value={roas != null ? `${roas.toFixed(2)}x` : '—'}
                   trendPct={roasTrendPct}
                   trendTitle={compareLabel}
-                  sub={
-                    adSpend != null && adSpend > 0
-                      ? `${formatCurrency(combinedCash)} cash ÷ ${formatCurrency(adSpend)} ad spend`
-                      : adSpend === 0
-                        ? 'No ad spend logged in this range'
-                        : undefined
-                  }
+                  sub={roasSub}
                 />
               ),
             },
