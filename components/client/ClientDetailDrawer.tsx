@@ -2,6 +2,7 @@ import { Fragment, useState, useEffect, useMemo, useReducer, useRef } from 'reac
 import dynamic from 'next/dynamic';
 import { Dialog, Transition } from '@headlessui/react';
 import { Client, ClientPaymentsResponse } from '@/types/client';
+import { isOlderClientRow } from '@/lib/pipelineStore';
 import { apiClient } from '@/lib/api';
 import { dispatchManualPaymentCreated } from '@/lib/cache';
 import {
@@ -192,9 +193,14 @@ export default function ClientDetailDrawer({
   openClientId.current = clientId;
   // The newest server copy of the open client: what the form is compared with.
   const serverClient = useRef(client);
-  serverClient.current = client;
+  // A failed save elsewhere or a slow read can hand back an earlier row: keep the newer one.
+  if (!client || serverClient.current?.id !== client.id || !isOlderClientRow(client, serverClient.current)) {
+    serverClient.current = client;
+  }
   // A field save in flight, resolved when it lands.
   const pendingSave = useRef<Promise<void> | null>(null);
+  // An edit was made during that save: save again when it lands.
+  const saveAgain = useRef(false);
   // A stage move in flight, resolved when it lands.
   const pendingStage = useRef<Promise<void> | null>(null);
   // Clients whose card is being changed by a conversation action (link, combine, new stage). Their
@@ -258,7 +264,7 @@ export default function ClientDetailDrawer({
   // the row later. Saves and card changes in flight update the form themselves.
   useEffect(() => {
     if (!client || !isOpen || pendingSave.current || pendingStage.current || cardLocks.current.has(client.id)) return;
-    takeServerCopy(client);
+    if (serverClient.current) takeServerCopy(serverClient.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the client row changes
   }, [client, isOpen]);
 
@@ -371,10 +377,16 @@ export default function ClientDetailDrawer({
   /** Save changed fields. False when the server did not take them. */
   const saveClientFields = async (data?: ClientForm, beforeCardChange = false): Promise<boolean> => {
     const client = serverClient.current;
+    if (pendingSave.current) saveAgain.current = true;
     if (!client || pendingSave.current || pendingStage.current) return true;
     if (cardLocks.current.has(client.id) && !beforeCardChange) return true;
     // Only what was edited here is sent; every other field takes the newest server value.
     const snapshot = rebaseForm(data ?? formDataRef.current, formBase.current, clientToForm(client));
+    formBase.current = clientToForm(client);
+    if (JSON.stringify(snapshot) !== JSON.stringify(formDataRef.current)) {
+      formDataRef.current = snapshot;
+      setFormData(snapshot);
+    }
 
     const updateData: Record<string, unknown> = {};
 
@@ -466,6 +478,8 @@ export default function ClientDetailDrawer({
       }
 
       setSavingFields(true);
+      saveAgain.current = false;
+      let landedOk = false;
       let landed: () => void = () => undefined;
       pendingSave.current = new Promise((resolve) => {
         landed = resolve;
@@ -476,10 +490,13 @@ export default function ClientDetailDrawer({
           const saved = withNormalizedLifecycle(updated);
           if (openClientId.current === client.id) {
             serverClient.current = saved;
+            // Compared with what was sent, so a field changed back during the save stays an edit.
+            formBase.current = snapshot;
             takeServerCopy(saved);
           }
           onClientSaved?.(saved);
         }
+        landedOk = true;
         return true;
       } catch (error) {
         console.error('Failed to update client:', error);
@@ -490,6 +507,7 @@ export default function ClientDetailDrawer({
         setSavingFields(false);
         pendingSave.current = null;
         landed();
+        if (landedOk && saveAgain.current && openClientId.current === client.id) void saveClientFields();
       }
   };
 

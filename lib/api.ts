@@ -3304,15 +3304,16 @@ class ApiClient {
     if (data.cards_merged && opts.mergeCard) {
       cache.deleteByPrefix(`client_payments_${clientId}_`);
       cache.deleteByPrefix(`client_payments_${opts.mergeCard}_`);
-      store.removePipelineClient(opts.mergeCard);
+      if (clientId) store.foldPipelineClient(opts.mergeCard, clientId);
       window.dispatchEvent(new CustomEvent(TERMINAL_CLIENTS_UPDATED_EVENT));
     }
-    // An empty store means the board has not loaded yet; it will read fresh rows itself.
+    // An empty store means the board has not loaded yet; it will read fresh rows itself. Not
+    // awaited: the change is done, and the board catches up when the rows arrive.
     if (store.getPipelineClients().length) {
       const ids = new Set((opts.refresh ?? []).filter((id): id is string => !!id && id !== opts.mergeCard));
-      await Promise.all(
-        Array.from(ids, (id) => this.getClient(id, { fresh: true }).then(store.patchPipelineClient, () => undefined)),
-      );
+      ids.forEach((id) => {
+        this.getClient(id, { fresh: true }).then(store.refreshPipelineClient, () => undefined);
+      });
     }
     return data;
   }
