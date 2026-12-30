@@ -154,6 +154,9 @@ function KpiEntryFormClient() {
     fields: [],
     since: null,
   });
+  // Without the setup we can't tell which fields are already counted, so submitting waits for it.
+  const [setupState, setSetupState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [setupAttempt, setSetupAttempt] = useState(0);
   const isAutoDay = autoTracked.since !== null && entryDate >= autoTracked.since;
   const isAutoField = (key: string) => isAutoDay && autoTracked.fields.includes(key);
   const repStorageKey = token ? `sweep.eod.rep.${token}` : null;
@@ -188,10 +191,12 @@ function KpiEntryFormClient() {
   useEffect(() => {
     if (!token) return;
     let cancelled = false;
+    setSetupState('loading');
     void apiClient
       .getPublicKpiReps(token)
       .then((res) => {
         if (cancelled) return;
+        setSetupState('ready');
         setReps(res.reps);
         setRequireRep(Boolean(res.require_rep));
         setCloseloopConnected(Boolean(res.closeloop_connected));
@@ -205,12 +210,12 @@ function KpiEntryFormClient() {
         }
       })
       .catch(() => {
-        /* rep picker is optional — silently fall back to org-aggregate-only entry */
+        if (!cancelled) setSetupState('failed');
       });
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, setupAttempt]);
 
   const loadEntry = useCallback(async (tok: string, date: string, rep: string) => {
     const gen = ++loadGen.current;
@@ -253,7 +258,7 @@ function KpiEntryFormClient() {
     (logged?.inbound_bookings ?? 0) + (logged?.outbound_bookings ?? 0);
 
   const submit = async () => {
-    if (!token || saving || submittingRef.current) return;
+    if (!token || saving || submittingRef.current || setupState !== 'ready') return;
     if (requireRep && !repUserId) {
       setSaveError('Choose your name at the top of the form first.');
       setMessage(null);
@@ -542,7 +547,8 @@ function KpiEntryFormClient() {
           {isAutoDay ? (
             <p className="md:col-span-2 rounded-md border border-primary-400/30 bg-primary-500/10 px-3 py-2 text-xs text-primary-200">
               Sweep counts your Instagram DMs, so there&apos;s no need to log outreach, replies, conversations,
-              follow-ups, pitches or bookings. Add your notes and anything below that applies.
+              follow-ups, pitches or bookings. Add your notes and anything below that applies. Nothing to add? Write &quot;Nothing to add&quot; in Setter
+              context so your EOD still counts.
             </p>
           ) : null}
           {ADDITIVE_FIELDS.filter((f) => !isAutoField(f.key)).map((f) => (
@@ -570,11 +576,23 @@ function KpiEntryFormClient() {
           )}
         </fieldset>
 
+        {setupState === 'failed' && !loadError ? (
+          <p role="alert" className="text-sm text-red-400">
+            Couldn&apos;t load this form&apos;s setup, so submitting is paused.{' '}
+            <button
+              type="button"
+              onClick={() => setSetupAttempt((n) => n + 1)}
+              className="underline text-red-300 hover:text-red-200"
+            >
+              Try again
+            </button>
+          </p>
+        ) : null}
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={() => void submit()}
-            disabled={formDisabled || !hasSubmitPayload(visibleForm) || (requireRep && !repUserId)}
+            disabled={formDisabled || setupState !== 'ready' || !hasSubmitPayload(visibleForm) || (requireRep && !repUserId)}
             title={requireRep && !repUserId ? 'Choose your name first' : undefined}
             className="rounded bg-primary-600 px-4 py-2 text-sm font-medium hover:bg-primary-700 disabled:opacity-50"
           >
