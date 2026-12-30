@@ -30,7 +30,6 @@ import ClientNotesSection from './ClientNotesSection';
 import ClientStrategyPanel from './ClientStrategyPanel';
 import ClientProfileRail from './ClientProfileRail';
 import LeadScoreBreakdown from './LeadScoreBreakdown';
-import { useMediaQuery } from '@/hooks/useMediaQuery';
 
 // Loaded on first use: it brings the whole Instagram thread view with it.
 const ClientConversationPanel = dynamic(() => import('./ClientConversationPanel'), {
@@ -50,6 +49,41 @@ interface ClientDetailDrawerProps {
   onHealthScoreLoaded?: (clientId: string, score: number, grade: string) => void;
   /** Scroll to + highlight the offer / deal value editor (Terminal "Set revenue"). */
   highlightDealValue?: boolean;
+}
+
+type ClientForm = {
+  first_name: string;
+  last_name: string;
+  email: string;
+  emails: string[];
+  phone: string;
+  instagram: string;
+  notes: string;
+  source_channel: '' | 'organic' | 'paid';
+  source_funnel_id: string;
+  program_start_date: string;
+  program_end_date: string;
+  follow_up_due_date: string;
+};
+
+/** The drawer form for a client as the server has it. */
+function clientToForm(client: Client): ClientForm {
+  return {
+    first_name: client.first_name || '',
+    last_name: client.last_name || '',
+    email: client.email || '',
+    emails: Array.isArray(client.emails) ? [...client.emails] : [],
+    phone: client.phone || '',
+    instagram: client.instagram || '',
+    notes: client.notes || '',
+    source_channel: (client.source_channel as 'organic' | 'paid' | null | undefined) || '',
+    source_funnel_id: client.source_funnel_id || '',
+    program_start_date: programIsoToDateInput(client.program_start_date),
+    program_end_date: programIsoToDateInput(client.program_end_date),
+    follow_up_due_date: followUpIsoToDateInput(
+      typeof client.meta?.follow_up_due_at === 'string' ? client.meta.follow_up_due_at : null,
+    ),
+  };
 }
 
 export default function ClientDetailDrawer({
@@ -90,8 +124,6 @@ export default function ClientDetailDrawer({
   const [deletingPaymentId, setDeletingPaymentId] = useState<string | null>(null);
   const [showCheckInCalendar, setShowCheckInCalendar] = useState(false);
   const [showConversation, setShowConversation] = useState(false);
-  // One panel is mounted, not a mobile and a desktop copy: it polls for new messages.
-  const wideDrawer = useMediaQuery('(min-width: 1024px)');
   // The calendar and the conversation share the side column, so opening one closes the other.
   const openCalendar = () => {
     setShowConversation(false);
@@ -102,7 +134,7 @@ export default function ClientDetailDrawer({
   const [engagementOpen, setEngagementOpen] = useState(false);
 
   // Form state
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<ClientForm>({
     first_name: '',
     last_name: '',
     email: '',
@@ -126,6 +158,16 @@ export default function ClientDetailDrawer({
   const clientId = client?.id ?? null;
   const openClientId = useRef(clientId);
   openClientId.current = clientId;
+  // The newest server copy of the open client: what the form is compared with.
+  const serverClient = useRef(client);
+  serverClient.current = client;
+  // A field save in flight, resolved when it lands.
+  const pendingSave = useRef<Promise<void> | null>(null);
+  // Set while a conversation change is rewriting the client on the server, until the form has
+  // been read back. Saving in between would put old values over the new ones.
+  const formBehind = useRef<{ id: string; base: ClientForm } | null>(null);
+  const changesRunning = useRef(0);
+  const saveSkipped = useRef(false);
 
   // Sync form when opening the drawer or switching clients — not on every board
   // optimistic update (that was wiping in-progress timeline edits).
@@ -137,22 +179,7 @@ export default function ClientDetailDrawer({
 
     if (!client || !isOpen) return;
 
-    setFormData({
-      first_name: client.first_name || '',
-      last_name: client.last_name || '',
-      email: client.email || '',
-      emails: Array.isArray(client.emails) ? [...client.emails] : [],
-      phone: client.phone || '',
-      instagram: client.instagram || '',
-      notes: client.notes || '',
-      source_channel: (client.source_channel as 'organic' | 'paid' | null | undefined) || '',
-      source_funnel_id: client.source_funnel_id || '',
-      program_start_date: programIsoToDateInput(client.program_start_date),
-      program_end_date: programIsoToDateInput(client.program_end_date),
-      follow_up_due_date: followUpIsoToDateInput(
-        typeof client.meta?.follow_up_due_at === 'string' ? client.meta.follow_up_due_at : null,
-      ),
-    });
+    setFormData(clientToForm(client));
     loadPayments();
     loadBrevoStatus();
     loadNextCheckIn();
@@ -286,8 +313,24 @@ export default function ClientDetailDrawer({
   };
 
 
-  const saveClientFields = async (data?: typeof formData) => {
-    if (!client || savingFields || advancingStage) return;
+  /** Save changed fields. False when the server did not take them. */
+  const saveClientFields = async (
+    data?: ClientForm,
+    against: Client | null = serverClient.current,
+  ): Promise<boolean> => {
+    const client = against;
+    if (!client || pendingSave.current || advancingStage) return true;
+    if (formBehind.current?.id === client.id) {
+      if (changesRunning.current) {
+        saveSkipped.current = true;
+        return true;
+      }
+      // The read after the last change failed. Try again before saving anything.
+      const synced = await readFormBack();
+      if (synced) return saveClientFields(synced.form, synced.client);
+      alert('Could not refresh this client, so your edit is not saved yet. Please try again.');
+      return false;
+    }
     const snapshot = data ?? formDataRef.current;
 
     const updateData: Record<string, unknown> = {};
@@ -347,7 +390,7 @@ export default function ClientDetailDrawer({
               nextMeta.follow_up_due_at = dateInputToFollowUpIso(nextInput);
             } catch {
               alert('Invalid follow-up date');
-              return;
+              return false;
             }
           } else {
             delete nextMeta.follow_up_due_at;
@@ -357,7 +400,7 @@ export default function ClientDetailDrawer({
       }
 
       if (Object.keys(updateData).length === 0) {
-        return;
+        return true;
       }
 
       const previous = client;
@@ -379,16 +422,95 @@ export default function ClientDetailDrawer({
       }
 
       setSavingFields(true);
+      let landed: () => void = () => undefined;
+      pendingSave.current = new Promise((resolve) => {
+        landed = resolve;
+      });
       try {
         const updated = await apiClient.updateClient(client.id, updateData);
-        if (updated) onClientSaved?.(withNormalizedLifecycle(updated));
+        if (updated) {
+          const saved = withNormalizedLifecycle(updated);
+          if (openClientId.current === client.id) serverClient.current = saved;
+          onClientSaved?.(saved);
+        }
+        return true;
       } catch (error) {
         console.error('Failed to update client:', error);
         if (hasTimerUpdate) onClientSaved?.(previous);
         alert('Failed to update client. Please try again.');
+        return false;
       } finally {
         setSavingFields(false);
+        pendingSave.current = null;
+        landed();
       }
+  };
+
+  /** Read the client again and update every form field that is not being edited. */
+  const readFormBack = async (): Promise<{ form: ClientForm; client: Client } | null> => {
+    const behind = formBehind.current;
+    if (!behind) return null;
+    let fresh: Client;
+    try {
+      fresh = withNormalizedLifecycle(await apiClient.getClient(behind.id));
+    } catch {
+      return null;
+    }
+    onClientSaved?.(fresh);
+    if (openClientId.current !== behind.id) {
+      if (formBehind.current === behind) formBehind.current = null;
+      return null;
+    }
+    const server = clientToForm(fresh);
+    const form = { ...formDataRef.current };
+    for (const key of Object.keys(server) as (keyof ClientForm)[]) {
+      if (JSON.stringify(form[key]) === JSON.stringify(behind.base[key])) {
+        Object.assign(form, { [key]: server[key] });
+      }
+    }
+    // Notes typed while cards were being combined: keep them and the notes the other card added.
+    const notesBefore = behind.base.notes;
+    if (form.notes !== server.notes && server.notes !== notesBefore && server.notes.startsWith(notesBefore)) {
+      form.notes = `${form.notes.trimEnd()}\n${server.notes.slice(notesBefore.length).trimStart()}`;
+    }
+    serverClient.current = fresh;
+    formDataRef.current = form;
+    setFormData(form);
+    formBehind.current = null;
+    return { form, client: fresh };
+  };
+
+  /**
+   * Run a request that changes this client on the server (link, combine, new stage). Edits made
+   * so far are saved first, or they would race it; then the form follows the server, or the next
+   * blur would save the old values back.
+   */
+  const changeClient = async (request: () => Promise<unknown>) => {
+    const id = serverClient.current?.id;
+    if (!id) return;
+    if (pendingSave.current) {
+      await pendingSave.current;
+    }
+    if (!(await saveClientFields())) throw new Error('unsaved edits');
+    if (openClientId.current !== id || !serverClient.current) return;
+    if (formBehind.current?.id !== id) formBehind.current = { id, base: clientToForm(serverClient.current) };
+    changesRunning.current += 1;
+    try {
+      await request();
+    } finally {
+      // With another change still running, the last one to finish reads the client back.
+      const last = changesRunning.current === 1;
+      const synced = last ? ((await readFormBack()) ?? (await readFormBack())) : null;
+      changesRunning.current -= 1;
+      if (synced) {
+        if (saveSkipped.current) void saveClientFields(synced.form, synced.client);
+        loadPayments();
+        loadNextCheckIn();
+      } else if (last && openClientId.current === id) {
+        onUpdate();
+      }
+      if (last) saveSkipped.current = false;
+    }
   };
 
   const handleAdvanceStage = async () => {
@@ -558,38 +680,12 @@ export default function ClientDetailDrawer({
 
   if (!client) return null;
 
-  // Linking can fill the handle, and combining cards can fill names, emails and notes. The form
-  // follows the server for anything not being edited, or the next blur would save old values back.
-  const refreshAfterConversationChange = async () => {
-    const before = client;
-    try {
-      const fresh = withNormalizedLifecycle(await apiClient.getClient(before.id));
-      onClientSaved?.(fresh);
-      if (openClientId.current !== before.id) return;
-      setFormData((form) => {
-        const next = { ...form };
-        for (const key of ['first_name', 'last_name', 'email', 'phone', 'instagram', 'notes'] as const) {
-          if (form[key] === (before[key] || '')) next[key] = fresh[key] || '';
-        }
-        const emails = Array.isArray(before.emails) ? before.emails : [];
-        if (JSON.stringify(form.emails) === JSON.stringify(emails)) {
-          next.emails = Array.isArray(fresh.emails) ? [...fresh.emails] : [];
-        }
-        return next;
-      });
-      loadPayments();
-      loadNextCheckIn();
-    } catch {
-      onUpdate();
-    }
-  };
-
   const conversationPanel = showConversation ? (
     <ClientConversationPanel
       key={client.id}
       client={client}
       onClose={() => setShowConversation(false)}
-      onClientChanged={() => void refreshAfterConversationChange()}
+      changeClient={changeClient}
     />
   ) : null;
 
@@ -780,10 +876,6 @@ export default function ClientDetailDrawer({
                         </div>
                       ) : null}
 
-                      {conversationPanel && !wideDrawer ? (
-                        <div className="absolute inset-0 z-20 flex flex-col bg-white dark:bg-gray-900">{conversationPanel}</div>
-                      ) : null}
-
                       <div className="flex flex-1 min-w-0 flex-col lg:flex-row overflow-hidden">
                         <div className="flex-1 min-w-0 overflow-y-auto px-4 py-4 sm:px-5 sm:py-5 space-y-5">
                           <ClientNotesSection
@@ -911,8 +1003,9 @@ export default function ClientDetailDrawer({
                           />
                         </aside>
 
-                        {conversationPanel && wideDrawer ? (
-                          <div className="flex w-[min(460px,36vw)] shrink-0 border-l border-gray-200 dark:border-white/10 overflow-hidden">
+                        {/* One panel for both layouts: full screen on small widths, a side column on large ones. */}
+                        {conversationPanel ? (
+                          <div className="absolute inset-0 z-20 flex overflow-hidden bg-white dark:bg-gray-900 lg:static lg:z-auto lg:w-[min(460px,36vw)] lg:shrink-0 lg:border-l lg:border-gray-200 dark:lg:border-white/10">
                             {conversationPanel}
                           </div>
                         ) : null}

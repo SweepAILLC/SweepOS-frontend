@@ -38,12 +38,12 @@ function handle(t: InboxThread): string {
 export default function ClientConversationPanel({
   client,
   onClose,
-  onClientChanged,
+  changeClient,
 }: {
   client: Client;
   onClose: () => void;
-  /** The card changed on the server (linked, unlinked, combined, or a new stage). */
-  onClientChanged: () => void;
+  /** Runs a request that changes the card on the server, with the drawer's own edits saved before it and its form refreshed after. */
+  changeClient: (request: () => Promise<unknown>) => Promise<void>;
 }) {
   const clientId = client.id;
   const [threads, setThreads] = useState<ClientThreads | null>(null);
@@ -143,8 +143,7 @@ export default function ClientConversationPanel({
     setUnlinking(true);
     setError(null);
     try {
-      await apiClient.setInstagramThreadClient(selected, null);
-      onClientChanged();
+      await changeClient(() => apiClient.setInstagramThreadClient(selected, null));
       await load();
     } catch (e) {
       setError(linkError(e, 'Could not unlink this conversation.'));
@@ -196,14 +195,15 @@ export default function ClientConversationPanel({
         </div>
       </div>
       {error ? (
-        <p className="px-4 py-2 text-xs text-red-600 dark:text-red-400">
+        <p role="alert" className="px-4 py-2 text-xs text-red-600 dark:text-red-400">
           {error}{' '}
-          {!threads ? (
-            <button type="button" className="underline" onClick={() => void load()}>
-              Retry
-            </button>
-          ) : null}
+          <button type="button" className="underline" onClick={() => void load()}>
+            Reload
+          </button>
         </p>
+      ) : null}
+      {threads?.more_linked ? (
+        <p className="px-4 py-2 text-xs text-gray-500">Showing their {threads.linked.length} most recent conversations.</p>
       ) : null}
       <div className="min-h-0 flex-1 overflow-hidden">
         {!threads && !error ? <p className="p-4 text-sm text-gray-500">Loading conversation…</p> : null}
@@ -216,10 +216,11 @@ export default function ClientConversationPanel({
             setterLive={setterLive}
             onThreadChange={(p) => {
               patch(selected, p);
-              if ('stage' in p || 'assignee_user_id' in p) onClientChanged();
+              if ('stage' in p || 'assignee_user_id' in p) void changeClient(async () => undefined);
             }}
             onSent={(m) => {
-              setDetail((d) => (d ? { ...d, messages: [...d.messages, m] } : d));
+              // The open chat may have changed while the message was sending.
+              setDetail((d) => (d && d.thread.id === selected ? { ...d, messages: [...d.messages, m] } : d));
               patch(selected, { last_direction: 'outbound', awaiting_reply: false, unread: false });
             }}
             onMarkUnread={() => {
@@ -240,10 +241,8 @@ export default function ClientConversationPanel({
           <FindConversation
             client={client}
             threads={threads}
-            onLinked={() => {
-              onClientChanged();
-              void load();
-            }}
+            changeClient={changeClient}
+            reload={load}
           />
         ) : null}
       </div>
@@ -255,11 +254,13 @@ export default function ClientConversationPanel({
 function FindConversation({
   client,
   threads,
-  onLinked,
+  changeClient,
+  reload,
 }: {
   client: Client;
   threads: ClientThreads;
-  onLinked: () => void;
+  changeClient: (request: () => Promise<unknown>) => Promise<void>;
+  reload: () => Promise<void>;
 }) {
   const [query, setQuery] = useState('');
   const [found, setFound] = useState<InboxThread[] | null>(null);
@@ -301,12 +302,15 @@ function FindConversation({
     setBusy(true);
     setError(null);
     try {
-      await apiClient.setInstagramThreadClient(t.id, client.id, { mergeCard: merge ? t.client_id : null });
-      onLinked();
+      await changeClient(() => apiClient.setInstagramThreadClient(t.id, client.id, { mergeCard: merge ? t.client_id : null }));
     } catch (e) {
       setError(linkError(e, 'Could not link this conversation.'));
-      setBusy(false);
+      // It may be on another card by now: drop the choice and read the list again.
+      setPicked(null);
+      setQuery('');
     }
+    await reload();
+    setBusy(false);
   };
 
   if (!threads.has_conversations) {
@@ -344,9 +348,9 @@ function FindConversation({
             maxLength={100}
             className="w-full rounded-lg border border-gray-300/70 bg-white px-3 py-1.5 text-xs text-gray-900 focus:border-primary-500 focus:outline-none dark:border-white/15 dark:bg-white/5 dark:text-gray-100"
           />
-          {q && !found ? <p className="text-xs text-gray-500">Searching…</p> : null}
+          {q && !found ? <p role="status" className="text-xs text-gray-500">Searching…</p> : null}
           {list && !list.length && !error ? (
-            <p className="text-xs text-gray-500">{q ? 'No conversations match.' : 'No likely match. Search for their handle above.'}</p>
+            <p role="status" className="text-xs text-gray-500">{q ? 'No conversations match.' : 'No likely match. Search for their handle above.'}</p>
           ) : null}
           {list?.length ? (
             <div>
@@ -376,7 +380,7 @@ function FindConversation({
           ) : null}
         </>
       )}
-      {error ? <p className="text-xs text-red-600 dark:text-red-400">{error}</p> : null}
+      {error ? <p role="alert" className="text-xs text-red-600 dark:text-red-400">{error}</p> : null}
     </div>
   );
 }

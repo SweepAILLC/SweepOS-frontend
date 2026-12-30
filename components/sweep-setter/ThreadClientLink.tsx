@@ -35,9 +35,12 @@ export function MoveChoice({
   onMove: () => void;
   onCancel: () => void;
 }) {
+  // The button that led here is gone, so move focus to the question and have it read out.
+  const promptRef = useRef<HTMLParagraphElement | null>(null);
+  useEffect(() => promptRef.current?.focus(), []);
   return (
-    <div className="space-y-2 p-2 text-xs text-gray-700 dark:text-gray-200">
-      <p>
+    <div role="group" aria-label="Combine or move" className="space-y-2 p-2 text-xs text-gray-700 dark:text-gray-200">
+      <p ref={promptRef} tabIndex={-1} className="focus:outline-none">
         This conversation is on another Pipeline card, <strong>{from}</strong>. Is that the same person as <strong>{to}</strong>?
       </p>
       <button
@@ -48,7 +51,8 @@ export function MoveChoice({
       >
         Same person: combine the cards
         <span className="block font-normal text-primary-100">
-          Notes, payments and calls move to {to}. The other card is removed. This cannot be undone.
+          Notes, payments and calls move to {to}, which takes the further pipeline stage of the two. The {from} card is deleted. This cannot
+          be undone.
         </span>
       </button>
       <button
@@ -58,7 +62,7 @@ export function MoveChoice({
         className="block w-full rounded-md border border-gray-300/70 px-2 py-1.5 text-left font-semibold hover:bg-gray-500/10 disabled:opacity-60 dark:border-white/15"
       >
         Only move this conversation
-        <span className="block font-normal text-gray-500 dark:text-gray-400">Both cards stay as they are.</span>
+        <span className="block font-normal text-gray-500 dark:text-gray-400">Both cards stay on the Pipeline.</span>
       </button>
       <button type="button" disabled={busy} onClick={onCancel} className="px-1 text-gray-500 hover:underline">
         Cancel
@@ -83,6 +87,7 @@ export default function ThreadClientLink({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const boxRef = useRef<HTMLDivElement | null>(null);
+  const chipRef = useRef<HTMLButtonElement | null>(null);
   const { id: threadId, client_id: clientId } = thread;
   const linkedName = thread.client_name || 'Pipeline card';
 
@@ -99,7 +104,9 @@ export default function ThreadClientLink({
       if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      chipRef.current?.focus();
     };
     document.addEventListener('mousedown', onDown);
     document.addEventListener('keydown', onKey);
@@ -152,7 +159,10 @@ export default function ThreadClientLink({
         is_lead: r.thread.is_lead,
       });
       setOpen(false);
+      chipRef.current?.focus();
     } catch (e) {
+      // The conversation may have moved: do not leave an outdated choice on screen.
+      setPicked(null);
       setError(linkError(e, target ? 'Could not link this conversation.' : 'Could not unlink this conversation.'));
     } finally {
       setBusy(false);
@@ -162,6 +172,7 @@ export default function ThreadClientLink({
   return (
     <div ref={boxRef} className="relative">
       <button
+        ref={chipRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="dialog"
@@ -224,9 +235,9 @@ export default function ThreadClientLink({
                 className="w-full rounded-md border border-gray-300/70 bg-white px-2 py-1.5 text-xs text-gray-900 focus:border-primary-500 focus:outline-none dark:border-white/15 dark:bg-white/5 dark:text-gray-100"
               />
               <div className="mt-1 max-h-64 overflow-y-auto">
-                {results === null ? <p className="px-2 py-1.5 text-xs text-gray-500">Searching…</p> : null}
+                {results === null ? <p role="status" className="px-2 py-1.5 text-xs text-gray-500">Searching…</p> : null}
                 {results?.length === 0 && !error ? (
-                  <p className="px-2 py-1.5 text-xs text-gray-500">
+                  <p role="status" className="px-2 py-1.5 text-xs text-gray-500">
                     {query.trim() ? 'Nobody on the Pipeline matches.' : 'No likely match. Search for them above.'}
                   </p>
                 ) : null}
@@ -253,7 +264,7 @@ export default function ThreadClientLink({
               </div>
             </>
           )}
-          {error ? <p className="px-2 py-1 text-[11px] text-red-600 dark:text-red-400">{error}</p> : null}
+          {error ? <p role="alert" className="px-2 py-1 text-[11px] text-red-600 dark:text-red-400">{error}</p> : null}
         </div>
       ) : null}
     </div>

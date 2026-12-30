@@ -3281,16 +3281,19 @@ class ApiClient {
 
   /**
    * Put a conversation on an existing lead or client, or take it off its card with null.
-   * mergeCard is the card it sits on now, to be folded into clientId and removed.
+   * mergeCard is the card it sits on now, to be folded into clientId and removed. The server
+   * refuses (409) when the conversation has moved since, so no other card is removed.
    */
   async setInstagramThreadClient(threadId: string, clientId: string | null, opts: { mergeCard?: string | null } = {}) {
     const response = await this.client.put(`/instagram-dm/inbox/threads/${encodeURIComponent(threadId)}/client`, {
       client_id: clientId,
-      merge_current_card: !!opts.mergeCard,
+      merge_card_id: opts.mergeCard ?? null,
     });
     const data = response.data as { thread: import('@/types/instagramInbox').InboxThread; cards_merged: boolean };
     invalidateClientsListCache();
     if (data.cards_merged && opts.mergeCard) {
+      cache.deleteByPrefix(`client_payments_${clientId}_`);
+      cache.deleteByPrefix(`client_payments_${opts.mergeCard}_`);
       // Loaded on demand: pipelineStore imports this file.
       const store = await import('@/lib/pipelineStore');
       store.removePipelineClient(opts.mergeCard);

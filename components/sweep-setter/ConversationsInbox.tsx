@@ -875,7 +875,7 @@ function ThreadTags({
     setError(null);
     try {
       const t = await apiClient.setInstagramThreadStage(thread.id, stage);
-      onChange({ stage: t.stage, client_id: t.client_id });
+      onChange({ stage: t.stage, client_id: t.client_id, client_name: t.client_name });
     } catch (e) {
       setError(apiError(e, 'Could not move the lead in the pipeline.'));
     } finally {
@@ -1121,7 +1121,12 @@ function LeadToggle({ thread, onChange }: { thread: InboxThread; onChange: (patc
     setNote(null);
     try {
       const r = await apiClient.setInstagramThreadLead(thread.id, isLead);
-      onChange({ is_lead: r.thread.is_lead, client_id: r.thread.client_id, stage: r.thread.stage });
+      onChange({
+        is_lead: r.thread.is_lead,
+        client_id: r.thread.client_id,
+        client_name: r.thread.client_name,
+        stage: r.thread.stage,
+      });
       if (r.card_removed) setNote('Removed from Pipeline.');
       else if (r.card_kept_reason) setNote(`Pipeline card kept because ${r.card_kept_reason}; this chat is no longer linked to it.`);
     } catch (e) {
@@ -1629,7 +1634,8 @@ export default function ConversationsInbox({
 
   const onSent = useCallback(
     (m: InboxThreadDetail['messages'][number]) => {
-      setDetail((d) => (d ? { ...d, messages: [...d.messages, m] } : d));
+      // The open chat may have changed while the message was sending.
+      setDetail((d) => (d && d.thread.id === selected ? { ...d, messages: [...d.messages, m] } : d));
       if (selected) {
         patchThread(selected, {
           last_direction: 'outbound',

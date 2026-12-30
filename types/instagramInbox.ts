@@ -74,6 +74,8 @@ export interface LinkCandidate {
 /** The conversations on one pipeline card. */
 export interface ClientThreads {
   linked: InboxThread[];
+  /** The card has more conversations than are listed. */
+  more_linked: boolean;
   /** Likely theirs, offered while none is linked. */
   suggestions: InboxThread[];
   has_conversations: boolean;
