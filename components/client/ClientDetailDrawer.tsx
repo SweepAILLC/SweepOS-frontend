@@ -708,6 +708,8 @@ export default function ClientDetailDrawer({
       }
     } catch (error: unknown) {
       updateQueuedClient(previous);
+      // Right away, so an edit that waited for the move is not compared with the new stage.
+      if (openClientId.current === previous.id) serverClient.current = previous;
       onClientSaved?.(previous);
       console.error('Failed to advance client stage:', error);
       const detail =
