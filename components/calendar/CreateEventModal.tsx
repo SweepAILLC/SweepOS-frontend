@@ -5,6 +5,8 @@ import ClientSearchCombobox from '@/components/client/ClientSearchCombobox';
 import { deduplicateClientsForAssign } from '@/lib/clientBoardSearch';
 import { moveErrorMessage } from '@/lib/calendarMove';
 import type { Client } from '@/types/client';
+import EventColorPicker from '@/components/calendar/EventColorPicker';
+import { timeZoneLabel } from '@/lib/timeZone';
 
 export type NewEventDraft = { start: Date; end: Date };
 
@@ -31,6 +33,7 @@ export default function CreateEventModal({
   const [end, setEnd] = useState('');
   const [clientId, setClientId] = useState('');
   const [isSalesCall, setIsSalesCall] = useState(false);
+  const [color, setColor] = useState<string | null>(null);
   const [clients, setClients] = useState<Client[]>([]);
   const [clientsLoading, setClientsLoading] = useState(false);
   const [clientsLoaded, setClientsLoaded] = useState(false);
@@ -45,6 +48,7 @@ export default function CreateEventModal({
     setEnd(toLocalInput(draft.end));
     setClientId('');
     setIsSalesCall(false);
+    setColor(null);
     setError(null);
   }, [draft]);
 
@@ -78,6 +82,7 @@ export default function CreateEventModal({
         end: endDate.toISOString(),
         clientId: clientId || undefined,
         isSalesCall,
+        color,
       });
       onCreated(event);
     } catch (err) {
@@ -145,6 +150,13 @@ export default function CreateEventModal({
                         className="w-full rounded-md px-3 py-2 glass-input"
                       />
                     </label>
+                  </div>
+                  <p className="-mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    Times in {timeZoneLabel(undefined, start ? new Date(start) : new Date())}
+                  </p>
+                  <div>
+                    <span className="mb-1 block font-medium text-gray-700 dark:text-gray-300">Colour</span>
+                    <EventColorPicker value={color} onChange={setColor} disabled={saving} />
                   </div>
                   <ClientSearchCombobox
                     clients={clients}

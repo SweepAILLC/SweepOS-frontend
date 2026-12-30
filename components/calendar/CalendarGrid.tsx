@@ -19,6 +19,8 @@ import { CALENDAR_BOOKINGS_UPDATED_EVENT } from '@/lib/cache';
 import EventDetailsModal from '@/components/calendar/EventDetailsModal';
 import CalcomMoveConfirm, { type PendingCalcomMove } from '@/components/calendar/CalcomMoveConfirm';
 import CreateEventModal, { type NewEventDraft } from '@/components/calendar/CreateEventModal';
+import { CALENDAR_EVENT_COLORS, customColorHex } from '@/lib/calendarColors';
+import { timeZoneLabel } from '@/lib/timeZone';
 import { calcomMoveBlockReason, isMovableBooking, moveErrorMessage } from '@/lib/calendarMove';
 
 type GridView = 'week' | 'month';
@@ -57,7 +59,12 @@ function toEvent(row: CalendarEventRow): EventInput | null {
     title: who && who !== what ? `${who} · ${what}` : what,
     start: row.start_time,
     end: row.end_time || undefined,
-    classNames: [kindClass(row), isDetailable(row) ? 'sweep-ev-clickable' : '', movable ? 'sweep-ev-movable' : ''],
+    classNames: [
+      // Class (not inline style) so a colour change re-renders an event FullCalendar keeps mounted.
+      customColorHex(row) ? `sweep-ev-color-${row.color}` : kindClass(row),
+      isDetailable(row) ? 'sweep-ev-clickable' : '',
+      movable ? 'sweep-ev-movable' : '',
+    ],
     startEditable: movable,
     durationEditable: false,
     extendedProps: { row },
@@ -80,6 +87,12 @@ function onEventDidMount(arg: EventMountArg) {
   if (!row) return; // the placeholder FullCalendar draws while a new range is dragged out
   arg.el.title = `${arg.event.title} · ${PROVIDER_LABEL[row.provider]}`;
 }
+
+/** One rule per palette colour: tinted fill, solid accent bar. */
+const CUSTOM_COLOR_CSS = CALENDAR_EVENT_COLORS.map(
+  (c) =>
+    `.sweep-calendar .fc-event.sweep-ev-color-${c.key} { background: ${c.hex}3d; border-left-color: ${c.hex} !important; color: inherit; }`
+).join('\n');
 
 export default function CalendarGrid({ view }: { view: GridView }) {
   const calendarRef = useRef<FullCalendar | null>(null);
@@ -300,7 +313,10 @@ export default function CalendarGrid({ view }: { view: GridView }) {
         <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-slate-400" />Check-in</span>
         <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-amber-500" />No-show</span>
         <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm border border-dashed border-gray-400" />Cancelled</span>
-        {loading ? <span className="ml-auto animate-pulse">Loading…</span> : null}
+        <span className="ml-auto" title="Times are shown in your browser's time zone">
+          {loading ? <span className="mr-2 animate-pulse">Loading…</span> : null}
+          Times in {timeZoneLabel()}
+        </span>
       </div>
       <FullCalendar
         ref={calendarRef}
@@ -504,6 +520,8 @@ export default function CalendarGrid({ view }: { view: GridView }) {
           display: none;
         }
       `}</style>
+      {/* Rules built from the fixed palette (no user input reaches this text). */}
+      <style>{CUSTOM_COLOR_CSS}</style>
     </div>
   );
 }

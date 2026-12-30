@@ -33,6 +33,7 @@ const WHEN: Intl.DateTimeFormatOptions = {
   day: 'numeric',
   hour: 'numeric',
   minute: '2-digit',
+  timeZoneName: 'short',
 };
 
 export function formatMoveTime(value: Date | string): string {

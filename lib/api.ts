@@ -1316,6 +1316,8 @@ export interface CalendarSyncedBookingRow {
 /** Row from GET /integrations/calendar/events: same shape as synced bookings, manual check-ins included. */
 export type CalendarEventRow = Omit<CalendarSyncedBookingRow, 'provider'> & {
   provider: CalendarSyncedBookingRow['provider'] | 'manual';
+  /** Palette key for a custom (manual) event; null = default colours. */
+  color?: string | null;
 };
 
 /** Row from GET /integrations/calendar/trend-summary (scoped DB aggregates). */
@@ -3634,13 +3636,21 @@ class ApiClient {
     end: string;
     clientId?: string;
     isSalesCall?: boolean;
+    color?: string | null;
   }) {
     const response = await this.client.post('/integrations/calendar/events', {
       title: input.title,
       start: input.start,
       end: input.end,
+      ...(input.color ? { color: input.color } : {}),
       ...(input.clientId ? { client_id: input.clientId, is_sales_call: Boolean(input.isSalesCall) } : {}),
     });
+    return response.data as { event: CalendarEventRow };
+  }
+
+  /** Set or clear (null) a custom event's colour. */
+  async setCalendarEventColor(checkInId: string, color: string | null) {
+    const response = await this.client.patch(`/integrations/calendar/events/${checkInId}/color`, { color });
     return response.data as { event: CalendarEventRow };
   }
 

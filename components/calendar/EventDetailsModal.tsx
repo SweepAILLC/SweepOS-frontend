@@ -5,6 +5,8 @@ import CalcomMoveConfirm, { type PendingCalcomMove } from '@/components/calendar
 import { calcomMoveBlockReason, isMovableBooking, moveErrorMessage } from '@/lib/calendarMove';
 import { CalComBooking, CalendlyScheduledEvent } from '@/types/integration';
 import CalendarStatusBadge from './CalendarStatusBadge';
+import EventColorPicker from '@/components/calendar/EventColorPicker';
+import { timeInZone, timeZoneLabel, viewerTimeZone } from '@/lib/timeZone';
 import {
   calendarStatusBadgeClass,
   displayStatusFromCheckInFlags,
@@ -44,6 +46,9 @@ type ManualCheckIn = {
   event_id?: string;
   event_uri?: string | null;
   calcom_uid?: string | null;
+  color?: string | null;
+  attendee_time_zone?: string | null;
+  host_time_zone?: string | null;
 };
 
 export default function EventDetailsModal({
@@ -385,6 +390,25 @@ export default function EventDetailsModal({
     }
   };
 
+  const [colorSaving, setColorSaving] = useState(false);
+  const [colorError, setColorError] = useState<string | null>(null);
+  const changeColor = async (next: string | null) => {
+    if (!manualCheckIn || manualCheckIn.provider !== 'manual') return;
+    const before = manualCheckIn.color ?? null;
+    setColorError(null);
+    setColorSaving(true);
+    setManualCheckIn({ ...manualCheckIn, color: next });
+    try {
+      await apiClient.setCalendarEventColor(manualCheckIn.id, next);
+      onSalesUpdated?.();
+    } catch (err) {
+      setManualCheckIn((cur) => (cur ? { ...cur, color: before } : cur));
+      setColorError(moveErrorMessage(err));
+    } finally {
+      setColorSaving(false);
+    }
+  };
+
   const formatDateTime = (dateString: string) => {
     try {
       const date = new Date(dateString);
@@ -394,7 +418,8 @@ export default function EventDetailsModal({
         year: 'numeric',
         hour: 'numeric',
         minute: '2-digit',
-        hour12: true
+        hour12: true,
+        timeZoneName: 'short'
       });
     } catch {
       return dateString;
@@ -906,6 +931,52 @@ export default function EventDetailsModal({
                         </div>
                       </>
                     )}
+                    {(() => {
+                      const startIso =
+                        (checkInId && manualCheckIn?.start_time) ||
+                        (provider === 'calcom' ? booking?.startTime : provider === 'manual' ? manualCheckIn?.start_time : event?.start_time) ||
+                        null;
+                      const at = startIso ? new Date(String(startIso)) : new Date();
+                      const viewer = viewerTimeZone();
+                      const attendeeTz =
+                        manualCheckIn?.attendee_time_zone ||
+                        (Array.isArray(booking?.attendees) ? (booking!.attendees[0] as { timeZone?: string } | undefined)?.timeZone : null) ||
+                        null;
+                      const attendeeTime =
+                        attendeeTz && attendeeTz !== viewer && startIso ? timeInZone(String(startIso), attendeeTz) : null;
+                      return (
+                        <>
+                          <div className="flex justify-between gap-3">
+                            <span className="text-gray-500 dark:text-gray-400">Time Zone:</span>
+                            <span className="text-right text-gray-900 dark:text-gray-100">{timeZoneLabel(viewer, at)}</span>
+                          </div>
+                          {attendeeTz ? (
+                            <div className="flex justify-between gap-3">
+                              <span className="text-gray-500 dark:text-gray-400">Attendee&apos;s Time:</span>
+                              <span className="text-right text-gray-900 dark:text-gray-100">
+                                {attendeeTime ? `${attendeeTime} · ` : ''}
+                                {timeZoneLabel(attendeeTz, at)}
+                              </span>
+                            </div>
+                          ) : null}
+                        </>
+                      );
+                    })()}
+                    {manualCheckIn?.provider === 'manual' ? (
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-gray-500 dark:text-gray-400">Colour:</span>
+                        <div className="flex flex-col items-end gap-1">
+                          <EventColorPicker
+                            value={manualCheckIn.color ?? null}
+                            onChange={(c) => void changeColor(c)}
+                            disabled={colorSaving}
+                          />
+                          {colorError ? (
+                            <span role="alert" className="text-xs text-red-600 dark:text-red-400">{colorError}</span>
+                          ) : null}
+                        </div>
+                      </div>
+                    ) : null}
                     {/* Status: cancelled / no-show / confirmed (Cal.com and Calendly) */}
                     <div className="flex justify-between items-start gap-2">
                       <span className="text-gray-500 dark:text-gray-400">Status:</span>
@@ -1061,6 +1132,9 @@ export default function EventDetailsModal({
                               <div key={idx} className="text-gray-900 dark:text-gray-100">
                                 {attendee.name || attendee.email}
                                 {attendee.email && attendee.name && ` (${attendee.email})`}
+                                {attendee.timeZone ? (
+                                  <span className="ml-1 text-xs text-gray-500 dark:text-gray-400">· {timeZoneLabel(attendee.timeZone)}</span>
+                                ) : null}
                                 {attendee.absent === true && (
                                   <span className="ml-2 text-xs text-amber-600 dark:text-amber-400 font-medium">No-show</span>
                                 )}

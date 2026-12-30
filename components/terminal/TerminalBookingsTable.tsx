@@ -72,7 +72,15 @@ export default function TerminalBookingsTable() {
     }
   }, [showManualBookingModal]);
 
-  const formatDateTime = (dateString: string) => new Date(dateString).toLocaleString();
+  const formatDateTime = (dateString: string) =>
+    new Date(dateString).toLocaleString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZoneName: 'short',
+    });
 
   const isUrl = (str: string | undefined): boolean => {
     if (!str) return false;
