@@ -28,7 +28,7 @@ interface ClientProfileRailProps {
   formData: ClientProfileFormData;
   setFormData: React.Dispatch<React.SetStateAction<ClientProfileFormData>>;
   fieldBlurSave: () => void;
-  saveClientFields: (data?: ClientProfileFormData) => Promise<void>;
+  saveClientFields: (data?: ClientProfileFormData) => Promise<unknown>;
   isLead: boolean;
   followUpBar: LeadFollowUpBar | null;
   payments: ClientPaymentsResponse | null;
