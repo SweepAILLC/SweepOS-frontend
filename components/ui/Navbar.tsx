@@ -479,6 +479,7 @@ export default function Navbar({
         {showProgram && navGroup(PROGRAM_GROUP)}
         {shouldShowTab('terminal') && navItem('terminal', 'Home', ICON_PATHS.home)}
         {shouldShowTab('pipeline') && navItem('pipeline', 'Pipeline', ICON_PATHS.pipeline)}
+        {shouldShowTab('calendar') && navItem('calendar', 'Calendar', ICON_PATHS.bookCall)}
         {navGroup(SALES_GROUP)}
         {navGroup(MARKETING_GROUP)}
         {shouldShowTab('automations') &&

@@ -2,13 +2,13 @@
 
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 import TerminalUnifiedTrendChart from '@/components/terminal/TerminalUnifiedTrendChart';
 import HomeKpiSnapshot from '@/components/terminal/HomeKpiSnapshot';
 import UpcomingAppointmentsList from '@/components/terminal/UpcomingAppointmentsList';
 import TerminalKpiRow from '@/components/terminal/TerminalKpiRow';
 import TerminalFinanceCollapsibles from '@/components/terminal/TerminalFinanceCollapsibles';
-import TerminalBookingsTable from '@/components/terminal/TerminalBookingsTable';
 import Tabs from '@/components/ui/primitives/Tabs';
 import { PremiumReveal } from '@/components/ui/PremiumMotion';
 import { TERMINAL_STAGGER } from '@/lib/premiumMotion';
@@ -42,11 +42,10 @@ interface TerminalDashboardProps {
   canOpenSales?: boolean;
 }
 
-/** Home is three sections under one date range, so no single screen runs thousands of pixels. */
+/** Home is two sections under one date range (bookings live in the Calendar tab), so no single screen runs thousands of pixels. */
 const HOME_SECTIONS: ReadonlyArray<{ key: HomeSub; label: string }> = [
   { key: 'overview', label: 'Overview' },
   { key: 'money', label: 'Money' },
-  { key: 'bookings', label: 'Bookings' },
 ];
 
 export default function TerminalDashboard({ canOpenSales = false }: TerminalDashboardProps) {
@@ -187,13 +186,12 @@ export default function TerminalDashboard({ canOpenSales = false }: TerminalDash
                           · not date-filtered
                         </span>
                       </h3>
-                      <button
-                        type="button"
-                        onClick={() => openSection('bookings')}
+                      <Link
+                        href="/?tab=calendar"
                         className="text-xs font-medium text-primary-600 hover:underline dark:text-primary-400"
                       >
-                        All bookings
-                      </button>
+                        Open calendar
+                      </Link>
                     </div>
                     <div className="min-h-0 flex-1 overflow-y-auto">
                       <UpcomingAppointmentsList />
@@ -221,9 +219,6 @@ export default function TerminalDashboard({ canOpenSales = false }: TerminalDash
           {isMounted('money') && <TerminalFinanceCollapsibles />}
         </div>
 
-        <div id="home-panel-bookings" role="tabpanel" aria-labelledby="home-tab-bookings" hidden={section !== 'bookings'} className="min-w-0">
-          {isMounted('bookings') && <TerminalBookingsTable />}
-        </div>
       </div>
     </TerminalCalendarProvider>
     </DateRangeProvider>

@@ -20,6 +20,7 @@ export const BOTTOM_NAV_TAB_IDS: TabId[] = [
 export const MAIN_NAV_TAB_IDS: TabId[] = [
   'terminal',
   'pipeline',
+  'calendar',
   'funnels',
   'content_studio',
   'call_library',
@@ -41,6 +42,7 @@ export const ORG_TOGGLEABLE_TAB_IDS: TabId[] = [
 export const ALWAYS_ON_TAB_IDS: TabId[] = [
   'terminal',
   'pipeline',
+  'calendar',
   'funnels',
   'call_library',
   'intelligence',

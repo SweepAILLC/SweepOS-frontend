@@ -1313,6 +1313,11 @@ export interface CalendarSyncedBookingRow {
   calcom_uid: string | null;
 }
 
+/** Row from GET /integrations/calendar/events: same shape as synced bookings, manual check-ins included. */
+export type CalendarEventRow = Omit<CalendarSyncedBookingRow, 'provider'> & {
+  provider: CalendarSyncedBookingRow['provider'] | 'manual';
+};
+
 /** Row from GET /integrations/calendar/trend-summary (scoped DB aggregates). */
 export interface CalendarTrendSummary {
   upcoming_count: number;
@@ -3605,6 +3610,21 @@ class ApiClient {
       3,
       2000
     );
+  }
+
+  /** Every booking overlapping [start, end) for the Calendar tab (range capped at 62 days). */
+  async getCalendarEvents(start: string, end: string) {
+    const response = await this.client.get('/integrations/calendar/events', {
+      params: { start, end },
+      timeout: 60000,
+    });
+    return response.data as {
+      server_time: string;
+      start: string;
+      end: string;
+      truncated: boolean;
+      events: CalendarEventRow[];
+    };
   }
 
   async getCalendlyEventTypes(params?: {
