@@ -142,6 +142,7 @@ export default function CalendarGrid({ view }: { view: GridView }) {
         height="auto"
         expandRows
         nowIndicator
+        allDaySlot={false}
         firstDay={1}
         slotDuration="00:30:00"
         snapDuration="00:15:00"
@@ -245,6 +246,12 @@ export default function CalendarGrid({ view }: { view: GridView }) {
         }
         .sweep-calendar .fc-event .fc-event-title {
           font-weight: 500;
+        }
+        .sweep-calendar .fc .fc-timegrid-slot {
+          height: 2.5rem;
+        }
+        .sweep-calendar .fc-timegrid-event .fc-event-main {
+          padding: 2px 4px;
         }
         .sweep-calendar .fc-daygrid-event-dot {
           display: none;
