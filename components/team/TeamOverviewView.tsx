@@ -368,9 +368,10 @@ export default function TeamOverviewView({
 
       {hasTeam && data?.dm_counted_since ? (
         <p className="text-xs text-gray-600 dark:text-gray-300">
-          Instagram DMs are counted for the whole account since{' '}
-          {parseYmd(data.dm_counted_since).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, not per
-          setter. Setter cards show only DM numbers logged by hand.
+          From{' '}
+          {parseYmd(data.dm_counted_since).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, Instagram
+          DMs in this period were counted for the whole account, not per setter. Outreach and reply numbers below are only
+          those logged by hand.
         </p>
       ) : null}
 

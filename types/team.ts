@@ -71,7 +71,7 @@ export interface TeamOverviewResponse {
   pace: number;
   required_weekdays: number[];
   members: TeamOverviewMember[];
-  /** Instagram DMs are counted for the whole account from this day, not per setter. */
+  /** First day of the period whose Instagram DMs were counted for the whole account, not per setter. */
   dm_counted_since?: string | null;
 }
 
