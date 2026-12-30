@@ -5,7 +5,7 @@ import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
-import type { DatesSetArg, EventClickArg, EventContentArg, EventInput } from '@fullcalendar/core';
+import type { DatesSetArg, EventClickArg, EventInput, EventMountArg } from '@fullcalendar/core';
 import { apiClient, type CalendarEventRow } from '@/lib/api';
 import { CALENDAR_BOOKINGS_UPDATED_EVENT } from '@/lib/cache';
 import EventDetailsModal from '@/components/calendar/EventDetailsModal';
@@ -48,19 +48,10 @@ function toEvent(row: CalendarEventRow): EventInput | null {
   };
 }
 
-function renderEvent(arg: EventContentArg) {
+/** Hover title with the provider. Plain DOM: React chip content makes FullCalendar call flushSync on unmount. */
+function onEventDidMount(arg: EventMountArg) {
   const row = arg.event.extendedProps.row as CalendarEventRow;
-  const isMonth = arg.view.type === 'dayGridMonth';
-  return (
-    <div
-      className="flex min-w-0 items-center gap-1 overflow-hidden px-1 text-[11px] leading-tight"
-      title={`${arg.event.title} · ${PROVIDER_LABEL[row.provider]}`}
-    >
-      {isMonth && arg.timeText ? <span className="shrink-0 opacity-80">{arg.timeText}</span> : null}
-      <span className="truncate font-medium">{arg.event.title}</span>
-      {!isMonth && arg.timeText ? <span className="sr-only">{arg.timeText}</span> : null}
-    </div>
-  );
+  arg.el.title = `${arg.event.title} · ${PROVIDER_LABEL[row.provider]}`;
 }
 
 export default function CalendarGrid({ view }: { view: GridView }) {
@@ -160,7 +151,7 @@ export default function CalendarGrid({ view }: { view: GridView }) {
         dayMaxEvents={3}
         eventDisplay="block"
         events={events}
-        eventContent={renderEvent}
+        eventDidMount={onEventDidMount}
         eventClick={onEventClick}
         datesSet={onDatesSet}
         editable={false}
@@ -246,8 +237,17 @@ export default function CalendarGrid({ view }: { view: GridView }) {
           opacity: 0.6;
           text-decoration: line-through;
         }
-        .sweep-calendar .fc-event .fc-event-main {
+        .sweep-calendar .fc-event .fc-event-main,
+        .sweep-calendar .fc-event .fc-event-time,
+        .sweep-calendar .fc-event .fc-event-title {
           color: inherit;
+          font-size: 11px;
+        }
+        .sweep-calendar .fc-event .fc-event-title {
+          font-weight: 500;
+        }
+        .sweep-calendar .fc-daygrid-event-dot {
+          display: none;
         }
       `}</style>
     </div>
