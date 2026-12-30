@@ -28,6 +28,8 @@ export interface InboxThread {
   /** Pipeline stage tag, read from the linked client's pipeline column. */
   stage: InboxStage | null;
   client_id: string | null;
+  /** Name on the linked pipeline card. */
+  client_name?: string | null;
   tags: string[];
   /** The lead wrote last and nobody in the workspace has opened the thread since. */
   unread: boolean;
@@ -56,6 +58,27 @@ export interface LeadToggleResult {
   card_removed: boolean;
   /** The card was kept (only unlinked) because it holds real history. */
   card_kept_reason: string | null;
+}
+
+/** A lead or client a conversation can be linked to. */
+export interface LinkCandidate {
+  id: string;
+  name: string;
+  email: string | null;
+  instagram: string | null;
+  lifecycle_state: string;
+  /** Why it is suggested; null for a plain search hit. */
+  match: 'instagram' | 'email' | 'name' | null;
+}
+
+/** The conversations on one pipeline card. */
+export interface ClientThreads {
+  linked: InboxThread[];
+  /** The card has more conversations than are listed. */
+  more_linked: boolean;
+  /** Likely theirs, offered while none is linked. */
+  suggestions: InboxThread[];
+  has_conversations: boolean;
 }
 
 export type ReplyWindow = 'open' | 'human_agent' | 'closed';

@@ -43,6 +43,7 @@ import type { BrevoStatus } from '@/types/integration';
 import { STRIPE_DATA_UPDATED_EVENT, TERMINAL_CLIENTS_UPDATED_EVENT, invalidateStripeAndTerminalAfterWebhook } from '@/lib/cache';
 import {
   getPipelineClients,
+  mergeClientRow,
   patchPipelineClient,
   removePipelineClient,
   setPipelineClients,
@@ -63,39 +64,6 @@ import ClientGridView from './ClientGridView';
 function clientSourceKey(client: Client): string {
   if (client.source_funnel_id) return `funnel:${client.source_funnel_id}`;
   return client.source_channel === 'paid' ? 'paid' : 'organic';
-}
-
-function mergeClientRow(existing: Client, incoming: Client): Client {
-  const incomingMs = incoming.updated_at ? Date.parse(incoming.updated_at) : 0;
-  const existingMs = existing.updated_at ? Date.parse(existing.updated_at) : 0;
-  const incomingIsStale =
-    incomingMs > 0 && existingMs > 0 && incomingMs < existingMs;
-
-  // Skip undefined so optimistic patches don't wipe fields they didn't set
-  // (e.g. program_end_date: undefined clearing a saved end date).
-  const incomingDefined = Object.fromEntries(
-    Object.entries(incoming).filter(([, value]) => value !== undefined),
-  ) as Partial<Client>;
-
-  const merged: Client = {
-    ...existing,
-    ...incomingDefined,
-    offer_enrollment:
-      'offer_enrollment' in incoming ? incoming.offer_enrollment : existing.offer_enrollment,
-    meta: 'meta' in incoming ? incoming.meta : existing.meta,
-  };
-  // Only the board list sends booked_call; single-client responses carry null. Keep the
-  // known call while the card is still Booked.
-  if (!incoming.booked_call && merged.lifecycle_state === 'booked') {
-    merged.booked_call = existing.booked_call ?? null;
-  }
-
-  // Avoid a slower PATCH (e.g. program clear while still dead) overwriting a newer column move.
-  if (incomingIsStale && incoming.lifecycle_state !== existing.lifecycle_state) {
-    merged.lifecycle_state = existing.lifecycle_state;
-  }
-
-  return merged;
 }
 
 const LIFECYCLE_MERGE_PRIORITY: Record<string, number> = {
@@ -694,7 +662,10 @@ export default function ClientKanbanBoard({
         return next;
       });
       setSelectedClient((sel) =>
-        sel?.id === normalized.id ? mergeClientRow(sel, normalized) : sel,
+        // The board row can hold a sales call that this response leaves out.
+        sel?.id === normalized.id
+          ? mergeClientRow(sel, { ...normalized, booked_call: merged.booked_call })
+          : sel,
       );
       patchPipelineClient(merged);
       if (column) onClientLifecycleChanged?.(column);
@@ -988,7 +959,6 @@ export default function ClientKanbanBoard({
     applyClientUpdate({
       ...client,
       dialed_at: next,
-      updated_at: new Date().toISOString(),
     });
     try {
       const updated = await apiClient.updateClient(client.id, { dialed_at: next });
@@ -1005,7 +975,7 @@ export default function ClientKanbanBoard({
       ? nextAccountPin(client, callInsightTags[client.id]?.tags)
       : nextPriorityPin(client);
     const previous = client;
-    applyClientUpdate({ ...client, lead_priority_override: next, updated_at: new Date().toISOString() });
+    applyClientUpdate({ ...client, lead_priority_override: next });
     try {
       const updated = await apiClient.updateClient(client.id, { lead_priority_override: next });
       if (updated) applyClientUpdate(withNormalizedLifecycle(updated));
@@ -1029,7 +999,6 @@ export default function ClientKanbanBoard({
       ...client,
       source_channel: channel.source_channel,
       source_funnel_id: channel.source_funnel_id,
-      updated_at: new Date().toISOString(),
     });
     try {
       const updated = await apiClient.updateClient(client.id, {

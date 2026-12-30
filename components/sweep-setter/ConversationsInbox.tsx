@@ -20,11 +20,12 @@ import type { SweepSetterStatus } from '@/types/sweepSetter';
 import type { TeamMember } from '@/types/team';
 import { CopilotPanel, PlaybookDrawer, SuggestionChips, useThreadCopilot } from './ConversationCopilot';
 import type { ThreadCopilotState } from './ConversationCopilot';
+import ThreadClientLink from './ThreadClientLink';
 
 const PAGE = 50;
 const STATS_DAYS = 30;
 /** Background refresh of the open thread and of the list (new DMs arrive by webhook within seconds). */
-const THREAD_POLL_MS = 8_000;
+export const THREAD_POLL_MS = 8_000;
 /** Width of the copilot column on wide screens, in px. */
 const COPILOT_WIDTH = 320;
 const LIST_POLL_MS = 20_000;
@@ -119,7 +120,7 @@ const MEDIA_LABEL: Record<string, string> = {
 
 /** The newest page from a poll, merged into what is open: older pages the user loaded stay,
  * messages filled in since (repaired attachments) are replaced, new ones are added. */
-function mergeNewest(prev: InboxThreadDetail, page: InboxThreadDetail): InboxThreadDetail {
+export function mergeNewest(prev: InboxThreadDetail, page: InboxThreadDetail): InboxThreadDetail {
   const fresh = new Map(page.messages.map((m) => [m.id, m]));
   let changed = false;
   const messages = prev.messages.map((m) => {
@@ -256,7 +257,7 @@ function StageTagFilter({
   );
 }
 
-function previewText(t: InboxThread): string {
+export function previewText(t: InboxThread): string {
   if (t.last_message_preview) return t.last_message_preview;
   return (t.last_message_type && MEDIA_LABEL[t.last_message_type]) || 'Attachment';
 }
@@ -467,7 +468,7 @@ function apiError(e: unknown, fallback: string): string {
   return typeof detail === 'string' ? detail : fallback;
 }
 
-function ago(iso: string | null): string {
+export function ago(iso: string | null): string {
   if (!iso) return '';
   const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
   if (mins < 1) return 'now';
@@ -550,7 +551,7 @@ function SetterBanner({
 }
 
 /** The org's members, who is signed in, and whether they can assign anyone (admin/owner). */
-interface InboxTeam {
+export interface InboxTeam {
   members: TeamMember[];
   byId: Record<string, TeamMember>;
   /** Display name, with the email added when two members share a name. */
@@ -559,7 +560,28 @@ interface InboxTeam {
   isAdmin: boolean;
 }
 
-const EMPTY_TEAM: InboxTeam = { members: [], byId: {}, labels: {}, meId: null, isAdmin: false };
+export const EMPTY_TEAM: InboxTeam = { members: [], byId: {}, labels: {}, meId: null, isAdmin: false };
+
+export async function loadInboxTeam(): Promise<InboxTeam> {
+  try {
+    const [members, me] = await Promise.all([apiClient.getTeamMembers(), apiClient.getCurrentUser()]);
+    const meId = (me as { id?: string | null } | null)?.id ? String((me as { id: string }).id) : null;
+    const byId = Object.fromEntries(members.map((m) => [m.user_id, m]));
+    const role = meId ? byId[meId]?.access_role : undefined;
+    return { members, byId, labels: memberLabels(members), meId, isAdmin: role === 'admin' || role === 'owner' };
+  } catch {
+    return EMPTY_TEAM;
+  }
+}
+
+export async function loadInboxTags(): Promise<string[]> {
+  try {
+    const r = await apiClient.getInstagramInboxTags();
+    return Array.from(new Set([...DEFAULT_TAGS, ...r.tags]));
+  } catch {
+    return DEFAULT_TAGS;
+  }
+}
 
 function memberLabels(members: TeamMember[]): Record<string, string> {
   const counts: Record<string, number> = {};
@@ -853,7 +875,7 @@ function ThreadTags({
     setError(null);
     try {
       const t = await apiClient.setInstagramThreadStage(thread.id, stage);
-      onChange({ stage: t.stage, client_id: t.client_id });
+      onChange({ stage: t.stage, client_id: t.client_id, client_name: t.client_name });
     } catch (e) {
       setError(apiError(e, 'Could not move the lead in the pipeline.'));
     } finally {
@@ -982,7 +1004,7 @@ function Composer({
 }: {
   thread: InboxThread;
   setterLive: boolean;
-  onSent: (m: InboxThreadDetail['messages'][number]) => void;
+  onSent: (m: InboxThreadDetail['messages'][number], body: string) => void;
   text: string;
   setText: (v: string) => void;
   copilot: ThreadCopilotState;
@@ -1021,8 +1043,7 @@ function Composer({
     setError(null);
     try {
       const m = await apiClient.sendInstagramDm(thread.id, body);
-      setText('');
-      onSent(m);
+      onSent(m, body);
     } catch (e) {
       setError(apiError(e, 'Could not send the message.'));
     } finally {
@@ -1099,7 +1120,12 @@ function LeadToggle({ thread, onChange }: { thread: InboxThread; onChange: (patc
     setNote(null);
     try {
       const r = await apiClient.setInstagramThreadLead(thread.id, isLead);
-      onChange({ is_lead: r.thread.is_lead, client_id: r.thread.client_id, stage: r.thread.stage });
+      onChange({
+        is_lead: r.thread.is_lead,
+        client_id: r.thread.client_id,
+        client_name: r.thread.client_name,
+        stage: r.thread.stage,
+      });
       if (r.card_removed) setNote('Removed from Pipeline.');
       else if (r.card_kept_reason) setNote(`Pipeline card kept because ${r.card_kept_reason}; this chat is no longer linked to it.`);
     } catch (e) {
@@ -1167,7 +1193,7 @@ function LeadToggle({ thread, onChange }: { thread: InboxThread; onChange: (patc
   );
 }
 
-function ThreadView({
+export function ThreadView({
   detail,
   loading,
   unavailable = false,
@@ -1181,6 +1207,7 @@ function ThreadView({
   onOpenCopilot,
   onLoadOlder,
   team,
+  inDrawer = false,
 }: {
   detail: InboxThreadDetail | null;
   loading: boolean;
@@ -1196,6 +1223,8 @@ function ThreadView({
   onOpenCopilot: () => void;
   onLoadOlder: () => Promise<void> | void;
   team: InboxTeam;
+  /** Shown inside the client's own drawer: no controls that could remove or swap that client's card. */
+  inDrawer?: boolean;
 }) {
   const endRef = useRef<HTMLDivElement | null>(null);
   const scroller = useRef<HTMLDivElement | null>(null);
@@ -1205,6 +1234,8 @@ function ThreadView({
   const keepFrom = useRef<number | null>(null);
   const lastId = detail?.messages[detail.messages.length - 1]?.id;
   // The reply draft belongs to the thread: switching threads starts a fresh one.
+  const openThreadId = useRef(detail?.thread.id);
+  openThreadId.current = detail?.thread.id;
   const [draft, setDraft] = useState('');
   const threadId = detail?.thread.id;
   useEffect(() => {
@@ -1273,7 +1304,7 @@ function ThreadView({
               </button>
             ) : null}
             {t.is_lead ? <OwnerChip thread={t} team={team} onChange={onThreadChange} /> : null}
-            <LeadToggle thread={t} onChange={onThreadChange} />
+            {inDrawer ? null : <LeadToggle thread={t} onChange={onThreadChange} />}
             {!copilotOpen ? (
               <button
                 type="button"
@@ -1292,6 +1323,11 @@ function ThreadView({
           {t.message_count ? ` · ${t.message_count} messages` : ''}
           {detail.attribution ? <AttributionText attribution={detail.attribution} team={team} /> : null}
         </p>
+        {inDrawer ? null : (
+          <div className="mt-1.5">
+            <ThreadClientLink thread={t} onChange={onThreadChange} />
+          </div>
+        )}
         <ThreadTags
           thread={t}
           knownTags={knownTags}
@@ -1355,8 +1391,9 @@ function ThreadView({
       <Composer
         thread={t}
         setterLive={setterLive}
-        onSent={(m) => {
-          setDraft('');
+        onSent={(m, body) => {
+          // Another chat may be open by now, or a new reply started: clear only what was sent.
+          if (openThreadId.current === t.id) setDraft((d) => (d.trim() === body ? '' : d));
           onSent(m);
         }}
         text={draft}
@@ -1458,20 +1495,10 @@ export default function ConversationsInbox({
       .then(setDm)
       .catch(() => setDm({ connected: false, configured: false, login_type: null, ig_username: null }));
     apiClient.getInstagramInboxStats(STATS_DAYS).then(setStats).catch(() => setStats(null));
-    apiClient
-      .getInstagramInboxTags()
-      .then((r) => setKnownTags(Array.from(new Set([...DEFAULT_TAGS, ...r.tags]))))
-      .catch(() => setKnownTags(DEFAULT_TAGS));
+    void loadInboxTags().then(setKnownTags);
     const saved = window.localStorage.getItem(ASSIGNEE_FILTER_KEY);
     if (saved) setAssigneeFilter(saved);
-    Promise.all([apiClient.getTeamMembers(), apiClient.getCurrentUser()])
-      .then(([members, me]) => {
-        const meId = (me as { id?: string | null } | null)?.id ? String((me as { id: string }).id) : null;
-        const byId = Object.fromEntries(members.map((m) => [m.user_id, m]));
-        const role = meId ? byId[meId]?.access_role : undefined;
-        setTeam({ members, byId, labels: memberLabels(members), meId, isAdmin: role === 'admin' || role === 'owner' });
-      })
-      .catch(() => setTeam(EMPTY_TEAM));
+    void loadInboxTeam().then(setTeam);
   }, []);
 
   // Search as the user types, without a request per keystroke.
@@ -1609,7 +1636,8 @@ export default function ConversationsInbox({
 
   const onSent = useCallback(
     (m: InboxThreadDetail['messages'][number]) => {
-      setDetail((d) => (d ? { ...d, messages: [...d.messages, m] } : d));
+      // The open chat may have changed while the message was sending.
+      setDetail((d) => (d && d.thread.id === selected ? { ...d, messages: [...d.messages, m] } : d));
       if (selected) {
         patchThread(selected, {
           last_direction: 'outbound',
@@ -1948,7 +1976,7 @@ export default function ConversationsInbox({
               onThreadChange={(patch) => {
                 if (!detail) return;
                 patchThread(detail.thread.id, patch);
-                if ('assignee_user_id' in patch || 'stage' in patch || 'is_lead' in patch) {
+                if ('assignee_user_id' in patch || 'stage' in patch || 'is_lead' in patch || 'client_id' in patch) {
                   refreshAttribution(detail.thread.id);
                 }
               }}

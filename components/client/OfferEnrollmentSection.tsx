@@ -95,9 +95,13 @@ export default function OfferEnrollmentSection({
     }
   }, [oe]);
 
+  // Only when the saved offer itself changes: other saves on the client must not reset what is
+  // being typed here.
+  const savedOffer = JSON.stringify([oe?.slot, oe?.total_cents, oe?.notes]);
   useEffect(() => {
     syncFromClient();
-  }, [client.id, client.updated_at, syncFromClient]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- savedOffer stands for the offer
+  }, [client.id, savedOffer]);
 
   const options = useMemo(() => {
     const next = buildOfferOptions(ladder);

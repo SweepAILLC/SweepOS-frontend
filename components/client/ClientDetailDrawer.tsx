@@ -1,6 +1,8 @@
-import { Fragment, useState, useEffect, useMemo, useRef } from 'react';
+import { Fragment, useState, useEffect, useMemo, useReducer, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import { Dialog, Transition } from '@headlessui/react';
 import { Client, ClientPaymentsResponse } from '@/types/client';
+import { isOlderClientRow } from '@/lib/pipelineStore';
 import { apiClient } from '@/lib/api';
 import { dispatchManualPaymentCreated } from '@/lib/cache';
 import {
@@ -30,6 +32,12 @@ import ClientStrategyPanel from './ClientStrategyPanel';
 import ClientProfileRail from './ClientProfileRail';
 import LeadScoreBreakdown from './LeadScoreBreakdown';
 
+// Loaded on first use: it brings the whole Instagram thread view with it.
+const ClientConversationPanel = dynamic(() => import('./ClientConversationPanel'), {
+  ssr: false,
+  loading: () => <p className="p-4 text-sm text-gray-500">Loading conversation…</p>,
+});
+
 interface ClientDetailDrawerProps {
   client: Client | null;
   isOpen: boolean;
@@ -42,6 +50,143 @@ interface ClientDetailDrawerProps {
   onHealthScoreLoaded?: (clientId: string, score: number, grade: string) => void;
   /** Scroll to + highlight the offer / deal value editor (Terminal "Set revenue"). */
   highlightDealValue?: boolean;
+}
+
+type ClientForm = {
+  first_name: string;
+  last_name: string;
+  email: string;
+  emails: string[];
+  phone: string;
+  instagram: string;
+  notes: string;
+  source_channel: '' | 'organic' | 'paid';
+  source_funnel_id: string;
+  program_start_date: string;
+  program_end_date: string;
+  follow_up_due_date: string;
+};
+
+type CardLock = {
+  /** Changes in progress; the last one to finish reads the card back. */
+  running: number;
+  /** The card could not be read back. */
+  failed: boolean;
+  /** Goes up when a change finishes: a read that started before that is out of date. */
+  version: number;
+  /** Edits made before the change could not be saved. */
+  unsaved: boolean;
+  /** Resolves when earlier edits are saved. */
+  ready: Promise<void>;
+};
+
+/** The drawer form for a client as the server has it. */
+function clientToForm(client: Client): ClientForm {
+  return {
+    first_name: client.first_name || '',
+    last_name: client.last_name || '',
+    email: client.email || '',
+    emails: Array.isArray(client.emails) ? [...client.emails] : [],
+    phone: client.phone || '',
+    instagram: client.instagram || '',
+    notes: client.notes || '',
+    source_channel: (client.source_channel as 'organic' | 'paid' | null | undefined) || '',
+    source_funnel_id: client.source_funnel_id || '',
+    program_start_date: programIsoToDateInput(client.program_start_date),
+    program_end_date: programIsoToDateInput(client.program_end_date),
+    follow_up_due_date: followUpIsoToDateInput(
+      typeof client.meta?.follow_up_due_at === 'string' ? client.meta.follow_up_due_at : null,
+    ),
+  };
+}
+
+/** The fields of a form that differ from the client, as an update request. Null when its
+ * follow-up date is not a date. */
+function changedFields(client: Client, snapshot: ClientForm): Record<string, unknown> | null {
+  const updateData: Record<string, unknown> = {};
+
+  const setIfChanged = (key: keyof typeof snapshot, value: unknown, current: unknown) => {
+    const normalized = value === '' ? null : value;
+    const currentNorm = current === '' || current === undefined ? null : current;
+    if (JSON.stringify(normalized) !== JSON.stringify(currentNorm)) {
+      updateData[key as string] = normalized;
+    }
+  };
+
+  setIfChanged('first_name', snapshot.first_name, client.first_name ?? '');
+  setIfChanged('last_name', snapshot.last_name, client.last_name ?? '');
+  setIfChanged('email', snapshot.email || null, client.email ?? null);
+  setIfChanged(
+    'emails',
+    // A row added but left blank is not an address.
+    snapshot.emails?.some((e) => e.trim()) ? snapshot.emails.filter((e) => e.trim()) : null,
+    client.emails?.length ? client.emails : null,
+  );
+  setIfChanged('phone', snapshot.phone, client.phone ?? '');
+  setIfChanged('instagram', snapshot.instagram, client.instagram ?? '');
+  setIfChanged('notes', snapshot.notes, client.notes ?? '');
+  setIfChanged('source_channel', snapshot.source_channel || null, client.source_channel ?? null);
+  setIfChanged('source_funnel_id', snapshot.source_funnel_id || null, client.source_funnel_id ?? null);
+
+  const currentStartDate = programIsoToDateInput(client.program_start_date);
+  const currentEndDate = programIsoToDateInput(client.program_end_date);
+
+  if (snapshot.program_start_date !== currentStartDate) {
+    updateData.program_start_date = dateInputToProgramIso(snapshot.program_start_date);
+  }
+
+  if (snapshot.program_end_date !== currentEndDate) {
+    updateData.program_end_date = dateInputToProgramIso(snapshot.program_end_date);
+  }
+
+  // When either date changes, send both so the backend can recompute duration.
+  if ('program_start_date' in updateData || 'program_end_date' in updateData) {
+    updateData.program_start_date =
+      dateInputToProgramIso(snapshot.program_start_date) ?? null;
+    updateData.program_end_date = dateInputToProgramIso(snapshot.program_end_date) ?? null;
+  }
+
+  // Only lead columns with a follow-up date (not Booked or No Close) save one.
+  if (hasFollowUpDate(client.lifecycle_state)) {
+    const currentInput = followUpIsoToDateInput(
+      typeof client.meta?.follow_up_due_at === 'string' ? client.meta.follow_up_due_at : null,
+    );
+    const nextInput = (snapshot.follow_up_due_date || '').trim();
+    if (currentInput !== nextInput) {
+      const nextMeta: Record<string, unknown> = {
+        ...(client.meta && typeof client.meta === 'object' ? { ...client.meta } : {}),
+      };
+      if (nextInput) {
+        try {
+          nextMeta.follow_up_due_at = dateInputToFollowUpIso(nextInput);
+        } catch {
+          return null;
+        }
+      } else {
+        delete nextMeta.follow_up_due_at;
+      }
+      updateData.meta = nextMeta;
+    }
+  }
+
+  return updateData;
+}
+
+/**
+ * The form after the server copy changed from base to fresh: what the user edited stays, the
+ * rest follows the server.
+ */
+function rebaseForm(typed: ClientForm, base: ClientForm, fresh: ClientForm): ClientForm {
+  const next = { ...typed };
+  // An email row added but left blank is not an edit.
+  const text = (form: ClientForm, key: keyof ClientForm) =>
+    JSON.stringify(key === 'emails' ? form.emails.filter((e) => e.trim()) : form[key]);
+  for (const key of Object.keys(fresh) as (keyof ClientForm)[]) {
+    if (text(base, key) !== text(fresh, key) && text(typed, key) === text(base, key)) {
+      Object.assign(next, { [key]: fresh[key] });
+    }
+  }
+  return next;
 }
 
 export default function ClientDetailDrawer({
@@ -81,12 +226,18 @@ export default function ClientDetailDrawer({
   const [submittingManualPayment, setSubmittingManualPayment] = useState(false);
   const [deletingPaymentId, setDeletingPaymentId] = useState<string | null>(null);
   const [showCheckInCalendar, setShowCheckInCalendar] = useState(false);
+  const [showConversation, setShowConversation] = useState(false);
+  // The calendar and the conversation share the side column, so opening one closes the other.
+  const openCalendar = () => {
+    setShowConversation(false);
+    setShowCheckInCalendar(true);
+  };
   const [nextCheckIn, setNextCheckIn] = useState<any>(null);
   const [funnels, setFunnels] = useState<{ id: string; name: string }[]>([]);
   const [engagementOpen, setEngagementOpen] = useState(false);
 
   // Form state
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<ClientForm>({
     first_name: '',
     last_name: '',
     email: '',
@@ -102,36 +253,53 @@ export default function ClientDetailDrawer({
   });
   const formDataRef = useRef(formData);
   formDataRef.current = formData;
+  // The server values the form was last filled from: a field that differs was edited here.
+  const formBase = useRef(formData);
 
   const fieldBlurSave = () => {
     void saveClientFields();
   };
 
   const clientId = client?.id ?? null;
+  const openClientId = useRef(clientId);
+  openClientId.current = clientId;
+  // The newest server copy of the open client: what the form is compared with.
+  const serverClient = useRef(client);
+  // A failed save elsewhere or a slow read can hand back an earlier row: keep the newer one.
+  if (!client || serverClient.current?.id !== client.id || !isOlderClientRow(client, serverClient.current)) {
+    serverClient.current = client;
+  }
+  // A field save in flight, resolved when it lands.
+  const pendingSave = useRef<Promise<void> | null>(null);
+  // Counts how often the form was filled by opening the drawer or switching clients.
+  const formFill = useRef(0);
+  // Edits made while another save or stage move ran, by the form fill they were typed in.
+  // They are saved when that lands.
+  const queuedEdits = useRef(new Map<number, { client: Client; form: ClientForm; base: ClientForm }>());
+  // A stage move in flight, resolved when it lands.
+  const pendingStage = useRef<Promise<void> | null>(null);
+  // Clients whose card is being changed by a conversation action (link, combine, new stage). Their
+  // fields stay locked until the form has been read back from the server, so no edit can be lost
+  // or saved over the result.
+  const cardLocks = useRef(new Map<string, CardLock>());
+  const [, redrawLocks] = useReducer((n: number) => n + 1, 0);
+  const cardLock = clientId ? cardLocks.current.get(clientId) : undefined;
 
   // Sync form when opening the drawer or switching clients — not on every board
   // optimistic update (that was wiping in-progress timeline edits).
   useEffect(() => {
-    if (isOpen) setShowCheckInCalendar(false);
+    if (isOpen) {
+      setShowCheckInCalendar(false);
+      setShowConversation(false);
+    }
 
     if (!client || !isOpen) return;
 
-    setFormData({
-      first_name: client.first_name || '',
-      last_name: client.last_name || '',
-      email: client.email || '',
-      emails: Array.isArray(client.emails) ? [...client.emails] : [],
-      phone: client.phone || '',
-      instagram: client.instagram || '',
-      notes: client.notes || '',
-      source_channel: (client.source_channel as 'organic' | 'paid' | null | undefined) || '',
-      source_funnel_id: client.source_funnel_id || '',
-      program_start_date: programIsoToDateInput(client.program_start_date),
-      program_end_date: programIsoToDateInput(client.program_end_date),
-      follow_up_due_date: followUpIsoToDateInput(
-        typeof client.meta?.follow_up_due_at === 'string' ? client.meta.follow_up_due_at : null,
-      ),
-    });
+    const opened = clientToForm(client);
+    formFill.current += 1;
+    formBase.current = opened;
+    formDataRef.current = opened;
+    setFormData(opened);
     loadPayments();
     loadBrevoStatus();
     loadNextCheckIn();
@@ -158,6 +326,23 @@ export default function ClientDetailDrawer({
     // intentionally clientId + isOpen only
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clientId, isOpen]);
+
+  const takeServerCopy = (fresh: Client) => {
+    const base = clientToForm(fresh);
+    const next = rebaseForm(formDataRef.current, formBase.current, base);
+    formBase.current = base;
+    if (JSON.stringify(next) === JSON.stringify(formDataRef.current)) return;
+    formDataRef.current = next;
+    setFormData(next);
+  };
+
+  // The board can open the drawer with an older row and replace it with a fresh one, or refresh
+  // the row later. Saves and card changes in flight update the form themselves.
+  useEffect(() => {
+    if (!client || !isOpen || pendingSave.current || pendingStage.current || cardLocks.current.has(client.id)) return;
+    if (serverClient.current) takeServerCopy(serverClient.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the client row changes
+  }, [client, isOpen]);
 
   // When the board triggers a refresh (Stripe/Whop/calendar sync), reload the drawer's
   // transactions + calendar summary even if the selected client didn't change.
@@ -265,78 +450,88 @@ export default function ClientDetailDrawer({
   };
 
 
-  const saveClientFields = async (data?: typeof formData) => {
-    if (!client || savingFields || advancingStage) return;
-    const snapshot = data ?? formDataRef.current;
+  /** Take what the server saved into the open form and the board. */
+  const takeSaved = (saved: Client) => {
+    if (openClientId.current === saved.id) {
+      serverClient.current = saved;
+      takeServerCopy(saved);
+    }
+    onClientSaved?.(saved);
+  };
 
-    const updateData: Record<string, unknown> = {};
+  /** The newest copy of a client, for its edits that still wait. */
+  const updateQueuedClient = (fresh: Client) => {
+    queuedEdits.current.forEach((edit) => {
+      if (edit.client.id === fresh.id) edit.client = fresh;
+    });
+  };
 
-      const setIfChanged = (key: keyof typeof snapshot, value: unknown, current: unknown) => {
-        const normalized = value === '' ? null : value;
-        const currentNorm = current === '' || current === undefined ? null : current;
-        if (JSON.stringify(normalized) !== JSON.stringify(currentNorm)) {
-          updateData[key as string] = normalized;
+  /** Save the edits that waited. Called whenever a save or stage move lands. */
+  const saveQueuedEdits = async (): Promise<void> => {
+    if (pendingSave.current || pendingStage.current) return;
+    const left = Array.from(queuedEdits.current).find(
+      ([fill]) => fill !== formFill.current || !openClientId.current,
+    );
+    if (!left) {
+      if (queuedEdits.current.delete(formFill.current)) void saveClientFields();
+      return;
+    }
+    // The drawer moved on, so these are no longer in the form.
+    const [fill, { client: from, form, base }] = left;
+    queuedEdits.current.delete(fill);
+    const updates = changedFields(from, rebaseForm(form, base, clientToForm(from)));
+    if (updates && Object.keys(updates).length > 0) {
+      let landed: () => void = () => undefined;
+      pendingSave.current = new Promise((resolve) => {
+        landed = resolve;
+      });
+      try {
+        const updated = await apiClient.updateClient(from.id, updates);
+        if (updated) {
+          const saved = withNormalizedLifecycle(updated);
+          updateQueuedClient(saved);
+          takeSaved(saved);
         }
-      };
-
-      setIfChanged('first_name', snapshot.first_name, client.first_name ?? '');
-      setIfChanged('last_name', snapshot.last_name, client.last_name ?? '');
-      setIfChanged('email', snapshot.email || null, client.email ?? null);
-      setIfChanged(
-        'emails',
-        snapshot.emails?.length ? snapshot.emails : null,
-        client.emails?.length ? client.emails : null,
-      );
-      setIfChanged('phone', snapshot.phone, client.phone ?? '');
-      setIfChanged('instagram', snapshot.instagram, client.instagram ?? '');
-      setIfChanged('notes', snapshot.notes, client.notes ?? '');
-      setIfChanged('source_channel', snapshot.source_channel || null, client.source_channel ?? null);
-      setIfChanged('source_funnel_id', snapshot.source_funnel_id || null, client.source_funnel_id ?? null);
-
-      const currentStartDate = programIsoToDateInput(client.program_start_date);
-      const currentEndDate = programIsoToDateInput(client.program_end_date);
-
-      if (snapshot.program_start_date !== currentStartDate) {
-        updateData.program_start_date = dateInputToProgramIso(snapshot.program_start_date);
+      } catch (error) {
+        console.error('Failed to save the last edit:', error);
+        alert(`Your last edit to ${from.first_name || 'this client'} was not saved. Please try again.`);
+      } finally {
+        pendingSave.current = null;
+        landed();
       }
+    }
+    await saveQueuedEdits();
+  };
 
-      if (snapshot.program_end_date !== currentEndDate) {
-        updateData.program_end_date = dateInputToProgramIso(snapshot.program_end_date);
-      }
+  /** Save changed fields. False when the server did not take them. */
+  const saveClientFields = async (data?: ClientForm, beforeCardChange = false): Promise<boolean> => {
+    const client = serverClient.current;
+    if (!client) return true;
+    if (pendingSave.current || pendingStage.current) {
+      queuedEdits.current.set(formFill.current, {
+        client,
+        form: data ?? formDataRef.current,
+        base: formBase.current,
+      });
+      return true;
+    }
+    if (cardLocks.current.has(client.id) && !beforeCardChange) return true;
+    // Only what was edited here is sent; every other field takes the newest server value.
+    const snapshot = rebaseForm(data ?? formDataRef.current, formBase.current, clientToForm(client));
+    formBase.current = clientToForm(client);
+    if (JSON.stringify(snapshot) !== JSON.stringify(formDataRef.current)) {
+      formDataRef.current = snapshot;
+      setFormData(snapshot);
+    }
 
-      // When either date changes, send both so the backend can recompute duration.
-      if ('program_start_date' in updateData || 'program_end_date' in updateData) {
-        updateData.program_start_date =
-          dateInputToProgramIso(snapshot.program_start_date) ?? null;
-        updateData.program_end_date = dateInputToProgramIso(snapshot.program_end_date) ?? null;
-      }
-
-      // Only lead columns with a follow-up date (not Booked or No Close) save one.
-      if (hasFollowUpDate(client.lifecycle_state)) {
-        const currentInput = followUpIsoToDateInput(
-          typeof client.meta?.follow_up_due_at === 'string' ? client.meta.follow_up_due_at : null,
-        );
-        const nextInput = (snapshot.follow_up_due_date || '').trim();
-        if (currentInput !== nextInput) {
-          const nextMeta: Record<string, unknown> = {
-            ...(client.meta && typeof client.meta === 'object' ? { ...client.meta } : {}),
-          };
-          if (nextInput) {
-            try {
-              nextMeta.follow_up_due_at = dateInputToFollowUpIso(nextInput);
-            } catch {
-              alert('Invalid follow-up date');
-              return;
-            }
-          } else {
-            delete nextMeta.follow_up_due_at;
-          }
-          updateData.meta = nextMeta;
-        }
-      }
+    const updateData = changedFields(client, snapshot);
+    if (!updateData) {
+      alert('Invalid follow-up date');
+      return false;
+    }
 
       if (Object.keys(updateData).length === 0) {
-        return;
+        return true;
       }
 
       const previous = client;
@@ -357,17 +552,124 @@ export default function ClientDetailDrawer({
         );
       }
 
+      const fill = formFill.current;
+      queuedEdits.current.delete(fill);
       setSavingFields(true);
+      let landed: () => void = () => undefined;
+      pendingSave.current = new Promise((resolve) => {
+        landed = resolve;
+      });
       try {
         const updated = await apiClient.updateClient(client.id, updateData);
-        if (updated) onClientSaved?.(withNormalizedLifecycle(updated));
+        if (updated) {
+          const saved = withNormalizedLifecycle(updated);
+          updateQueuedClient(saved);
+          // Compared with what was sent, so a field changed back during the save stays an edit.
+          const waiting = queuedEdits.current.get(fill);
+          if (waiting) waiting.base = snapshot;
+          // Not when the form was filled again meanwhile: it holds the values from before.
+          if (openClientId.current === client.id && formFill.current === fill) formBase.current = snapshot;
+          takeSaved(saved);
+        }
+        return true;
       } catch (error) {
         console.error('Failed to update client:', error);
-        if (hasTimerUpdate) onClientSaved?.(previous);
+        // Not sent again on its own: the person decides after the message below.
+        queuedEdits.current.delete(fill);
+        if (hasTimerUpdate) {
+          // Right away, so a card change waiting for this save sees that it did not land.
+          if (openClientId.current === client.id) serverClient.current = previous;
+          onClientSaved?.(previous);
+        }
         alert('Failed to update client. Please try again.');
+        return false;
       } finally {
         setSavingFields(false);
+        pendingSave.current = null;
+        landed();
+        void saveQueuedEdits();
       }
+  };
+
+  /** Read a locked client back into the form and unlock it. On failure it stays locked, with a Reload button. */
+  const readCardBack = async (id: string) => {
+    const lock = cardLocks.current.get(id);
+    if (!lock) return;
+    const { version } = lock;
+    let fresh: Client | null = null;
+    for (let attempt = 0; attempt < 2 && !fresh; attempt += 1) {
+      fresh = await apiClient.getClient(id, { fresh: true }).then(withNormalizedLifecycle, () => null);
+    }
+    // Another change started or finished since, or another read came first: that one unlocks the card.
+    if (lock.running || lock.version !== version || cardLocks.current.get(id) !== lock) return;
+    const open = openClientId.current === id;
+    if (!fresh) {
+      lock.failed = true;
+      redrawLocks();
+      if (open) onUpdate();
+      return;
+    }
+    cardLocks.current.delete(id);
+    redrawLocks();
+    onClientSaved?.(fresh);
+    if (!open) return;
+    serverClient.current = fresh;
+    if (lock.unsaved) {
+      // The save before the change failed and the user was told: keep what they typed.
+      takeServerCopy(fresh);
+    } else {
+      const form = clientToForm(fresh);
+      formBase.current = form;
+      formDataRef.current = form;
+      setFormData(form);
+    }
+    loadPayments();
+    loadNextCheckIn();
+  };
+
+  /**
+   * Run a request that changes this client's card on the server, or with none, follow a change
+   * already made. Edits are saved first and the fields are locked until the form is read back.
+   */
+  const changeClient = async (request?: () => Promise<unknown>) => {
+    const opened = serverClient.current;
+    if (!opened) return;
+    const id = opened.id;
+    let lock = cardLocks.current.get(id);
+    if (lock) {
+      lock.running += 1;
+    } else {
+      const created: CardLock = {
+        running: 1,
+        failed: false,
+        version: 0,
+        unsaved: false,
+        ready: Promise.resolve(),
+      };
+      lock = created;
+      cardLocks.current.set(id, created);
+      created.ready = (async () => {
+        while (pendingSave.current || pendingStage.current) {
+          await pendingSave.current;
+          await pendingStage.current;
+        }
+        if (openClientId.current !== id || !serverClient.current) return;
+        created.unsaved = !(await saveClientFields(undefined, true));
+      })();
+    }
+    lock.failed = false;
+    redrawLocks();
+    try {
+      await lock.ready;
+      if (request) {
+        if (lock.unsaved) throw new Error('unsaved edits');
+        await request();
+      }
+    } finally {
+      lock.running -= 1;
+      lock.version += 1;
+      if (!lock.running) await readCardBack(id);
+    }
   };
 
   const handleAdvanceStage = async () => {
@@ -393,10 +695,21 @@ export default function ClientDetailDrawer({
     onClientSaved?.(optimistic);
 
     setAdvancingStage(true);
+    let landed: () => void = () => undefined;
+    pendingStage.current = new Promise((resolve) => {
+      landed = resolve;
+    });
     try {
       const updated = await apiClient.updateClient(client.id, updateData);
-      if (updated) onClientSaved?.(withNormalizedLifecycle(updated));
+      if (updated) {
+        const moved = withNormalizedLifecycle(updated);
+        updateQueuedClient(moved);
+        takeSaved(moved);
+      }
     } catch (error: unknown) {
+      updateQueuedClient(previous);
+      // Right away, so an edit that waited for the move is not compared with the new stage.
+      if (openClientId.current === previous.id) serverClient.current = previous;
       onClientSaved?.(previous);
       console.error('Failed to advance client stage:', error);
       const detail =
@@ -405,6 +718,9 @@ export default function ClientDetailDrawer({
       alert(typeof detail === 'string' ? detail : 'Failed to move client to the next stage. Please try again.');
     } finally {
       setAdvancingStage(false);
+      pendingStage.current = null;
+      landed();
+      void saveQueuedEdits();
     }
   };
 
@@ -537,6 +853,15 @@ export default function ClientDetailDrawer({
 
   if (!client) return null;
 
+  const conversationPanel = showConversation ? (
+    <ClientConversationPanel
+      key={client.id}
+      client={client}
+      onClose={() => setShowConversation(false)}
+      changeClient={changeClient}
+    />
+  ) : null;
+
   const isLead =
     (LEAD_PIPELINE_COLUMNS as readonly string[]).includes(client.lifecycle_state);
 
@@ -615,7 +940,7 @@ export default function ClientDetailDrawer({
                           </button>
                         </Dialog.Title>
                             <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap min-w-0">
-                              {savingFields ? (
+                              {savingFields || cardLock?.running ? (
                                 <span className="text-xs text-gray-400 dark:text-gray-500" aria-live="polite">
                                   Saving…
                                 </span>
@@ -651,7 +976,7 @@ export default function ClientDetailDrawer({
                               )}
                               <button
                                 type="button"
-                                onClick={() => setShowCheckInCalendar(true)}
+                                onClick={openCalendar}
                                 className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium rounded-lg border border-green-300 dark:border-green-500/50 bg-green-50 dark:bg-green-900/20 text-green-800 dark:text-green-200 hover:bg-green-100 dark:hover:bg-green-900/30 transition-colors"
                                 title="View and sync check-in calendar"
                               >
@@ -660,11 +985,26 @@ export default function ClientDetailDrawer({
                                 </svg>
                                 Calendar
                               </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setShowCheckInCalendar(false);
+                                  setShowConversation((v) => !v);
+                                }}
+                                aria-pressed={showConversation}
+                                className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium rounded-lg border border-gray-300 dark:border-white/20 bg-white dark:bg-white/5 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/10 transition-colors"
+                                title="Open their Instagram conversation"
+                              >
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.86 9.86 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                                </svg>
+                                Conversation
+                              </button>
                               {nextStage ? (
                                 <button
                                   type="button"
                                   onClick={() => void handleAdvanceStage()}
-                                  disabled={advancingStage || savingFields}
+                                  disabled={advancingStage || savingFields || !!cardLock}
                                   className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium rounded-lg border border-primary-300 dark:border-primary-500/50 bg-primary-50 dark:bg-primary-900/20 text-primary-800 dark:text-primary-200 hover:bg-primary-100 dark:hover:bg-primary-900/30 transition-colors disabled:opacity-50 min-w-0"
                                   title={`Move from ${currentStageTitle} to ${nextStage.title}`}
                                 >
@@ -690,6 +1030,14 @@ export default function ClientDetailDrawer({
                         </div>
                     </div>
 
+                    {cardLock?.failed ? (
+                      <p role="alert" className="px-4 py-2 text-xs text-red-600 dark:text-red-400 sm:px-6">
+                        Could not reload this client, so editing is paused.{' '}
+                        <button type="button" className="underline" onClick={() => void readCardBack(client.id)}>
+                          Reload
+                        </button>
+                      </p>
+                    ) : null}
                     <div className="flex flex-1 min-h-0 flex-col lg:flex-row overflow-hidden">
                       {showCheckInCalendar ? (
                         <div className="lg:hidden absolute inset-0 z-20 flex flex-col bg-white dark:bg-gray-900 border-l border-gray-200 dark:border-white/10">
@@ -710,6 +1058,7 @@ export default function ClientDetailDrawer({
                       ) : null}
 
                       <div className="flex flex-1 min-w-0 flex-col lg:flex-row overflow-hidden">
+                        <fieldset disabled={!!cardLock} className="contents">
                         <div className="flex-1 min-w-0 overflow-y-auto px-4 py-4 sm:px-5 sm:py-5 space-y-5">
                           <ClientNotesSection
                             value={formData.notes}
@@ -798,7 +1147,7 @@ export default function ClientDetailDrawer({
                             formatCurrency={formatCurrency}
                             formatDate={formatDate}
                             nextCheckIn={nextCheckIn}
-                            onOpenCalendar={() => setShowCheckInCalendar(true)}
+                            onOpenCalendar={openCalendar}
                             onAddManualPayment={() => setShowManualPaymentForm(true)}
                             onDeletePayment={async (payment) => {
                               const isManual = payment.type === 'manual_payment';
@@ -835,6 +1184,14 @@ export default function ClientDetailDrawer({
                             onReloadPayments={loadPayments}
                           />
                         </aside>
+                        </fieldset>
+
+                        {/* One panel for both layouts: full screen on small widths, a side column on large ones. */}
+                        {conversationPanel ? (
+                          <div className="absolute inset-0 z-20 flex overflow-hidden bg-white dark:bg-gray-900 lg:static lg:z-auto lg:w-[min(460px,36vw)] lg:shrink-0 lg:border-l lg:border-gray-200 dark:lg:border-white/10">
+                            {conversationPanel}
+                          </div>
+                        ) : null}
 
                         {showCheckInCalendar ? (
                           <div className="hidden lg:flex w-[min(420px,32vw)] shrink-0 border-l border-gray-200 dark:border-white/10 overflow-hidden">

@@ -1,3 +1,4 @@
+import { parseApiUtcMs } from './leadFollowUp';
 import type { Client } from '@/types/client';
 import { peekCachedClientsList } from '@/lib/api';
 import { orgIdFromAccessToken } from '@/lib/orgScope';
@@ -66,6 +67,44 @@ export function setPipelineClients(next: Client[]): void {
   notifyPipelineListeners();
 }
 
+/** Whether row is an earlier copy of the same client than other. */
+export function isOlderClientRow(row: Client, other: Client): boolean {
+  const rowMs = parseApiUtcMs(row.updated_at);
+  const otherMs = parseApiUtcMs(other.updated_at);
+  return rowMs > 0 && otherMs > 0 && rowMs < otherMs;
+}
+
+/** A board row with a newer response laid over it. */
+export function mergeClientRow(existing: Client, incoming: Client): Client {
+  const incomingIsStale = isOlderClientRow(incoming, existing);
+
+  // Skip undefined so optimistic patches don't wipe fields they didn't set
+  // (e.g. program_end_date: undefined clearing a saved end date).
+  const incomingDefined = Object.fromEntries(
+    Object.entries(incoming).filter(([, value]) => value !== undefined),
+  ) as Partial<Client>;
+
+  const merged: Client = {
+    ...existing,
+    ...incomingDefined,
+    offer_enrollment:
+      'offer_enrollment' in incoming ? incoming.offer_enrollment : existing.offer_enrollment,
+    meta: 'meta' in incoming ? incoming.meta : existing.meta,
+  };
+  // Only the board list sends booked_call; single-client responses carry null. Keep the
+  // known call while the card is still Booked.
+  if (!incoming.booked_call && merged.lifecycle_state === 'booked') {
+    merged.booked_call = existing.booked_call ?? null;
+  }
+
+  // Avoid a slower PATCH (e.g. program clear while still dead) overwriting a newer column move.
+  if (incomingIsStale && incoming.lifecycle_state !== existing.lifecycle_state) {
+    merged.lifecycle_state = existing.lifecycle_state;
+  }
+
+  return merged;
+}
+
 export function patchPipelineClient(updated: Client): void {
   syncOrgScope();
   const normalized = {
@@ -86,6 +125,28 @@ export function removePipelineClient(clientId: string): void {
   syncOrgScope();
   clients = clients.filter((c) => c.id !== clientId);
   notifyPipelineListeners();
+}
+
+/** Lay a fresh server copy over its board row. A card that is not on the board, or was removed
+ * while this was read, is not added, and an older copy is dropped. */
+export function refreshPipelineClient(fresh: Client): void {
+  const row = getPipelineClients().find((c) => c.id === fresh.id);
+  if (!row || isOlderClientRow(fresh, row)) return;
+  patchPipelineClient(
+    mergeClientRow(row, {
+      ...fresh,
+      lifecycle_state: normalizeLifecycleColumn(fresh.lifecycle_state) ?? fresh.lifecycle_state,
+    } as Client),
+  );
+}
+
+/** Take a card off the board that was combined into another, keeping its upcoming sales call. */
+export function foldPipelineClient(removedId: string, keptId: string): void {
+  const rows = getPipelineClients();
+  const call = rows.find((c) => c.id === removedId)?.booked_call;
+  const kept = rows.find((c) => c.id === keptId);
+  if (kept && call && !kept.booked_call) patchPipelineClient({ ...kept, booked_call: call });
+  removePipelineClient(removedId);
 }
 
 export function clearPipelineStore(): void {
