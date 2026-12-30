@@ -3271,6 +3271,40 @@ class ApiClient {
     return response.data as import('@/types/instagramInbox').LeadToggleResult;
   }
 
+  /** Leads and clients this conversation could belong to: likely matches, or a search with q. */
+  async getInstagramLinkCandidates(threadId: string, q = '') {
+    const response = await this.client.get(`/instagram-dm/inbox/threads/${encodeURIComponent(threadId)}/link-candidates`, {
+      params: { q: q || undefined },
+    });
+    return response.data as import('@/types/instagramInbox').LinkCandidate[];
+  }
+
+  /**
+   * Put a conversation on an existing lead or client, or take it off its card with null.
+   * mergeCard is the card it sits on now, to be folded into clientId and removed.
+   */
+  async setInstagramThreadClient(threadId: string, clientId: string | null, opts: { mergeCard?: string | null } = {}) {
+    const response = await this.client.put(`/instagram-dm/inbox/threads/${encodeURIComponent(threadId)}/client`, {
+      client_id: clientId,
+      merge_current_card: !!opts.mergeCard,
+    });
+    const data = response.data as { thread: import('@/types/instagramInbox').InboxThread; cards_merged: boolean };
+    invalidateClientsListCache();
+    if (data.cards_merged && opts.mergeCard) {
+      // Loaded on demand: pipelineStore imports this file.
+      const store = await import('@/lib/pipelineStore');
+      store.removePipelineClient(opts.mergeCard);
+      window.dispatchEvent(new CustomEvent(TERMINAL_CLIENTS_UPDATED_EVENT));
+    }
+    return data;
+  }
+
+  /** The Instagram conversations on one pipeline card, or likely ones when it has none. */
+  async getInstagramThreadsForClient(clientId: string) {
+    const response = await this.client.get(`/instagram-dm/inbox/clients/${encodeURIComponent(clientId)}/threads`);
+    return response.data as import('@/types/instagramInbox').ClientThreads;
+  }
+
   async setInstagramThreadTags(threadId: string, tags: string[]) {
     const response = await this.client.put(`/instagram-dm/inbox/threads/${encodeURIComponent(threadId)}/tags`, { tags });
     return response.data as { tags: string[] };

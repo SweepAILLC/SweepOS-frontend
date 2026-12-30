@@ -1,4 +1,5 @@
 import { Fragment, useState, useEffect, useMemo, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import { Dialog, Transition } from '@headlessui/react';
 import { Client, ClientPaymentsResponse } from '@/types/client';
 import { apiClient } from '@/lib/api';
@@ -29,6 +30,13 @@ import ClientNotesSection from './ClientNotesSection';
 import ClientStrategyPanel from './ClientStrategyPanel';
 import ClientProfileRail from './ClientProfileRail';
 import LeadScoreBreakdown from './LeadScoreBreakdown';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
+
+// Loaded on first use: it brings the whole Instagram thread view with it.
+const ClientConversationPanel = dynamic(() => import('./ClientConversationPanel'), {
+  ssr: false,
+  loading: () => <p className="p-4 text-sm text-gray-500">Loading conversation…</p>,
+});
 
 interface ClientDetailDrawerProps {
   client: Client | null;
@@ -81,6 +89,14 @@ export default function ClientDetailDrawer({
   const [submittingManualPayment, setSubmittingManualPayment] = useState(false);
   const [deletingPaymentId, setDeletingPaymentId] = useState<string | null>(null);
   const [showCheckInCalendar, setShowCheckInCalendar] = useState(false);
+  const [showConversation, setShowConversation] = useState(false);
+  // One panel is mounted, not a mobile and a desktop copy: it polls for new messages.
+  const wideDrawer = useMediaQuery('(min-width: 1024px)');
+  // The calendar and the conversation share the side column, so opening one closes the other.
+  const openCalendar = () => {
+    setShowConversation(false);
+    setShowCheckInCalendar(true);
+  };
   const [nextCheckIn, setNextCheckIn] = useState<any>(null);
   const [funnels, setFunnels] = useState<{ id: string; name: string }[]>([]);
   const [engagementOpen, setEngagementOpen] = useState(false);
@@ -108,11 +124,16 @@ export default function ClientDetailDrawer({
   };
 
   const clientId = client?.id ?? null;
+  const openClientId = useRef(clientId);
+  openClientId.current = clientId;
 
   // Sync form when opening the drawer or switching clients — not on every board
   // optimistic update (that was wiping in-progress timeline edits).
   useEffect(() => {
-    if (isOpen) setShowCheckInCalendar(false);
+    if (isOpen) {
+      setShowCheckInCalendar(false);
+      setShowConversation(false);
+    }
 
     if (!client || !isOpen) return;
 
@@ -537,6 +558,41 @@ export default function ClientDetailDrawer({
 
   if (!client) return null;
 
+  // Linking can fill the handle, and combining cards can fill names, emails and notes. The form
+  // follows the server for anything not being edited, or the next blur would save old values back.
+  const refreshAfterConversationChange = async () => {
+    const before = client;
+    try {
+      const fresh = withNormalizedLifecycle(await apiClient.getClient(before.id));
+      onClientSaved?.(fresh);
+      if (openClientId.current !== before.id) return;
+      setFormData((form) => {
+        const next = { ...form };
+        for (const key of ['first_name', 'last_name', 'email', 'phone', 'instagram', 'notes'] as const) {
+          if (form[key] === (before[key] || '')) next[key] = fresh[key] || '';
+        }
+        const emails = Array.isArray(before.emails) ? before.emails : [];
+        if (JSON.stringify(form.emails) === JSON.stringify(emails)) {
+          next.emails = Array.isArray(fresh.emails) ? [...fresh.emails] : [];
+        }
+        return next;
+      });
+      loadPayments();
+      loadNextCheckIn();
+    } catch {
+      onUpdate();
+    }
+  };
+
+  const conversationPanel = showConversation ? (
+    <ClientConversationPanel
+      key={client.id}
+      client={client}
+      onClose={() => setShowConversation(false)}
+      onClientChanged={() => void refreshAfterConversationChange()}
+    />
+  ) : null;
+
   const isLead =
     (LEAD_PIPELINE_COLUMNS as readonly string[]).includes(client.lifecycle_state);
 
@@ -651,7 +707,7 @@ export default function ClientDetailDrawer({
                               )}
                               <button
                                 type="button"
-                                onClick={() => setShowCheckInCalendar(true)}
+                                onClick={openCalendar}
                                 className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium rounded-lg border border-green-300 dark:border-green-500/50 bg-green-50 dark:bg-green-900/20 text-green-800 dark:text-green-200 hover:bg-green-100 dark:hover:bg-green-900/30 transition-colors"
                                 title="View and sync check-in calendar"
                               >
@@ -659,6 +715,21 @@ export default function ClientDetailDrawer({
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                 </svg>
                                 Calendar
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setShowCheckInCalendar(false);
+                                  setShowConversation((v) => !v);
+                                }}
+                                aria-pressed={showConversation}
+                                className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium rounded-lg border border-gray-300 dark:border-white/20 bg-white dark:bg-white/5 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/10 transition-colors"
+                                title="Open their Instagram conversation"
+                              >
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.86 9.86 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                                </svg>
+                                Conversation
                               </button>
                               {nextStage ? (
                                 <button
@@ -707,6 +778,10 @@ export default function ClientDetailDrawer({
                             inline
                           />
                         </div>
+                      ) : null}
+
+                      {conversationPanel && !wideDrawer ? (
+                        <div className="absolute inset-0 z-20 flex flex-col bg-white dark:bg-gray-900">{conversationPanel}</div>
                       ) : null}
 
                       <div className="flex flex-1 min-w-0 flex-col lg:flex-row overflow-hidden">
@@ -798,7 +873,7 @@ export default function ClientDetailDrawer({
                             formatCurrency={formatCurrency}
                             formatDate={formatDate}
                             nextCheckIn={nextCheckIn}
-                            onOpenCalendar={() => setShowCheckInCalendar(true)}
+                            onOpenCalendar={openCalendar}
                             onAddManualPayment={() => setShowManualPaymentForm(true)}
                             onDeletePayment={async (payment) => {
                               const isManual = payment.type === 'manual_payment';
@@ -835,6 +910,12 @@ export default function ClientDetailDrawer({
                             onReloadPayments={loadPayments}
                           />
                         </aside>
+
+                        {conversationPanel && wideDrawer ? (
+                          <div className="flex w-[min(460px,36vw)] shrink-0 border-l border-gray-200 dark:border-white/10 overflow-hidden">
+                            {conversationPanel}
+                          </div>
+                        ) : null}
 
                         {showCheckInCalendar ? (
                           <div className="hidden lg:flex w-[min(420px,32vw)] shrink-0 border-l border-gray-200 dark:border-white/10 overflow-hidden">
