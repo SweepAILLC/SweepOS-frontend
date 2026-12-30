@@ -5369,6 +5369,8 @@ class ApiClient {
     return {
       reps: Array.isArray(response.data?.reps) ? response.data.reps : [],
       require_rep: Boolean(response.data?.require_rep),
+      auto_tracked_fields: response.data?.auto_tracked_fields ?? [],
+      auto_tracked_since: response.data?.auto_tracked_since ?? null,
     };
   }
 

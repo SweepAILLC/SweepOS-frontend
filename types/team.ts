@@ -80,5 +80,11 @@ export interface TeamSettings {
   reminder_channels: Array<'discord' | 'email'>;
   digest_enabled: boolean;
   digest_local_time: string;
+  /** 11:59pm Discord report of the day's Instagram DM numbers. */
+  auto_eod_enabled?: boolean;
   timezone: string;
+  /** Read-only: whether that report has what it needs to go out. */
+  auto_eod_instagram_connected?: boolean;
+  auto_eod_closeloop_connected?: boolean;
+  auto_eod_channel_name?: string | null;
 }

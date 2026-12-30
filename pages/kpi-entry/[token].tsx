@@ -149,6 +149,13 @@ function KpiEntryFormClient() {
   const [requireRep, setRequireRep] = useState(false);
   // Closeloop feeds DM activity: setters don't log those fields here.
   const [closeloopConnected, setCloseloopConnected] = useState(false);
+  // Instagram counts these DM fields from `since` on: setters don't log them here.
+  const [autoTracked, setAutoTracked] = useState<{ fields: string[]; since: string | null }>({
+    fields: [],
+    since: null,
+  });
+  const isAutoDay = autoTracked.since !== null && entryDate >= autoTracked.since;
+  const isAutoField = (key: string) => isAutoDay && autoTracked.fields.includes(key);
   const repStorageKey = token ? `sweep.eod.rep.${token}` : null;
   const setRepUserId = (id: string) => {
     setRepUserIdState(id);
@@ -188,6 +195,7 @@ function KpiEntryFormClient() {
         setReps(res.reps);
         setRequireRep(Boolean(res.require_rep));
         setCloseloopConnected(Boolean(res.closeloop_connected));
+        setAutoTracked({ fields: res.auto_tracked_fields ?? [], since: res.auto_tracked_since ?? null });
         // Remember who's on this device so a setter doesn't re-pick every day.
         try {
           const saved = window.localStorage.getItem(`sweep.eod.rep.${token}`) || '';
@@ -251,7 +259,7 @@ function KpiEntryFormClient() {
       setMessage(null);
       return;
     }
-    if (!hasSubmitPayload(form)) {
+    if (!hasSubmitPayload(visibleForm)) {
       setSaveError('Enter at least one field before submitting.');
       setMessage(null);
       return;
@@ -266,6 +274,7 @@ function KpiEntryFormClient() {
       for (const [key, v] of Object.entries(form)) {
         if (v === null || v === undefined || v === '') continue;
         if (typeof v === 'number' && Number.isNaN(v)) continue;
+        if (isAutoField(key)) continue; // typed before the date changed to a counted day
         (payload as Record<string, unknown>)[key] = v;
       }
       const updated = await apiClient.upsertPublicKpiEntry(token, entryDate, payload, repUserId || null);
@@ -287,6 +296,9 @@ function KpiEntryFormClient() {
   };
 
   const formDisabled = !token || saving;
+  const visibleForm = Object.fromEntries(
+    Object.entries(form).filter(([key]) => !isAutoField(key))
+  ) as KpiEntryUpdatePayload;
 
   if (phase === 'submitting') {
     return (
@@ -418,13 +430,17 @@ function KpiEntryFormClient() {
           <p className="font-medium text-gray-300">Logged so far for {entryDate}</p>
           {logged ? (
             <>
-              <p>
-                Outreach {loggedValue(logged, 'outreach_sent')} · Replies{' '}
-                {loggedValue(logged, 'respondents')} · New convos{' '}
-                {loggedValue(logged, 'new_conversations')} · Nurtured{' '}
-                {loggedValue(logged, 'conversations_nurtured')} · Pitches{' '}
-                {loggedValue(logged, 'calls_pitched')}
-              </p>
+              {isAutoDay ? (
+                <p>Instagram DM numbers are counted automatically.</p>
+              ) : (
+                <p>
+                  Outreach {loggedValue(logged, 'outreach_sent')} · Replies{' '}
+                  {loggedValue(logged, 'respondents')} · New convos{' '}
+                  {loggedValue(logged, 'new_conversations')} · Nurtured{' '}
+                  {loggedValue(logged, 'conversations_nurtured')} · Pitches{' '}
+                  {loggedValue(logged, 'calls_pitched')}
+                </p>
+              )}
               <p>
                 Bookings {loggedSplit}
                 {' · '}
@@ -523,7 +539,13 @@ function KpiEntryFormClient() {
               automatically. Log only your own manual work below; it adds on top of Closeloop&apos;s numbers.
             </p>
           ) : null}
-          {ADDITIVE_FIELDS.map((f) => (
+          {isAutoDay ? (
+            <p className="md:col-span-2 rounded-md border border-primary-400/30 bg-primary-500/10 px-3 py-2 text-xs text-primary-200">
+              Sweep counts your Instagram DMs, so there&apos;s no need to log outreach, replies, conversations,
+              follow-ups, pitches or bookings. Add your notes and anything below that applies.
+            </p>
+          ) : null}
+          {ADDITIVE_FIELDS.filter((f) => !isAutoField(f.key)).map((f) => (
             <label key={f.key} className="text-sm">
               {f.label}
               <span className="ml-1 text-[11px] text-gray-500">
@@ -540,7 +562,7 @@ function KpiEntryFormClient() {
             </label>
           ))}
 
-          {form.inbound_bookings != null && (
+          {form.inbound_bookings != null && !isAutoField('inbound_bookings') && (
             <p className="md:col-span-2 text-xs text-gray-500">
               This submit adds {bookingSum} booking{bookingSum === 1 ? '' : 's'}. Day
               total should match automated calls booked when calendar sync is on.
@@ -552,7 +574,7 @@ function KpiEntryFormClient() {
           <button
             type="button"
             onClick={() => void submit()}
-            disabled={formDisabled || !hasSubmitPayload(form) || (requireRep && !repUserId)}
+            disabled={formDisabled || !hasSubmitPayload(visibleForm) || (requireRep && !repUserId)}
             title={requireRep && !repUserId ? 'Choose your name first' : undefined}
             className="rounded bg-primary-600 px-4 py-2 text-sm font-medium hover:bg-primary-700 disabled:opacity-50"
           >

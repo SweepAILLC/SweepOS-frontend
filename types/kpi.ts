@@ -229,6 +229,9 @@ export interface KpiRepOptionsResponse {
   reps: KpiRepOption[];
   /** Org has sales reps: the EOD form lists only them and picking one is required. */
   require_rep?: boolean;
+  /** DM fields Instagram counts automatically, from this day on (YYYY-MM-DD). */
+  auto_tracked_fields?: string[];
+  auto_tracked_since?: string | null;
   /** Closeloop feeds the org's DM numbers: the EOD form hides setter DM fields. */
   closeloop_connected?: boolean;
 }
