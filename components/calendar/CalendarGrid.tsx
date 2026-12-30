@@ -5,11 +5,20 @@ import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
-import type { DatesSetArg, EventClickArg, EventDropArg, EventInput, EventMountArg } from '@fullcalendar/core';
+import type {
+  DateSelectArg,
+  DatesSetArg,
+  DayCellMountArg,
+  EventClickArg,
+  EventDropArg,
+  EventInput,
+  EventMountArg,
+} from '@fullcalendar/core';
 import { apiClient, type CalendarEventRow } from '@/lib/api';
 import { CALENDAR_BOOKINGS_UPDATED_EVENT } from '@/lib/cache';
 import EventDetailsModal from '@/components/calendar/EventDetailsModal';
 import CalcomMoveConfirm, { type PendingCalcomMove } from '@/components/calendar/CalcomMoveConfirm';
+import CreateEventModal, { type NewEventDraft } from '@/components/calendar/CreateEventModal';
 import { calcomMoveBlockReason, isMovableBooking, moveErrorMessage } from '@/lib/calendarMove';
 
 type GridView = 'week' | 'month';
@@ -40,10 +49,12 @@ function kindClass(row: CalendarEventRow): string {
 function toEvent(row: CalendarEventRow): EventInput | null {
   if (!row.start_time) return null;
   const who = row.client_name || row.attendee_name;
+  const what = row.title || 'Booking';
   const movable = isMovableBooking(row);
   return {
     id: row.id,
-    title: who ? `${who} · ${row.title || 'Booking'}` : row.title || 'Booking',
+    // Custom events without a lead carry their title as the name; don't show it twice.
+    title: who && who !== what ? `${who} · ${what}` : what,
     start: row.start_time,
     end: row.end_time || undefined,
     classNames: [kindClass(row), isDetailable(row) ? 'sweep-ev-clickable' : '', movable ? 'sweep-ev-movable' : ''],
@@ -54,6 +65,16 @@ function toEvent(row: CalendarEventRow): EventInput | null {
 }
 
 /** Hover title with the provider. Plain DOM: React chip content makes FullCalendar call flushSync on unmount. */
+/** Default slot for a + on a month day: 9:00, or the next whole hour when that has passed today. */
+export function defaultSlotForDay(day: Date, now: Date = new Date()): NewEventDraft {
+  const start = new Date(day);
+  start.setHours(9, 0, 0, 0);
+  if (start.getTime() < now.getTime() && start.toDateString() === now.toDateString()) {
+    start.setHours(Math.min(now.getHours() + 1, 23), 0, 0, 0);
+  }
+  return { start, end: new Date(start.getTime() + 30 * 60 * 1000) };
+}
+
 function onEventDidMount(arg: EventMountArg) {
   const row = arg.event.extendedProps.row as CalendarEventRow;
   arg.el.title = `${arg.event.title} · ${PROVIDER_LABEL[row.provider]}`;
@@ -72,6 +93,13 @@ export default function CalendarGrid({ view }: { view: GridView }) {
   const [pendingMove, setPendingMove] = useState<(PendingCalcomMove & { drop: EventDropArg; row: CalendarEventRow }) | null>(null);
   const [moveBusy, setMoveBusy] = useState(false);
   const [moveError, setMoveError] = useState<string | null>(null);
+  const [newEvent, setNewEvent] = useState<NewEventDraft | null>(null);
+  // Day-cell buttons are plain DOM (mounted once per cell), so they call through a ref.
+  const openNewEventRef = useRef<(draft: NewEventDraft) => void>(() => {});
+  openNewEventRef.current = (draft) => {
+    setNotice(null);
+    setNewEvent(draft);
+  };
 
   const load = useCallback(async () => {
     const range = rangeRef.current;
@@ -195,6 +223,49 @@ export default function CalendarGrid({ view }: { view: GridView }) {
     }
   }, [applyMoved, pendingMove]);
 
+  /** Week view: dragging across empty time opens a new event for that range. */
+  const onSelect = useCallback((arg: DateSelectArg) => {
+    if (arg.allDay) {
+      arg.view.calendar.unselect();
+      return;
+    }
+    openNewEventRef.current({ start: arg.start, end: arg.end });
+  }, []);
+
+  /** Month view: a + in the top-right corner of each day. */
+  const onDayCellDidMount = useCallback((arg: DayCellMountArg) => {
+    if (arg.view.type !== 'dayGridMonth') return;
+    const top = arg.el.querySelector('.fc-daygrid-day-top');
+    if (!top || top.querySelector('.sweep-add-event')) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'sweep-add-event';
+    button.textContent = '+';
+    button.setAttribute('aria-label', `Add event on ${arg.date.toDateString()}`);
+    button.title = 'Add event';
+    const day = new Date(arg.date);
+    button.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openNewEventRef.current(defaultSlotForDay(day));
+    });
+    top.prepend(button); // the day-top row is reversed, so first = top right
+  }, []);
+
+  const closeNewEvent = useCallback(() => {
+    setNewEvent(null);
+    calendarRef.current?.getApi().unselect();
+  }, []);
+
+  const onEventCreated = useCallback(
+    (event: CalendarEventRow) => {
+      setRows((prev) => [...prev.filter((r) => r.id !== event.id), event]);
+      closeNewEvent();
+      setNotice({ kind: 'ok', text: 'Event created.' });
+      window.dispatchEvent(new CustomEvent(CALENDAR_BOOKINGS_UPDATED_EVENT));
+    },
+    [closeNewEvent]
+  );
+
   const events = useMemo(() => rows.map(toEvent).filter((e): e is EventInput => e !== null), [rows]);
 
   return (
@@ -254,7 +325,15 @@ export default function CalendarGrid({ view }: { view: GridView }) {
         editable
         eventDurationEditable={false}
         eventDrop={onEventDrop}
+        selectable={view === 'week'}
+        selectMirror
+        selectMinDistance={5}
+        unselectAuto={false}
+        select={onSelect}
+        dayCellDidMount={onDayCellDidMount}
       />
+
+      <CreateEventModal draft={newEvent} onClose={closeNewEvent} onCreated={onEventCreated} />
 
       <CalcomMoveConfirm
         pending={pendingMove}
@@ -364,6 +443,61 @@ export default function CalendarGrid({ view }: { view: GridView }) {
         }
         .sweep-calendar .fc-timegrid-event .fc-event-main {
           padding: 2px 4px;
+        }
+        .sweep-calendar .fc-daygrid-day-top {
+          align-items: center;
+        }
+        .sweep-calendar .sweep-add-event {
+          margin: 2px 4px 0 2px;
+          height: 20px;
+          width: 20px;
+          border-radius: 9999px;
+          font-size: 14px;
+          line-height: 18px;
+          color: inherit;
+          opacity: 0.35;
+          transition: opacity 120ms, background-color 120ms;
+        }
+        .sweep-calendar .fc-daygrid-day:hover .sweep-add-event,
+        .sweep-calendar .sweep-add-event:focus-visible {
+          opacity: 1;
+        }
+        .sweep-calendar .sweep-add-event:hover {
+          background: rgba(168, 102, 255, 0.25);
+          opacity: 1;
+        }
+        .sweep-calendar .fc-highlight {
+          background: rgba(168, 102, 255, 0.18);
+        }
+        /* "+N more" popover: solid surface so the grid behind can't bleed through. */
+        .sweep-calendar .fc .fc-popover {
+          z-index: 40;
+          background: #ffffff;
+          color: #111827;
+          border: 1px solid rgba(148, 163, 184, 0.45);
+          border-radius: 10px;
+          box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+          overflow: hidden;
+          min-width: 220px;
+        }
+        .dark .sweep-calendar .fc .fc-popover {
+          background: #111827;
+          color: #f3f4f6;
+          border-color: rgba(255, 255, 255, 0.12);
+        }
+        .sweep-calendar .fc .fc-popover-header {
+          background: rgba(168, 102, 255, 0.14);
+          padding: 6px 10px;
+          font-weight: 600;
+          font-size: 0.8125rem;
+        }
+        .sweep-calendar .fc .fc-popover-body {
+          padding: 6px;
+          max-height: 320px;
+          overflow-y: auto;
+        }
+        .sweep-calendar .fc .fc-popover .fc-daygrid-event {
+          margin: 2px 0;
         }
         .sweep-calendar .fc-daygrid-event-dot {
           display: none;

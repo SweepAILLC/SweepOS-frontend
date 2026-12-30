@@ -3627,6 +3627,23 @@ class ApiClient {
     };
   }
 
+  /** Create a custom (manual) event; without clientId it is not tied to a lead. */
+  async createCalendarEvent(input: {
+    title: string;
+    start: string;
+    end: string;
+    clientId?: string;
+    isSalesCall?: boolean;
+  }) {
+    const response = await this.client.post('/integrations/calendar/events', {
+      title: input.title,
+      start: input.start,
+      end: input.end,
+      ...(input.clientId ? { client_id: input.clientId, is_sales_call: Boolean(input.isSalesCall) } : {}),
+    });
+    return response.data as { event: CalendarEventRow };
+  }
+
   /**
    * Move a manual or Cal.com booking to a new start (keeps its length). Cal.com bookings are
    * rescheduled in Cal.com, which emails the attendees: confirm with the user first.
