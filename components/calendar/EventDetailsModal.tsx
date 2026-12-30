@@ -48,7 +48,8 @@ type ManualCheckIn = {
   calcom_uid?: string | null;
   color?: string | null;
   attendee_time_zone?: string | null;
-  host_time_zone?: string | null;
+  /** False for custom events with no lead: they can't be sales calls. */
+  has_lead?: boolean;
 };
 
 export default function EventDetailsModal({
@@ -1068,7 +1069,8 @@ export default function EventDetailsModal({
                   </div>
                 )}
 
-                {/* Sales call tracking */}
+                {/* Sales call tracking (not for custom events with no lead) */}
+                {manualCheckIn?.has_lead === false ? null : (
                 <div>
                   <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
                     Sales call tracking
@@ -1102,6 +1104,7 @@ export default function EventDetailsModal({
                     Sales call close-rate counts as <span className="font-medium">closed</span> when either the sale is marked closed or the client has a succeeded Stripe payment. Setting “Sale closed” also marks it as a sales call for tracking.
                   </p>
                 </div>
+                )}
 
                 {/* Form Responses */}
                 <div>

@@ -71,17 +71,18 @@ function toEvent(row: CalendarEventRow): EventInput | null {
   };
 }
 
-/** Hover title with the provider. Plain DOM: React chip content makes FullCalendar call flushSync on unmount. */
-/** Default slot for a + on a month day: 9:00, or the next whole hour when that has passed today. */
+/** Default slot for a + on a month day: 9:00, or the next half hour when that has passed today. */
 export function defaultSlotForDay(day: Date, now: Date = new Date()): NewEventDraft {
   const start = new Date(day);
   start.setHours(9, 0, 0, 0);
   if (start.getTime() < now.getTime() && start.toDateString() === now.toDateString()) {
-    start.setHours(Math.min(now.getHours() + 1, 23), 0, 0, 0);
+    const halfHour = 30 * 60 * 1000;
+    start.setTime(Math.ceil((now.getTime() + 1) / halfHour) * halfHour);
   }
   return { start, end: new Date(start.getTime() + 30 * 60 * 1000) };
 }
 
+/** Hover title with the provider. Plain DOM: React chip content makes FullCalendar call flushSync on unmount. */
 function onEventDidMount(arg: EventMountArg) {
   const row = arg.event.extendedProps.row as CalendarEventRow | undefined;
   if (!row) return; // the placeholder FullCalendar draws while a new range is dragged out

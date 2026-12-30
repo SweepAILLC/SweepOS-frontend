@@ -4,6 +4,7 @@ import { apiClient, type CalendarEventRow } from '@/lib/api';
 import ClientSearchCombobox from '@/components/client/ClientSearchCombobox';
 import { deduplicateClientsForAssign } from '@/lib/clientBoardSearch';
 import { moveErrorMessage } from '@/lib/calendarMove';
+import { isCalendarPlaceholderEmail } from '@/lib/calendarColors';
 import type { Client } from '@/types/client';
 import EventColorPicker from '@/components/calendar/EventColorPicker';
 import { timeZoneLabel } from '@/lib/timeZone';
@@ -36,7 +37,6 @@ export default function CreateEventModal({
   const [color, setColor] = useState<string | null>(null);
   const [clients, setClients] = useState<Client[]>([]);
   const [clientsLoading, setClientsLoading] = useState(false);
-  const [clientsLoaded, setClientsLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const open = draft !== null;
@@ -52,17 +52,24 @@ export default function CreateEventModal({
     setError(null);
   }, [draft]);
 
-  // Clients load once, the first time the dialog opens.
+  // Leads reload each time the dialog opens, so one added since the last open is there.
   useEffect(() => {
-    if (!open || clientsLoaded) return;
-    setClientsLoaded(true);
+    if (!open) return;
+    let live = true;
     setClientsLoading(true);
     apiClient
       .getClients()
-      .then((list) => setClients(deduplicateClientsForAssign(list || [])))
-      .catch(() => setClients([]))
-      .finally(() => setClientsLoading(false));
-  }, [open, clientsLoaded]);
+      .then((list: Client[]) => {
+        if (!live) return;
+        const leads = (list || []).filter((c) => !isCalendarPlaceholderEmail(c.email));
+        setClients(deduplicateClientsForAssign(leads));
+      })
+      .catch(() => live && setClients([]))
+      .finally(() => live && setClientsLoading(false));
+    return () => {
+      live = false;
+    };
+  }, [open]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,6 +81,9 @@ export default function CreateEventModal({
       return setError('Enter a valid start and end.');
     }
     if (endDate.getTime() <= startDate.getTime()) return setError('End time must be after the start time.');
+    if (endDate.getTime() - startDate.getTime() > 24 * 60 * 60 * 1000) {
+      return setError('An event can last at most 24 hours.');
+    }
     setSaving(true);
     try {
       const { event } = await apiClient.createCalendarEvent({

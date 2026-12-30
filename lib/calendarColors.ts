@@ -19,6 +19,11 @@ export function colorHex(key: string | null | undefined): string | null {
   return CALENDAR_EVENT_COLORS.find((c) => c.key === key)?.hex ?? null;
 }
 
+/** The internal holder of events with no lead (never a real contact). Mirrors the backend check. */
+export function isCalendarPlaceholderEmail(email: string | null | undefined): boolean {
+  return !!email && email.startsWith('calendar-events-') && email.endsWith('@internal.sweep.local');
+}
+
 /** A custom colour applies to Sweep-made events that aren't cancelled; synced bookings keep status colours. */
 export function customColorHex(row: Pick<CalendarEventRow, 'provider' | 'cancelled' | 'color'>): string | null {
   if (row.provider !== 'manual' || row.cancelled) return null;
