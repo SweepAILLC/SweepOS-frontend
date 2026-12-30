@@ -478,8 +478,8 @@ export default function Navbar({
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain py-2 px-2 space-y-0.5">
         {showProgram && navGroup(PROGRAM_GROUP)}
         {shouldShowTab('terminal') && navItem('terminal', 'Home', ICON_PATHS.home)}
-        {shouldShowTab('pipeline') && navItem('pipeline', 'Pipeline', ICON_PATHS.pipeline)}
         {shouldShowTab('calendar') && navItem('calendar', 'Calendar', ICON_PATHS.bookCall)}
+        {shouldShowTab('pipeline') && navItem('pipeline', 'Pipeline', ICON_PATHS.pipeline)}
         {navGroup(SALES_GROUP)}
         {navGroup(MARKETING_GROUP)}
         {shouldShowTab('automations') &&

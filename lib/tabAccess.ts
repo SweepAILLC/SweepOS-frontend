@@ -19,8 +19,8 @@ export const BOTTOM_NAV_TAB_IDS: TabId[] = [
 /** Product tabs shown in the main nav (always visible; access may be locked). */
 export const MAIN_NAV_TAB_IDS: TabId[] = [
   'terminal',
-  'pipeline',
   'calendar',
+  'pipeline',
   'funnels',
   'content_studio',
   'call_library',
@@ -41,8 +41,8 @@ export const ORG_TOGGLEABLE_TAB_IDS: TabId[] = [
 /** Base product tabs every org always has; permission rows for these are ignored. */
 export const ALWAYS_ON_TAB_IDS: TabId[] = [
   'terminal',
-  'pipeline',
   'calendar',
+  'pipeline',
   'funnels',
   'call_library',
   'intelligence',

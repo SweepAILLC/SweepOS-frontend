@@ -1,8 +1,8 @@
 /** Shared tab identifiers — keep in sync with Navbar and pages/index routing. */
 export type TabId =
   | 'terminal'
-  | 'pipeline'
   | 'calendar'
+  | 'pipeline'
   | 'finances'
   | 'funnels'
   | 'content_studio'
@@ -20,8 +20,8 @@ export type TabId =
 
 export const VALID_TAB_IDS: TabId[] = [
   'terminal',
-  'pipeline',
   'calendar',
+  'pipeline',
   'finances',
   'funnels',
   'content_studio',
