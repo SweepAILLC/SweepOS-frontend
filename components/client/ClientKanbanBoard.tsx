@@ -959,7 +959,6 @@ export default function ClientKanbanBoard({
     applyClientUpdate({
       ...client,
       dialed_at: next,
-      updated_at: new Date().toISOString(),
     });
     try {
       const updated = await apiClient.updateClient(client.id, { dialed_at: next });
@@ -976,7 +975,7 @@ export default function ClientKanbanBoard({
       ? nextAccountPin(client, callInsightTags[client.id]?.tags)
       : nextPriorityPin(client);
     const previous = client;
-    applyClientUpdate({ ...client, lead_priority_override: next, updated_at: new Date().toISOString() });
+    applyClientUpdate({ ...client, lead_priority_override: next });
     try {
       const updated = await apiClient.updateClient(client.id, { lead_priority_override: next });
       if (updated) applyClientUpdate(withNormalizedLifecycle(updated));
@@ -1000,7 +999,6 @@ export default function ClientKanbanBoard({
       ...client,
       source_channel: channel.source_channel,
       source_funnel_id: channel.source_funnel_id,
-      updated_at: new Date().toISOString(),
     });
     try {
       const updated = await apiClient.updateClient(client.id, {

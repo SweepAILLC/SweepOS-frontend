@@ -1,3 +1,4 @@
+import { parseApiUtcMs } from './leadFollowUp';
 import type { Client } from '@/types/client';
 import { peekCachedClientsList } from '@/lib/api';
 import { orgIdFromAccessToken } from '@/lib/orgScope';
@@ -68,8 +69,8 @@ export function setPipelineClients(next: Client[]): void {
 
 /** Whether row is an earlier copy of the same client than other. */
 export function isOlderClientRow(row: Client, other: Client): boolean {
-  const rowMs = row.updated_at ? Date.parse(row.updated_at) : 0;
-  const otherMs = other.updated_at ? Date.parse(other.updated_at) : 0;
+  const rowMs = parseApiUtcMs(row.updated_at);
+  const otherMs = parseApiUtcMs(other.updated_at);
   return rowMs > 0 && otherMs > 0 && rowMs < otherMs;
 }
 

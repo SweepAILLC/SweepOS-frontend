@@ -36,7 +36,7 @@ export type LeadFollowUpBar = {
 };
 
 /** API datetimes without an offset are naive UTC. */
-function parseApiUtcMs(raw: string | null | undefined): number {
+export function parseApiUtcMs(raw: string | null | undefined): number {
   if (!raw) return NaN;
   const hasZone = /(?:Z|[+-]\d{2}:?\d{2})$/.test(raw);
   return new Date(hasZone ? raw : `${raw}Z`).getTime();
