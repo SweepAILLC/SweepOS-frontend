@@ -30,9 +30,12 @@ export function parsePortalSection(raw: unknown): PortalSection {
   return v === 'learning' || v === 'book_call' || v === 'roadmap' ? v : 'roadmap';
 }
 
-/** Home (`?tab=terminal&sub=`): Overview is the default and has no sub in the URL. */
-export type HomeSub = 'overview' | 'money' | 'bookings';
+/**
+ * Home (`?tab=terminal&sub=`): Overview is the default and has no sub in the URL.
+ * The old `sub=bookings` section moved to the Calendar tab's List view (see pages/index.tsx).
+ */
+export type HomeSub = 'overview' | 'money';
 export function parseHomeSub(raw: unknown): HomeSub {
   const v = typeof raw === 'string' ? raw : Array.isArray(raw) ? raw[0] : '';
-  return v === 'money' || v === 'bookings' ? v : 'overview';
+  return v === 'money' ? v : 'overview';
 }

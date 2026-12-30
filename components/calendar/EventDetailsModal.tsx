@@ -1,8 +1,12 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { apiClient } from '@/lib/api';
+import CalcomMoveConfirm, { type PendingCalcomMove } from '@/components/calendar/CalcomMoveConfirm';
+import { calcomMoveBlockReason, isMovableBooking, moveErrorMessage } from '@/lib/calendarMove';
 import { CalComBooking, CalendlyScheduledEvent } from '@/types/integration';
 import CalendarStatusBadge from './CalendarStatusBadge';
+import EventColorPicker from '@/components/calendar/EventColorPicker';
+import { timeInZone, timeZoneLabel, viewerTimeZone } from '@/lib/timeZone';
 import {
   calendarStatusBadgeClass,
   displayStatusFromCheckInFlags,
@@ -42,6 +46,10 @@ type ManualCheckIn = {
   event_id?: string;
   event_uri?: string | null;
   calcom_uid?: string | null;
+  color?: string | null;
+  attendee_time_zone?: string | null;
+  /** False for custom events with no lead: they can't be sales calls. */
+  has_lead?: boolean;
 };
 
 export default function EventDetailsModal({
@@ -66,6 +74,8 @@ export default function EventDetailsModal({
   const [rescheduleDraft, setRescheduleDraft] = useState<{ start?: string; end?: string }>({});
   const [rescheduleUpdating, setRescheduleUpdating] = useState(false);
   const [rescheduleError, setRescheduleError] = useState<string | null>(null);
+  const [calcomMove, setCalcomMove] = useState<PendingCalcomMove | null>(null);
+  const [calcomMoveError, setCalcomMoveError] = useState<string | null>(null);
   const [portalReady, setPortalReady] = useState(false);
 
   useEffect(() => {
@@ -296,6 +306,110 @@ export default function EventDetailsModal({
     }
   };
 
+  /** The booking whose times can be edited in place: manual check-ins and upcoming Cal.com bookings. */
+  // Manual check-ins stay editable even when cancelled (as before); Cal.com only while upcoming.
+  const editRow =
+    manualCheckIn && (manualCheckIn.provider === 'manual' || isMovableBooking(manualCheckIn)) ? manualCheckIn : null;
+  const originalStartInput = editRow?.start_time ? toDateTimeLocalInputValue(editRow.start_time) : '';
+  const originalEndInput = editRow?.end_time ? toDateTimeLocalInputValue(editRow.end_time) : '';
+  const bookingLengthMs =
+    editRow?.start_time && editRow?.end_time
+      ? new Date(editRow.end_time).getTime() - new Date(editRow.start_time).getTime()
+      : null;
+  const calcomDraftEnd = (() => {
+    if (!editRow || editRow.provider !== 'calcom' || !rescheduleDraft.start || bookingLengthMs === null) return null;
+    const start = new Date(rescheduleDraft.start);
+    return Number.isNaN(start.getTime()) ? null : new Date(start.getTime() + bookingLengthMs).toISOString();
+  })();
+  const timesDirty =
+    !!editRow &&
+    ((rescheduleDraft.start || '') !== originalStartInput ||
+      (editRow.provider === 'manual' && (rescheduleDraft.end || '') !== originalEndInput));
+
+  const resetTimes = () => {
+    setRescheduleError(null);
+    setRescheduleDraft({ start: originalStartInput || undefined, end: originalEndInput || undefined });
+  };
+
+  /** Manual rows save straight away; Cal.com rows ask first, because Cal.com emails the attendees. */
+  const saveTimes = async () => {
+    if (!editRow) return;
+    setRescheduleError(null);
+    if (!rescheduleDraft.start) {
+      setRescheduleError('Enter a valid start time.');
+      return;
+    }
+    const start = new Date(rescheduleDraft.start);
+    if (Number.isNaN(start.getTime())) {
+      setRescheduleError('Enter a valid start time.');
+      return;
+    }
+    if (editRow.provider === 'calcom') {
+      const blocked = calcomMoveBlockReason(start);
+      if (blocked) {
+        setRescheduleError(blocked);
+        return;
+      }
+      setCalcomMoveError(null);
+      setCalcomMove({
+        who: editRow.attendee_name || editRow.attendee_email || editRow.title || 'this booking',
+        from: editRow.start_time as string,
+        to: start,
+      });
+      return;
+    }
+    const end = rescheduleDraft.end ? new Date(rescheduleDraft.end) : null;
+    if (end && end.getTime() <= start.getTime()) {
+      setRescheduleError('End time must be after the start time.');
+      return;
+    }
+    setRescheduleUpdating(true);
+    try {
+      await apiClient.rescheduleCheckIn(editRow.id, start.toISOString(), end ? end.toISOString() : undefined);
+      await loadEventDetails();
+      notifySalesUpdated();
+    } catch (err) {
+      setRescheduleError(moveErrorMessage(err));
+    } finally {
+      setRescheduleUpdating(false);
+    }
+  };
+
+  const confirmCalcomMove = async () => {
+    if (!editRow || !calcomMove) return;
+    setRescheduleUpdating(true);
+    setCalcomMoveError(null);
+    try {
+      await apiClient.moveCalendarEvent(editRow.id, new Date(calcomMove.to).toISOString());
+      setCalcomMove(null);
+      await loadEventDetails();
+      notifySalesUpdated();
+    } catch (err) {
+      setCalcomMoveError(moveErrorMessage(err));
+    } finally {
+      setRescheduleUpdating(false);
+    }
+  };
+
+  const [colorSaving, setColorSaving] = useState(false);
+  const [colorError, setColorError] = useState<string | null>(null);
+  const changeColor = async (next: string | null) => {
+    if (!manualCheckIn || manualCheckIn.provider !== 'manual') return;
+    const before = manualCheckIn.color ?? null;
+    setColorError(null);
+    setColorSaving(true);
+    setManualCheckIn({ ...manualCheckIn, color: next });
+    try {
+      await apiClient.setCalendarEventColor(manualCheckIn.id, next);
+      onSalesUpdated?.();
+    } catch (err) {
+      setManualCheckIn((cur) => (cur ? { ...cur, color: before } : cur));
+      setColorError(moveErrorMessage(err));
+    } finally {
+      setColorSaving(false);
+    }
+  };
+
   const formatDateTime = (dateString: string) => {
     try {
       const date = new Date(dateString);
@@ -305,7 +419,8 @@ export default function EventDetailsModal({
         year: 'numeric',
         hour: 'numeric',
         minute: '2-digit',
-        hour12: true
+        hour12: true,
+        timeZoneName: 'short'
       });
     } catch {
       return dateString;
@@ -696,6 +811,18 @@ export default function EventDetailsModal({
                   )}
                 </div>
 
+                <CalcomMoveConfirm
+                  pending={calcomMove}
+                  busy={rescheduleUpdating}
+                  error={calcomMoveError}
+                  onCancel={() => {
+                    if (rescheduleUpdating) return;
+                    setCalcomMove(null);
+                    setCalcomMoveError(null);
+                  }}
+                  onConfirm={confirmCalcomMove}
+                />
+
                 {/* Basic Information */}
                 <div>
                   <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
@@ -714,34 +841,143 @@ export default function EventDetailsModal({
                           : (event?.name || 'Untitled Event')}
                       </span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-500 dark:text-gray-400">Start Time:</span>
-                      <span className="text-gray-900 dark:text-gray-100">
-                        {formatDateTime(
-                          checkInId && manualCheckIn?.start_time
-                            ? String(manualCheckIn.start_time)
-                            : provider === 'calcom'
-                            ? booking!.startTime
-                            : provider === 'manual'
-                            ? String(manualCheckIn?.start_time || '')
-                            : event!.start_time
-                        )}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-500 dark:text-gray-400">End Time:</span>
-                      <span className="text-gray-900 dark:text-gray-100">
-                        {formatDateTime(
-                          checkInId && manualCheckIn?.end_time
-                            ? String(manualCheckIn.end_time)
-                            : provider === 'calcom'
-                            ? booking!.endTime
-                            : provider === 'manual'
-                            ? String(manualCheckIn?.end_time || '')
-                            : event!.end_time
-                        )}
-                      </span>
-                    </div>
+                    {editRow ? (
+                      <>
+                        <div className="flex items-center justify-between gap-3">
+                          <label htmlFor="event-start" className="text-gray-500 dark:text-gray-400">Start Time:</label>
+                          <input
+                            id="event-start"
+                            type="datetime-local"
+                            value={rescheduleDraft.start || ''}
+                            onChange={(e) => {
+                              setRescheduleError(null);
+                              setRescheduleDraft((p) => ({ ...p, start: e.target.value }));
+                            }}
+                            className="px-2 py-1 glass-input rounded-md text-gray-900 dark:text-gray-100"
+                          />
+                        </div>
+                        <div className="flex items-center justify-between gap-3">
+                          <label htmlFor="event-end" className="text-gray-500 dark:text-gray-400">End Time:</label>
+                          {editRow.provider === 'manual' ? (
+                            <input
+                              id="event-end"
+                              type="datetime-local"
+                              value={rescheduleDraft.end || ''}
+                              onChange={(e) => {
+                                setRescheduleError(null);
+                                setRescheduleDraft((p) => ({ ...p, end: e.target.value }));
+                              }}
+                              className="px-2 py-1 glass-input rounded-md text-gray-900 dark:text-gray-100"
+                            />
+                          ) : (
+                            <span className="text-right text-gray-900 dark:text-gray-100">
+                              {calcomDraftEnd ? formatDateTime(calcomDraftEnd) : '—'}
+                              <span className="block text-xs text-gray-500 dark:text-gray-400">Length set by the Cal.com event</span>
+                            </span>
+                          )}
+                        </div>
+                        {timesDirty || rescheduleError ? (
+                          <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                            {rescheduleError ? (
+                              <span role="alert" className="mr-auto text-sm text-red-600 dark:text-red-400">{rescheduleError}</span>
+                            ) : null}
+                            <button
+                              type="button"
+                              disabled={rescheduleUpdating}
+                              onClick={resetTimes}
+                              className="px-3 py-1.5 text-sm rounded-md glass-button-secondary hover:bg-white/20 disabled:opacity-50"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              disabled={rescheduleUpdating || !timesDirty}
+                              onClick={() => void saveTimes()}
+                              className="px-3 py-1.5 text-sm font-medium rounded-md bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50"
+                            >
+                              {rescheduleUpdating ? 'Saving…' : editRow.provider === 'calcom' ? 'Reschedule…' : 'Save'}
+                            </button>
+                          </div>
+                        ) : null}
+                      </>
+                    ) : (
+                      <>
+                        <div className="flex justify-between">
+                          <span className="text-gray-500 dark:text-gray-400">Start Time:</span>
+                          <span className="text-gray-900 dark:text-gray-100">
+                            {formatDateTime(
+                              checkInId && manualCheckIn?.start_time
+                                ? String(manualCheckIn.start_time)
+                                : provider === 'calcom'
+                                ? booking!.startTime
+                                : provider === 'manual'
+                                ? String(manualCheckIn?.start_time || '')
+                                : event!.start_time
+                            )}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-gray-500 dark:text-gray-400">End Time:</span>
+                          <span className="text-gray-900 dark:text-gray-100">
+                            {formatDateTime(
+                              checkInId && manualCheckIn?.end_time
+                                ? String(manualCheckIn.end_time)
+                                : provider === 'calcom'
+                                ? booking!.endTime
+                                : provider === 'manual'
+                                ? String(manualCheckIn?.end_time || '')
+                                : event!.end_time
+                            )}
+                          </span>
+                        </div>
+                      </>
+                    )}
+                    {(() => {
+                      const startIso =
+                        (checkInId && manualCheckIn?.start_time) ||
+                        (provider === 'calcom' ? booking?.startTime : provider === 'manual' ? manualCheckIn?.start_time : event?.start_time) ||
+                        null;
+                      const at = startIso ? new Date(String(startIso)) : new Date();
+                      const viewer = viewerTimeZone();
+                      const attendeeTz =
+                        manualCheckIn?.attendee_time_zone ||
+                        (Array.isArray(booking?.attendees) ? (booking!.attendees[0] as { timeZone?: string } | undefined)?.timeZone : null) ||
+                        null;
+                      const attendeeTime =
+                        attendeeTz && attendeeTz !== viewer && startIso ? timeInZone(String(startIso), attendeeTz) : null;
+                      return (
+                        <>
+                          <div className="flex justify-between gap-3">
+                            <span className="text-gray-500 dark:text-gray-400">Time Zone:</span>
+                            <span className="text-right text-gray-900 dark:text-gray-100">{timeZoneLabel(viewer, at)}</span>
+                          </div>
+                          {attendeeTz ? (
+                            <div className="flex justify-between gap-3">
+                              <span className="text-gray-500 dark:text-gray-400">Attendee&apos;s Time:</span>
+                              <span className="text-right text-gray-900 dark:text-gray-100">
+                                {attendeeTime ? `${attendeeTime} · ` : ''}
+                                {timeZoneLabel(attendeeTz, at)}
+                              </span>
+                            </div>
+                          ) : null}
+                        </>
+                      );
+                    })()}
+                    {manualCheckIn?.provider === 'manual' ? (
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-gray-500 dark:text-gray-400">Colour:</span>
+                        <div className="flex flex-col items-end gap-1">
+                          <EventColorPicker
+                            value={manualCheckIn.color ?? null}
+                            onChange={(c) => void changeColor(c)}
+                            disabled={colorSaving}
+                          />
+                          {colorError ? (
+                            <span role="alert" className="text-xs text-red-600 dark:text-red-400">{colorError}</span>
+                          ) : null}
+                        </div>
+                      </div>
+                    ) : null}
                     {/* Status: cancelled / no-show / confirmed (Cal.com and Calendly) */}
                     <div className="flex justify-between items-start gap-2">
                       <span className="text-gray-500 dark:text-gray-400">Status:</span>
@@ -833,7 +1069,8 @@ export default function EventDetailsModal({
                   </div>
                 )}
 
-                {/* Sales call tracking */}
+                {/* Sales call tracking (not for custom events with no lead) */}
+                {manualCheckIn?.has_lead === false ? null : (
                 <div>
                   <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
                     Sales call tracking
@@ -867,67 +1104,6 @@ export default function EventDetailsModal({
                     Sales call close-rate counts as <span className="font-medium">closed</span> when either the sale is marked closed or the client has a succeeded Stripe payment. Setting “Sale closed” also marks it as a sales call for tracking.
                   </p>
                 </div>
-
-                {/* Reschedule (manual only) */}
-                {provider === 'manual' && manualCheckIn && (
-                  <div>
-                    <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
-                      Reschedule
-                    </h4>
-                    <div className="space-y-3">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <label className="text-sm text-gray-700 dark:text-gray-300">
-                          <span className="block mb-1 text-gray-500 dark:text-gray-400">Start</span>
-                          <input
-                            type="datetime-local"
-                            value={rescheduleDraft.start || ''}
-                            onChange={(e) => setRescheduleDraft((p) => ({ ...p, start: e.target.value }))}
-                            className="w-full px-3 py-2 glass-input rounded-md"
-                          />
-                        </label>
-                        <label className="text-sm text-gray-700 dark:text-gray-300">
-                          <span className="block mb-1 text-gray-500 dark:text-gray-400">End (optional)</span>
-                          <input
-                            type="datetime-local"
-                            value={rescheduleDraft.end || ''}
-                            onChange={(e) => setRescheduleDraft((p) => ({ ...p, end: e.target.value }))}
-                            className="w-full px-3 py-2 glass-input rounded-md"
-                          />
-                        </label>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <button
-                          type="button"
-                          disabled={rescheduleUpdating || !rescheduleDraft.start}
-                          onClick={async () => {
-                            setRescheduleError(null);
-                            setRescheduleUpdating(true);
-                            try {
-                              const raw = String(eventId);
-                              const checkInId = raw.replace(/^manual_/, '');
-                              const startISO = new Date(rescheduleDraft.start!).toISOString();
-                              const endISO = rescheduleDraft.end ? new Date(rescheduleDraft.end).toISOString() : undefined;
-                              await apiClient.rescheduleCheckIn(checkInId, startISO, endISO);
-                              await loadEventDetails();
-                              onSalesUpdated?.();
-                            } catch (err: any) {
-                              console.error('Failed to reschedule manual event:', err);
-                              setRescheduleError(err?.response?.data?.detail || err?.message || 'Failed to reschedule');
-                            } finally {
-                              setRescheduleUpdating(false);
-                            }
-                          }}
-                          className="px-3 py-1.5 text-sm font-medium rounded-md glass-button-secondary hover:bg-white/20 disabled:opacity-50"
-                        >
-                          {rescheduleUpdating ? 'Saving…' : 'Save new time'}
-                        </button>
-                        {rescheduleError && <span className="text-sm text-red-600 dark:text-red-400">{rescheduleError}</span>}
-                      </div>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        Manual events can be rescheduled here or by dragging on the calendar.
-                      </p>
-                    </div>
-                  </div>
                 )}
 
                 {/* Form Responses */}
@@ -959,6 +1135,9 @@ export default function EventDetailsModal({
                               <div key={idx} className="text-gray-900 dark:text-gray-100">
                                 {attendee.name || attendee.email}
                                 {attendee.email && attendee.name && ` (${attendee.email})`}
+                                {attendee.timeZone ? (
+                                  <span className="ml-1 text-xs text-gray-500 dark:text-gray-400">· {timeZoneLabel(attendee.timeZone)}</span>
+                                ) : null}
                                 {attendee.absent === true && (
                                   <span className="ml-2 text-xs text-amber-600 dark:text-amber-400 font-medium">No-show</span>
                                 )}

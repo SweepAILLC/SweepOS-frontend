@@ -1,6 +1,7 @@
 /** Shared tab identifiers — keep in sync with Navbar and pages/index routing. */
 export type TabId =
   | 'terminal'
+  | 'calendar'
   | 'pipeline'
   | 'finances'
   | 'funnels'
@@ -19,6 +20,7 @@ export type TabId =
 
 export const VALID_TAB_IDS: TabId[] = [
   'terminal',
+  'calendar',
   'pipeline',
   'finances',
   'funnels',
@@ -39,6 +41,7 @@ export const VALID_TAB_IDS: TabId[] = [
 export const TAB_DISPLAY_NAMES: Record<string, string> = {
   terminal: 'Home',
   pipeline: 'Pipeline',
+  calendar: 'Calendar',
   finances: 'Finances',
   funnels: 'Funnels',
   content_studio: 'Marketing',
@@ -61,7 +64,8 @@ export const TAB_DISPLAY_NAMES: Record<string, string> = {
 /** Map legacy localStorage / deep-link tab names to current tabs. */
 export function resolveLegacyTab(saved: string | null): TabId | null {
   if (!saved) return null;
-  if (saved === 'stripe' || saved === 'finances' || saved === 'calcom') return 'terminal';
+  if (saved === 'calcom') return 'calendar';
+  if (saved === 'stripe' || saved === 'finances') return 'terminal';
   if (saved === 'brevo' || saved === 'integrations') return 'settings';
   if (saved === 'performance' || saved === 'clients') return null;
   if (VALID_TAB_IDS.includes(saved as TabId)) return saved as TabId;

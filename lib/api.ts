@@ -1313,6 +1313,13 @@ export interface CalendarSyncedBookingRow {
   calcom_uid: string | null;
 }
 
+/** Row from GET /integrations/calendar/events: same shape as synced bookings, manual check-ins included. */
+export type CalendarEventRow = Omit<CalendarSyncedBookingRow, 'provider'> & {
+  provider: CalendarSyncedBookingRow['provider'] | 'manual';
+  /** Palette key for a custom (manual) event; null = default colours. */
+  color?: string | null;
+};
+
 /** Row from GET /integrations/calendar/trend-summary (scoped DB aggregates). */
 export interface CalendarTrendSummary {
   upcoming_count: number;
@@ -3605,6 +3612,59 @@ class ApiClient {
       3,
       2000
     );
+  }
+
+  /** Every booking overlapping [start, end) for the Calendar tab (range capped at 62 days). */
+  async getCalendarEvents(start: string, end: string) {
+    const response = await this.client.get('/integrations/calendar/events', {
+      params: { start, end },
+      timeout: 60000,
+    });
+    return response.data as {
+      server_time: string;
+      start: string;
+      end: string;
+      truncated: boolean;
+      events: CalendarEventRow[];
+    };
+  }
+
+  /** Create a custom (manual) event; without clientId it is not tied to a lead. */
+  async createCalendarEvent(input: {
+    title: string;
+    start: string;
+    end: string;
+    clientId?: string;
+    isSalesCall?: boolean;
+    color?: string | null;
+  }) {
+    const response = await this.client.post('/integrations/calendar/events', {
+      title: input.title,
+      start: input.start,
+      end: input.end,
+      ...(input.color ? { color: input.color } : {}),
+      ...(input.clientId ? { client_id: input.clientId, is_sales_call: Boolean(input.isSalesCall) } : {}),
+    });
+    return response.data as { event: CalendarEventRow };
+  }
+
+  /** Set or clear (null) a custom event's colour. */
+  async setCalendarEventColor(checkInId: string, color: string | null) {
+    const response = await this.client.patch(`/integrations/calendar/events/${checkInId}/color`, { color });
+    return response.data as { event: CalendarEventRow };
+  }
+
+  /**
+   * Move a manual or Cal.com booking to a new start (keeps its length). Cal.com bookings are
+   * rescheduled in Cal.com, which emails the attendees: confirm with the user first.
+   */
+  async moveCalendarEvent(checkInId: string, startISO: string, reason?: string) {
+    const response = await this.client.post(
+      '/integrations/calendar/events/move',
+      { check_in_id: checkInId, start: startISO, ...(reason ? { reason } : {}) },
+      { timeout: 45000 }
+    );
+    return response.data as { event: CalendarEventRow };
   }
 
   async getCalendlyEventTypes(params?: {

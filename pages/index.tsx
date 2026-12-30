@@ -89,6 +89,7 @@ const ContentStudioPanel = dynamic(() => import('@/components/ui/ContentStudioPa
 const SalesDataPanel = dynamic(() => import('@/components/ui/SalesDataPanel'), { loading: TabLoading });
 const ResourcesPanel = dynamic(() => import('@/components/ui/ResourcesPanel'), { loading: TabLoading });
 const AutomationsTab = dynamic(() => import('@/components/automations/AutomationsTab'), { loading: TabLoading });
+const CalendarTab = dynamic(() => import('@/components/calendar/CalendarTab'), { loading: TabLoading });
 const SweepSetterTab = dynamic(() => import('@/components/sweep-setter/SweepSetterTab'), { loading: TabLoading });
 const OrgPortalPanel = dynamic(() => import('@/components/portal/OrgPortalPanel'), { loading: TabLoading });
 const IntelligenceSetupModal = dynamic<SetupModalProps>(() =>
@@ -107,6 +108,7 @@ function preloadTab(tab: TabId): void {
     content_studio: () => import('@/components/ui/ContentStudioPanel'),
     call_library: () => import('@/components/ui/SalesDataPanel'),
     automations: () => import('@/components/automations/AutomationsTab'),
+    calendar: () => import('@/components/calendar/CalendarTab'),
     sweep_setter: () => import('@/components/sweep-setter/SweepSetterTab'),
     resources: () => import('@/components/ui/ResourcesPanel'),
     settings: () => import('@/components/ui/SettingsPanel'),
@@ -136,7 +138,11 @@ export default function Dashboard() {
       return 'terminal';
     }
     let savedTab = localStorage.getItem('activeTab');
-    if (savedTab === 'stripe' || savedTab === 'finances' || savedTab === 'calcom') {
+    if (savedTab === 'calcom') {
+      localStorage.setItem('activeTab', 'calendar');
+      return 'calendar';
+    }
+    if (savedTab === 'stripe' || savedTab === 'finances') {
       localStorage.setItem('activeTab', 'terminal');
       return 'terminal';
     }
@@ -463,7 +469,14 @@ export default function Dashboard() {
         router.replace('/', undefined, { shallow: true });
         return;
       }
-      if (tab === 'stripe' || tab === 'finances' || tab === 'calcom') {
+      if (tab === 'calcom' || (tab === 'terminal' && router.query.sub === 'bookings')) {
+        // Home's Bookings section moved to the Calendar tab's List view.
+        if (tab === 'terminal') localStorage.setItem('calendar_view', 'list');
+        setActiveTab('calendar');
+        router.replace({ pathname: '/', query: { tab: 'calendar' } }, undefined, { shallow: true });
+        return;
+      }
+      if (tab === 'stripe' || tab === 'finances') {
         setActiveTab('terminal');
         router.replace('/', undefined, { shallow: true });
         return;
@@ -531,8 +544,8 @@ export default function Dashboard() {
           // Keep ?sub=… for Sales Data (Sales Dashboard | Call Library) and the &call=… preselect.
         } else if (tabValue === 'sweep_setter' && typeof router.query.thread === 'string') {
           // Keep ?thread=<id> for the inbox (evidence chips link to a DM thread); the inbox clears it.
-        } else if (tabValue === 'terminal' && (subParam === 'money' || subParam === 'bookings')) {
-          // Keep ?sub=money|bookings for Home's sections.
+        } else if (tabValue === 'terminal' && subParam === 'money') {
+          // Keep ?sub=money for Home's Money section.
         } else if (tabValue === 'org_portal' && subParam) {
           // Keep ?sub=roadmap|learning|book_call for the consulting Program.
         } else {
@@ -867,6 +880,12 @@ export default function Dashboard() {
         {activeTab === 'sweep_setter' && (
           <div className="w-full">
             <SweepSetterTab />
+          </div>
+        )}
+
+        {activeTab === 'calendar' && (
+          <div className="w-full">
+            <CalendarTab />
           </div>
         )}
 
