@@ -169,6 +169,9 @@ function KpiEntryFormClient() {
     }
   };
   const loadGen = useRef(0);
+  // The day the typed numbers are for. Only another day (or a submit) clears them: picking a
+  // name, refreshing totals or retrying the setup must not.
+  const formDate = useRef(entryDate);
   // Synchronous guard: `saving` state lags a render, so a fast double-tap could fire twice.
   const submittingRef = useRef(false);
   const [submitted, setSubmitted] = useState<SubmittedSummary | null>(null);
@@ -227,7 +230,10 @@ function KpiEntryFormClient() {
       const row = await apiClient.getPublicKpiEntry(tok, date, rep || null);
       if (gen !== loadGen.current) return;
       setLogged(row);
-      setForm(emptyForm());
+      if (formDate.current !== date) {
+        formDate.current = date;
+        setForm(emptyForm());
+      }
     } catch (err) {
       if (gen !== loadGen.current) return;
       setLoadError(
@@ -447,8 +453,7 @@ function KpiEntryFormClient() {
                 </p>
               )}
               <p>
-                Bookings {loggedSplit}
-                {' · '}
+                {isAutoField('inbound_bookings') ? null : <>Bookings {loggedSplit} · </>}
                 Calls booked (auto/total) {loggedBooked}
                 {loggedSplit !== loggedBooked && loggedSplit > 0 && !isAutoField('inbound_bookings') && (
                   <span className="text-amber-400">
@@ -587,6 +592,9 @@ function KpiEntryFormClient() {
               Try again
             </button>
           </p>
+        ) : null}
+        {setupState === 'loading' && token && !loadError ? (
+          <p className="text-xs text-gray-400">Loading form setup…</p>
         ) : null}
         <div className="flex flex-wrap items-center gap-3">
           <button
