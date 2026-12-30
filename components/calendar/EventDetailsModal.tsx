@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { apiClient } from '@/lib/api';
+import CalcomMoveConfirm, { type PendingCalcomMove } from '@/components/calendar/CalcomMoveConfirm';
+import { calcomMoveBlockReason, isMovableBooking, moveErrorMessage } from '@/lib/calendarMove';
 import { CalComBooking, CalendlyScheduledEvent } from '@/types/integration';
 import CalendarStatusBadge from './CalendarStatusBadge';
 import {
@@ -66,6 +68,8 @@ export default function EventDetailsModal({
   const [rescheduleDraft, setRescheduleDraft] = useState<{ start?: string; end?: string }>({});
   const [rescheduleUpdating, setRescheduleUpdating] = useState(false);
   const [rescheduleError, setRescheduleError] = useState<string | null>(null);
+  const [calcomMove, setCalcomMove] = useState<PendingCalcomMove | null>(null);
+  const [calcomMoveError, setCalcomMoveError] = useState<string | null>(null);
   const [portalReady, setPortalReady] = useState(false);
 
   useEffect(() => {
@@ -867,6 +871,80 @@ export default function EventDetailsModal({
                     Sales call close-rate counts as <span className="font-medium">closed</span> when either the sale is marked closed or the client has a succeeded Stripe payment. Setting “Sale closed” also marks it as a sales call for tracking.
                   </p>
                 </div>
+
+                {/* Reschedule a Cal.com booking: confirmed first, because Cal.com emails the attendees. */}
+                {manualCheckIn && manualCheckIn.provider === 'calcom' && isMovableBooking(manualCheckIn) && (
+                  <div>
+                    <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
+                      Reschedule
+                    </h4>
+                    <div className="space-y-3">
+                      <label className="block text-sm text-gray-700 dark:text-gray-300 sm:max-w-xs">
+                        <span className="block mb-1 text-gray-500 dark:text-gray-400">New start</span>
+                        <input
+                          type="datetime-local"
+                          value={rescheduleDraft.start || ''}
+                          onChange={(e) => setRescheduleDraft((p) => ({ ...p, start: e.target.value }))}
+                          className="w-full px-3 py-2 glass-input rounded-md"
+                        />
+                      </label>
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          disabled={rescheduleUpdating || !rescheduleDraft.start}
+                          onClick={() => {
+                            setRescheduleError(null);
+                            const to = new Date(rescheduleDraft.start!);
+                            if (Number.isNaN(to.getTime())) return;
+                            const blocked = calcomMoveBlockReason(to);
+                            if (blocked) {
+                              setRescheduleError(blocked);
+                              return;
+                            }
+                            setCalcomMoveError(null);
+                            setCalcomMove({
+                              who: manualCheckIn.attendee_name || manualCheckIn.attendee_email || manualCheckIn.title || 'this booking',
+                              from: manualCheckIn.start_time as string,
+                              to,
+                            });
+                          }}
+                          className="px-3 py-1.5 text-sm font-medium rounded-md glass-button-secondary hover:bg-white/20 disabled:opacity-50"
+                        >
+                          Reschedule in Cal.com…
+                        </button>
+                        {rescheduleError && <span className="text-sm text-red-600 dark:text-red-400">{rescheduleError}</span>}
+                      </div>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        Keeps the booking length. You can also drag it on the Calendar tab.
+                      </p>
+                    </div>
+                    <CalcomMoveConfirm
+                      pending={calcomMove}
+                      busy={rescheduleUpdating}
+                      error={calcomMoveError}
+                      onCancel={() => {
+                        if (rescheduleUpdating) return;
+                        setCalcomMove(null);
+                        setCalcomMoveError(null);
+                      }}
+                      onConfirm={async () => {
+                        if (!calcomMove) return;
+                        setRescheduleUpdating(true);
+                        setCalcomMoveError(null);
+                        try {
+                          await apiClient.moveCalendarEvent(manualCheckIn.id, new Date(calcomMove.to).toISOString());
+                          setCalcomMove(null);
+                          await loadEventDetails();
+                          notifySalesUpdated();
+                        } catch (err) {
+                          setCalcomMoveError(moveErrorMessage(err));
+                        } finally {
+                          setRescheduleUpdating(false);
+                        }
+                      }}
+                    />
+                  </div>
+                )}
 
                 {/* Reschedule (manual only) */}
                 {provider === 'manual' && manualCheckIn && (

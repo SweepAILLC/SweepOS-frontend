@@ -3627,6 +3627,19 @@ class ApiClient {
     };
   }
 
+  /**
+   * Move a manual or Cal.com booking to a new start (keeps its length). Cal.com bookings are
+   * rescheduled in Cal.com, which emails the attendees: confirm with the user first.
+   */
+  async moveCalendarEvent(checkInId: string, startISO: string, reason?: string) {
+    const response = await this.client.post(
+      '/integrations/calendar/events/move',
+      { check_in_id: checkInId, start: startISO, ...(reason ? { reason } : {}) },
+      { timeout: 45000 }
+    );
+    return response.data as { event: CalendarEventRow };
+  }
+
   async getCalendlyEventTypes(params?: {
     count?: number;
     page_token?: string;

@@ -5,10 +5,12 @@ import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
-import type { DatesSetArg, EventClickArg, EventInput, EventMountArg } from '@fullcalendar/core';
+import type { DatesSetArg, EventClickArg, EventDropArg, EventInput, EventMountArg } from '@fullcalendar/core';
 import { apiClient, type CalendarEventRow } from '@/lib/api';
 import { CALENDAR_BOOKINGS_UPDATED_EVENT } from '@/lib/cache';
 import EventDetailsModal from '@/components/calendar/EventDetailsModal';
+import CalcomMoveConfirm, { type PendingCalcomMove } from '@/components/calendar/CalcomMoveConfirm';
+import { calcomMoveBlockReason, isMovableBooking, moveErrorMessage } from '@/lib/calendarMove';
 
 type GridView = 'week' | 'month';
 
@@ -38,12 +40,15 @@ function kindClass(row: CalendarEventRow): string {
 function toEvent(row: CalendarEventRow): EventInput | null {
   if (!row.start_time) return null;
   const who = row.client_name || row.attendee_name;
+  const movable = isMovableBooking(row);
   return {
     id: row.id,
     title: who ? `${who} · ${row.title || 'Booking'}` : row.title || 'Booking',
     start: row.start_time,
     end: row.end_time || undefined,
-    classNames: [kindClass(row), isDetailable(row) ? 'sweep-ev-clickable' : ''],
+    classNames: [kindClass(row), isDetailable(row) ? 'sweep-ev-clickable' : '', movable ? 'sweep-ev-movable' : ''],
+    startEditable: movable,
+    durationEditable: false,
     extendedProps: { row },
   };
 }
@@ -63,6 +68,10 @@ export default function CalendarGrid({ view }: { view: GridView }) {
   const [error, setError] = useState<string | null>(null);
   const [truncated, setTruncated] = useState(false);
   const [selected, setSelected] = useState<Selected | null>(null);
+  const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const [pendingMove, setPendingMove] = useState<(PendingCalcomMove & { drop: EventDropArg; row: CalendarEventRow }) | null>(null);
+  const [moveBusy, setMoveBusy] = useState(false);
+  const [moveError, setMoveError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const range = rangeRef.current;
@@ -110,6 +119,74 @@ export default function CalendarGrid({ view }: { view: GridView }) {
     setSelected({ checkInId: row.id, provider: row.provider, id: row.event_id, uri: row.event_uri || undefined });
   }, []);
 
+  const applyMoved = useCallback((moved: CalendarEventRow) => {
+    setRows((prev) => prev.map((r) => (r.id === moved.id ? moved : r)));
+    window.dispatchEvent(new CustomEvent(CALENDAR_BOOKINGS_UPDATED_EVENT));
+  }, []);
+
+  /** Manual rows save straight away; Cal.com rows wait for the confirm dialog. Failures snap back. */
+  const onEventDrop = useCallback(
+    async (drop: EventDropArg) => {
+      const row = drop.event.extendedProps.row as CalendarEventRow;
+      const newStart = drop.event.start;
+      setNotice(null);
+      if (!newStart || !isMovableBooking(row)) {
+        drop.revert();
+        return;
+      }
+      if (row.provider === 'calcom') {
+        const blocked = calcomMoveBlockReason(newStart);
+        if (blocked) {
+          drop.revert();
+          setNotice({ kind: 'error', text: blocked });
+          return;
+        }
+        setMoveError(null);
+        setPendingMove({
+          drop,
+          row,
+          who: row.client_name || row.attendee_name || row.title || 'this booking',
+          from: row.start_time as string,
+          to: newStart,
+        });
+        return;
+      }
+      try {
+        const { event } = await apiClient.moveCalendarEvent(row.id, newStart.toISOString());
+        applyMoved(event);
+        setNotice({ kind: 'ok', text: 'Booking moved.' });
+      } catch (err) {
+        drop.revert();
+        setNotice({ kind: 'error', text: moveErrorMessage(err) });
+      }
+    },
+    [applyMoved]
+  );
+
+  const cancelCalcomMove = useCallback(() => {
+    if (moveBusy) return;
+    pendingMove?.drop.revert();
+    setPendingMove(null);
+    setMoveError(null);
+  }, [moveBusy, pendingMove]);
+
+  const confirmCalcomMove = useCallback(async () => {
+    if (!pendingMove) return;
+    setMoveBusy(true);
+    setMoveError(null);
+    try {
+      const { event } = await apiClient.moveCalendarEvent(pendingMove.row.id, new Date(pendingMove.to).toISOString());
+      applyMoved(event);
+      setPendingMove(null);
+      setNotice({ kind: 'ok', text: 'Rescheduled in Cal.com. The attendee has been notified.' });
+    } catch (err) {
+      // Keep the dialog open with the reason; closing it snaps the booking back.
+      setMoveError(moveErrorMessage(err));
+    } finally {
+      setMoveBusy(false);
+    }
+  }, [applyMoved, pendingMove]);
+
   const events = useMemo(() => rows.map(toEvent).filter((e): e is EventInput => e !== null), [rows]);
 
   return (
@@ -119,6 +196,17 @@ export default function CalendarGrid({ view }: { view: GridView }) {
           {error}{' '}
           <button type="button" onClick={() => void load()} className="underline">
             Retry
+          </button>
+        </p>
+      ) : null}
+      {notice ? (
+        <p
+          role={notice.kind === 'error' ? 'alert' : 'status'}
+          className={`mb-2 text-sm ${notice.kind === 'error' ? 'text-red-600 dark:text-red-400' : 'text-emerald-700 dark:text-emerald-400'}`}
+        >
+          {notice.text}{' '}
+          <button type="button" onClick={() => setNotice(null)} className="ml-1 underline opacity-70">
+            Dismiss
           </button>
         </p>
       ) : null}
@@ -155,7 +243,17 @@ export default function CalendarGrid({ view }: { view: GridView }) {
         eventDidMount={onEventDidMount}
         eventClick={onEventClick}
         datesSet={onDatesSet}
-        editable={false}
+        editable
+        eventDurationEditable={false}
+        eventDrop={onEventDrop}
+      />
+
+      <CalcomMoveConfirm
+        pending={pendingMove}
+        busy={moveBusy}
+        error={moveError}
+        onCancel={cancelCalcomMove}
+        onConfirm={confirmCalcomMove}
       />
 
       {selected ? (
@@ -215,6 +313,13 @@ export default function CalendarGrid({ view }: { view: GridView }) {
         }
         .sweep-calendar .fc-event.sweep-ev-clickable {
           cursor: pointer;
+        }
+        .sweep-calendar .fc-event.sweep-ev-movable {
+          cursor: grab;
+        }
+        .sweep-calendar .fc-event.fc-event-dragging {
+          cursor: grabbing;
+          box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
         }
         .sweep-calendar .fc-event.sweep-ev-sales {
           background: rgba(168, 102, 255, 0.22);

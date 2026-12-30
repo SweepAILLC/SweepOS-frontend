@@ -11,6 +11,8 @@ export type ConfirmDialogProps = {
   /** Default: slate action; danger: red confirm (destructive). */
   variant?: 'default' | 'danger';
   busy?: boolean;
+  /** Stacking class; raise it when opening over another modal (default z-[60]). */
+  zClassName?: string;
   onConfirm: () => void | Promise<void>;
 };
 
@@ -26,6 +28,7 @@ export default function ConfirmDialog({
   cancelLabel = 'Cancel',
   variant = 'default',
   busy = false,
+  zClassName = 'z-[60]',
   onConfirm,
 }: ConfirmDialogProps) {
   const handleConfirm = async () => {
@@ -34,7 +37,7 @@ export default function ConfirmDialog({
 
   return (
     <Transition appear show={isOpen} as={Fragment}>
-      <Dialog as="div" className="relative z-[60]" onClose={busy ? () => {} : onClose}>
+      <Dialog as="div" className={`relative ${zClassName}`} onClose={busy ? () => {} : onClose}>
         <Transition.Child
           as={Fragment}
           enter="ease-out duration-200"
