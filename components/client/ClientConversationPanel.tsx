@@ -43,7 +43,7 @@ export default function ClientConversationPanel({
   client: Client;
   onClose: () => void;
   /** Runs a request that changes the card on the server, with the drawer's own edits saved before it and its form refreshed after. */
-  changeClient: (request: () => Promise<unknown>) => Promise<void>;
+  changeClient: (request?: () => Promise<unknown>) => Promise<void>;
 }) {
   const clientId = client.id;
   const [threads, setThreads] = useState<ClientThreads | null>(null);
@@ -216,7 +216,7 @@ export default function ClientConversationPanel({
             setterLive={setterLive}
             onThreadChange={(p) => {
               patch(selected, p);
-              if ('stage' in p || 'assignee_user_id' in p) void changeClient(async () => undefined);
+              if ('stage' in p || 'assignee_user_id' in p) void changeClient();
             }}
             onSent={(m) => {
               // The open chat may have changed while the message was sending.
@@ -259,7 +259,7 @@ function FindConversation({
 }: {
   client: Client;
   threads: ClientThreads;
-  changeClient: (request: () => Promise<unknown>) => Promise<void>;
+  changeClient: (request?: () => Promise<unknown>) => Promise<void>;
   reload: () => Promise<void>;
 }) {
   const [query, setQuery] = useState('');

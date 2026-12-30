@@ -1043,7 +1043,6 @@ function Composer({
     setError(null);
     try {
       const m = await apiClient.sendInstagramDm(thread.id, body);
-      setText('');
       onSent(m);
     } catch (e) {
       setError(apiError(e, 'Could not send the message.'));
@@ -1235,6 +1234,8 @@ export function ThreadView({
   const keepFrom = useRef<number | null>(null);
   const lastId = detail?.messages[detail.messages.length - 1]?.id;
   // The reply draft belongs to the thread: switching threads starts a fresh one.
+  const openThreadId = useRef(detail?.thread.id);
+  openThreadId.current = detail?.thread.id;
   const [draft, setDraft] = useState('');
   const threadId = detail?.thread.id;
   useEffect(() => {
@@ -1391,7 +1392,8 @@ export function ThreadView({
         thread={t}
         setterLive={setterLive}
         onSent={(m) => {
-          setDraft('');
+          // Another chat may be open by now, with its own draft.
+          if (openThreadId.current === t.id) setDraft('');
           onSent(m);
         }}
         text={draft}

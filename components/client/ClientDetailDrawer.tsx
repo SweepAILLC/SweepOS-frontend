@@ -1,4 +1,4 @@
-import { Fragment, useState, useEffect, useMemo, useRef } from 'react';
+import { Fragment, useState, useEffect, useMemo, useReducer, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { Dialog, Transition } from '@headlessui/react';
 import { Client, ClientPaymentsResponse } from '@/types/client';
@@ -64,6 +64,18 @@ type ClientForm = {
   program_start_date: string;
   program_end_date: string;
   follow_up_due_date: string;
+};
+
+type CardLock = {
+  /** Changes in progress; the last one to finish reads the card back. */
+  running: number;
+  /** The card could not be read back. */
+  failed: boolean;
+  /** Edits made before the change could not be saved; base is the form without them. */
+  unsaved: boolean;
+  base: ClientForm;
+  /** Resolves when earlier edits are saved. */
+  ready: Promise<void>;
 };
 
 /** The drawer form for a client as the server has it. */
@@ -163,11 +175,12 @@ export default function ClientDetailDrawer({
   serverClient.current = client;
   // A field save in flight, resolved when it lands.
   const pendingSave = useRef<Promise<void> | null>(null);
-  // Set while a conversation change is rewriting the client on the server, until the form has
-  // been read back. Saving in between would put old values over the new ones.
-  const formBehind = useRef<{ id: string; base: ClientForm } | null>(null);
-  const changesRunning = useRef(0);
-  const saveSkipped = useRef(false);
+  // Clients whose card is being changed by a conversation action (link, combine, new stage). Their
+  // fields stay locked until the form has been read back from the server, so no edit can be lost
+  // or saved over the result.
+  const cardLocks = useRef(new Map<string, CardLock>());
+  const [, redrawLocks] = useReducer((n: number) => n + 1, 0);
+  const cardLock = clientId ? cardLocks.current.get(clientId) : undefined;
 
   // Sync form when opening the drawer or switching clients — not on every board
   // optimistic update (that was wiping in-progress timeline edits).
@@ -314,23 +327,10 @@ export default function ClientDetailDrawer({
 
 
   /** Save changed fields. False when the server did not take them. */
-  const saveClientFields = async (
-    data?: ClientForm,
-    against: Client | null = serverClient.current,
-  ): Promise<boolean> => {
-    const client = against;
+  const saveClientFields = async (data?: ClientForm, beforeCardChange = false): Promise<boolean> => {
+    const client = serverClient.current;
     if (!client || pendingSave.current || advancingStage) return true;
-    if (formBehind.current?.id === client.id) {
-      if (changesRunning.current) {
-        saveSkipped.current = true;
-        return true;
-      }
-      // The read after the last change failed. Try again before saving anything.
-      const synced = await readFormBack();
-      if (synced) return saveClientFields(synced.form, synced.client);
-      alert('Could not refresh this client, so your edit is not saved yet. Please try again.');
-      return false;
-    }
+    if (cardLocks.current.has(client.id) && !beforeCardChange) return true;
     const snapshot = data ?? formDataRef.current;
 
     const updateData: Record<string, unknown> = {};
@@ -348,7 +348,8 @@ export default function ClientDetailDrawer({
       setIfChanged('email', snapshot.email || null, client.email ?? null);
       setIfChanged(
         'emails',
-        snapshot.emails?.length ? snapshot.emails : null,
+        // A row added but left blank is not an address.
+        snapshot.emails?.some((e) => e.trim()) ? snapshot.emails.filter((e) => e.trim()) : null,
         client.emails?.length ? client.emails : null,
       );
       setIfChanged('phone', snapshot.phone, client.phone ?? '');
@@ -446,70 +447,81 @@ export default function ClientDetailDrawer({
       }
   };
 
-  /** Read the client again and update every form field that is not being edited. */
-  const readFormBack = async (): Promise<{ form: ClientForm; client: Client } | null> => {
-    const behind = formBehind.current;
-    if (!behind) return null;
-    let fresh: Client;
-    try {
-      fresh = withNormalizedLifecycle(await apiClient.getClient(behind.id));
-    } catch {
-      return null;
+  /** Read a locked client back into the form and unlock it. On failure it stays locked, with a Reload button. */
+  const readCardBack = async (id: string) => {
+    const lock = cardLocks.current.get(id);
+    if (!lock) return;
+    let fresh: Client | null = null;
+    for (let attempt = 0; attempt < 2 && !fresh; attempt += 1) {
+      fresh = await apiClient.getClient(id).then(withNormalizedLifecycle, () => null);
     }
+    // Another change started, or another read finished first: that one unlocks the card.
+    if (lock.running || cardLocks.current.get(id) !== lock) return;
+    const open = openClientId.current === id;
+    if (!fresh) {
+      lock.failed = true;
+      redrawLocks();
+      if (open) onUpdate();
+      return;
+    }
+    cardLocks.current.delete(id);
+    redrawLocks();
     onClientSaved?.(fresh);
-    if (openClientId.current !== behind.id) {
-      if (formBehind.current === behind) formBehind.current = null;
-      return null;
-    }
-    const server = clientToForm(fresh);
-    const form = { ...formDataRef.current };
-    for (const key of Object.keys(server) as (keyof ClientForm)[]) {
-      if (JSON.stringify(form[key]) === JSON.stringify(behind.base[key])) {
-        Object.assign(form, { [key]: server[key] });
+    if (!open) return;
+    const form = clientToForm(fresh);
+    if (lock.unsaved) {
+      // The save before the change failed and the user was told: keep what they typed.
+      const typed = formDataRef.current;
+      for (const key of Object.keys(form) as (keyof ClientForm)[]) {
+        if (JSON.stringify(typed[key]) !== JSON.stringify(lock.base[key])) Object.assign(form, { [key]: typed[key] });
       }
-    }
-    // Notes typed while cards were being combined: keep them and the notes the other card added.
-    const notesBefore = behind.base.notes;
-    if (form.notes !== server.notes && server.notes !== notesBefore && server.notes.startsWith(notesBefore)) {
-      form.notes = `${form.notes.trimEnd()}\n${server.notes.slice(notesBefore.length).trimStart()}`;
     }
     serverClient.current = fresh;
     formDataRef.current = form;
     setFormData(form);
-    formBehind.current = null;
-    return { form, client: fresh };
+    loadPayments();
+    loadNextCheckIn();
   };
 
   /**
-   * Run a request that changes this client on the server (link, combine, new stage). Edits made
-   * so far are saved first, or they would race it; then the form follows the server, or the next
-   * blur would save the old values back.
+   * Run a request that changes this client's card on the server, or with none, follow a change
+   * already made. Edits are saved first and the fields are locked until the form is read back.
    */
-  const changeClient = async (request: () => Promise<unknown>) => {
-    const id = serverClient.current?.id;
-    if (!id) return;
-    if (pendingSave.current) {
-      await pendingSave.current;
+  const changeClient = async (request?: () => Promise<unknown>) => {
+    const opened = serverClient.current;
+    if (!opened) return;
+    const id = opened.id;
+    let lock = cardLocks.current.get(id);
+    if (lock) {
+      lock.running += 1;
+    } else {
+      const created: CardLock = {
+        running: 1,
+        failed: false,
+        unsaved: false,
+        base: clientToForm(opened),
+        ready: Promise.resolve(),
+      };
+      lock = created;
+      cardLocks.current.set(id, created);
+      created.ready = (async () => {
+        if (pendingSave.current) await pendingSave.current;
+        if (openClientId.current !== id || !serverClient.current) return;
+        created.base = clientToForm(serverClient.current);
+        created.unsaved = advancingStage || !(await saveClientFields(undefined, true));
+      })();
     }
-    if (!(await saveClientFields())) throw new Error('unsaved edits');
-    if (openClientId.current !== id || !serverClient.current) return;
-    if (formBehind.current?.id !== id) formBehind.current = { id, base: clientToForm(serverClient.current) };
-    changesRunning.current += 1;
+    lock.failed = false;
+    redrawLocks();
     try {
-      await request();
-    } finally {
-      // With another change still running, the last one to finish reads the client back.
-      const last = changesRunning.current === 1;
-      const synced = last ? ((await readFormBack()) ?? (await readFormBack())) : null;
-      changesRunning.current -= 1;
-      if (synced) {
-        if (saveSkipped.current) void saveClientFields(synced.form, synced.client);
-        loadPayments();
-        loadNextCheckIn();
-      } else if (last && openClientId.current === id) {
-        onUpdate();
+      await lock.ready;
+      if (request) {
+        if (lock.unsaved) throw new Error('unsaved edits');
+        await request();
       }
-      if (last) saveSkipped.current = false;
+    } finally {
+      lock.running -= 1;
+      if (!lock.running) await readCardBack(id);
     }
   };
 
@@ -767,7 +779,7 @@ export default function ClientDetailDrawer({
                           </button>
                         </Dialog.Title>
                             <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap min-w-0">
-                              {savingFields ? (
+                              {savingFields || cardLock?.running ? (
                                 <span className="text-xs text-gray-400 dark:text-gray-500" aria-live="polite">
                                   Saving…
                                 </span>
@@ -831,7 +843,7 @@ export default function ClientDetailDrawer({
                                 <button
                                   type="button"
                                   onClick={() => void handleAdvanceStage()}
-                                  disabled={advancingStage || savingFields}
+                                  disabled={advancingStage || savingFields || !!cardLock}
                                   className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium rounded-lg border border-primary-300 dark:border-primary-500/50 bg-primary-50 dark:bg-primary-900/20 text-primary-800 dark:text-primary-200 hover:bg-primary-100 dark:hover:bg-primary-900/30 transition-colors disabled:opacity-50 min-w-0"
                                   title={`Move from ${currentStageTitle} to ${nextStage.title}`}
                                 >
@@ -857,6 +869,14 @@ export default function ClientDetailDrawer({
                         </div>
                     </div>
 
+                    {cardLock?.failed ? (
+                      <p role="alert" className="px-4 py-2 text-xs text-red-600 dark:text-red-400 sm:px-6">
+                        Could not reload this client, so editing is paused.{' '}
+                        <button type="button" className="underline" onClick={() => void readCardBack(client.id)}>
+                          Reload
+                        </button>
+                      </p>
+                    ) : null}
                     <div className="flex flex-1 min-h-0 flex-col lg:flex-row overflow-hidden">
                       {showCheckInCalendar ? (
                         <div className="lg:hidden absolute inset-0 z-20 flex flex-col bg-white dark:bg-gray-900 border-l border-gray-200 dark:border-white/10">
@@ -877,6 +897,7 @@ export default function ClientDetailDrawer({
                       ) : null}
 
                       <div className="flex flex-1 min-w-0 flex-col lg:flex-row overflow-hidden">
+                        <fieldset disabled={!!cardLock} className="contents">
                         <div className="flex-1 min-w-0 overflow-y-auto px-4 py-4 sm:px-5 sm:py-5 space-y-5">
                           <ClientNotesSection
                             value={formData.notes}
@@ -1002,6 +1023,7 @@ export default function ClientDetailDrawer({
                             onReloadPayments={loadPayments}
                           />
                         </aside>
+                        </fieldset>
 
                         {/* One panel for both layouts: full screen on small widths, a side column on large ones. */}
                         {conversationPanel ? (
