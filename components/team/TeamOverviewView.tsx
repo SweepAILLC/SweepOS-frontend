@@ -371,7 +371,8 @@ export default function TeamOverviewView({
           From{' '}
           {parseYmd(data.dm_counted_since).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, Instagram
           DMs in this period were counted for the whole account, not per setter. Outreach, replies and
-          Convo→Book % below use only DM numbers logged by hand.
+          Reply % below use only DM numbers logged by hand, and Convo→Book % is blank for setters who didn&apos;t log all
+          of theirs.
         </p>
       ) : null}
 

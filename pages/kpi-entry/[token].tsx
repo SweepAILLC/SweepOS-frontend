@@ -230,10 +230,6 @@ function KpiEntryFormClient() {
       const row = await apiClient.getPublicKpiEntry(tok, date, rep || null);
       if (gen !== loadGen.current) return;
       setLogged(row);
-      if (formDate.current !== date) {
-        formDate.current = date;
-        setForm(emptyForm());
-      }
     } catch (err) {
       if (gen !== loadGen.current) return;
       setLoadError(
@@ -250,6 +246,11 @@ function KpiEntryFormClient() {
       setLoading(false);
       setLoadError('Missing entry token in the URL.');
       return;
+    }
+    if (formDate.current !== entryDate) {
+      formDate.current = entryDate;
+      setLogged(null);
+      setForm(emptyForm());
     }
     void loadEntry(token, entryDate, repUserId);
   }, [router.isReady, token, entryDate, repUserId, loadEntry]);
