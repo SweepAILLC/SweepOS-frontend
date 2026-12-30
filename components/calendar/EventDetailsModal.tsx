@@ -301,7 +301,9 @@ export default function EventDetailsModal({
   };
 
   /** The booking whose times can be edited in place: manual check-ins and upcoming Cal.com bookings. */
-  const editRow = manualCheckIn && isMovableBooking(manualCheckIn) ? manualCheckIn : null;
+  // Manual check-ins stay editable even when cancelled (as before); Cal.com only while upcoming.
+  const editRow =
+    manualCheckIn && (manualCheckIn.provider === 'manual' || isMovableBooking(manualCheckIn)) ? manualCheckIn : null;
   const originalStartInput = editRow?.start_time ? toDateTimeLocalInputValue(editRow.start_time) : '';
   const originalEndInput = editRow?.end_time ? toDateTimeLocalInputValue(editRow.end_time) : '';
   const bookingLengthMs =
@@ -325,8 +327,12 @@ export default function EventDetailsModal({
 
   /** Manual rows save straight away; Cal.com rows ask first, because Cal.com emails the attendees. */
   const saveTimes = async () => {
-    if (!editRow || !rescheduleDraft.start) return;
+    if (!editRow) return;
     setRescheduleError(null);
+    if (!rescheduleDraft.start) {
+      setRescheduleError('Enter a valid start time.');
+      return;
+    }
     const start = new Date(rescheduleDraft.start);
     if (Number.isNaN(start.getTime())) {
       setRescheduleError('Enter a valid start time.');

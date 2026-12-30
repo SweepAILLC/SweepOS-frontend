@@ -91,11 +91,19 @@ export default function CalendarGrid({ view }: { view: GridView }) {
     }
   }, []);
 
-  // Webhooks, syncs and modal edits all announce changes with this event.
+  // Webhooks, syncs, drags and modal edits all announce changes with this event. One edit
+  // can announce it more than once, so bursts collapse into a single refetch.
   useEffect(() => {
-    const onUpdated = () => void load();
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const onUpdated = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => void load(), 200);
+    };
     window.addEventListener(CALENDAR_BOOKINGS_UPDATED_EVENT, onUpdated);
-    return () => window.removeEventListener(CALENDAR_BOOKINGS_UPDATED_EVENT, onUpdated);
+    return () => {
+      if (timer) clearTimeout(timer);
+      window.removeEventListener(CALENDAR_BOOKINGS_UPDATED_EVENT, onUpdated);
+    };
   }, [load]);
 
   useEffect(() => {
@@ -227,16 +235,16 @@ export default function CalendarGrid({ view }: { view: GridView }) {
         plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
         initialView={FC_VIEW[view]}
         headerToolbar={{ left: 'prev,next today', center: 'title', right: '' }}
-        height="auto"
+        height={view === 'week' ? 760 : 'auto'}
         expandRows
         nowIndicator
         allDaySlot={false}
         firstDay={1}
         slotDuration="00:30:00"
         snapDuration="00:15:00"
-        scrollTime="08:00:00"
-        slotMinTime="06:00:00"
-        slotMaxTime="22:00:00"
+        scrollTime="07:00:00"
+        slotMinTime="00:00:00"
+        slotMaxTime="24:00:00"
         dayMaxEvents={3}
         eventDisplay="block"
         events={events}
@@ -265,7 +273,6 @@ export default function CalendarGrid({ view }: { view: GridView }) {
           eventUri={selected.uri}
           checkInId={selected.checkInId}
           onSalesUpdated={() => {
-            void load();
             window.dispatchEvent(new CustomEvent('calendarSalesFlagsUpdated'));
             window.dispatchEvent(new CustomEvent(CALENDAR_BOOKINGS_UPDATED_EVENT));
           }}
