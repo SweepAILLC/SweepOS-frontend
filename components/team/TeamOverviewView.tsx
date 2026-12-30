@@ -366,6 +366,14 @@ export default function TeamOverviewView({
 
       {hasTeam && !onAttentionChange ? <TeamAttentionCard items={attention} /> : null}
 
+      {hasTeam && data?.dm_counted_since ? (
+        <p className="text-xs text-gray-600 dark:text-gray-300">
+          Instagram DMs are counted for the whole account since{' '}
+          {parseYmd(data.dm_counted_since).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, not per
+          setter. Setter cards show only DM numbers logged by hand.
+        </p>
+      ) : null}
+
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
         {members.map((m) => {
           return (

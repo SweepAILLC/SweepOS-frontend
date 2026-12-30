@@ -445,7 +445,7 @@ function KpiEntryFormClient() {
                 Bookings {loggedSplit}
                 {' · '}
                 Calls booked (auto/total) {loggedBooked}
-                {loggedSplit !== loggedBooked && loggedSplit > 0 && (
+                {loggedSplit !== loggedBooked && loggedSplit > 0 && !isAutoField('inbound_bookings') && (
                   <span className="text-amber-400">
                     {' '}
                     (bookings {loggedSplit} — should match calendar total when connected)

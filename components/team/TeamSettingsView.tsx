@@ -5,12 +5,6 @@ import type { KpiBenchmarks } from '@/types/kpi';
 import type { TeamSettings } from '@/types/team';
 import KpiBenchmarkSettings from '@/components/kpi/KpiBenchmarkSettings';
 
-/**
- * Targets = the org KPI % bands that color the Organic calendar and drive flags (the
- * Funnels Targets drawer). Schedule = EOD required days, reminder, digest (Settings →
- * Team). Owner/admin edit.
- */
-
 /** Where tonight's report goes, or the one thing that stops it. */
 function autoEodStatus(s: TeamSettings): string {
   if (s.auto_eod_closeloop_connected) return 'Not sending: Closeloop supplies your DM numbers.';
@@ -18,6 +12,12 @@ function autoEodStatus(s: TeamSettings): string {
   if (!s.auto_eod_channel_name) return 'Not sending: choose a Discord channel for EOD reports in Integrations.';
   return `Posts to #${s.auto_eod_channel_name}`;
 }
+
+/**
+ * Targets = the org KPI % bands that color the Organic calendar and drive flags (the
+ * Funnels Targets drawer). Schedule = EOD required days, reminder, digest (Settings →
+ * Team). Owner/admin edit.
+ */
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -140,8 +140,10 @@ export default function TeamSettingsView({
           <div className={section}>
             <div className={heading}>Automatic EOD report</div>
             <p className="text-xs text-gray-600 dark:text-gray-300">
-              Every night at 11:59 PM ({settings.timezone}), post the day&apos;s Instagram DM numbers to Discord. While
-              it&apos;s on, the EOD form skips those numbers and asks setters only for notes and what Sweep can&apos;t count.
+              Every night at 11:59 PM ({settings.timezone}), post the day&apos;s Instagram DM numbers to Discord.
+              {settings.auto_eod_instagram_connected && !settings.auto_eod_closeloop_connected
+                ? ' While this is on, the EOD form stops asking setters for those numbers, and they are counted for the whole account, not per setter.'
+                : null}
             </p>
             <div className="flex flex-wrap items-center gap-3 text-xs text-gray-700 dark:text-gray-300">
               <label className="flex items-center gap-1.5 cursor-pointer">
