@@ -2,14 +2,24 @@
 
 export type MovableProvider = 'manual' | 'calcom';
 
-/** Manual rows move in our database; Cal.com rows are rescheduled in Cal.com. */
-export function isMovableBooking(row: {
-  provider?: string | null;
-  cancelled?: boolean | null;
-  start_time?: string | null;
-}): boolean {
+/**
+ * Manual rows move in our database, past or future. Cal.com rows are rescheduled in Cal.com,
+ * so only bookings that haven't ended yet can move (a call that already happened stays put).
+ */
+export function isMovableBooking(
+  row: {
+    provider?: string | null;
+    cancelled?: boolean | null;
+    start_time?: string | null;
+    end_time?: string | null;
+  },
+  now: Date = new Date()
+): boolean {
   if (!row.start_time || row.cancelled) return false;
-  return row.provider === 'manual' || row.provider === 'calcom';
+  if (row.provider === 'manual') return true;
+  if (row.provider !== 'calcom') return false;
+  const ends = new Date(row.end_time || row.start_time).getTime();
+  return ends > now.getTime();
 }
 
 /** Cal.com won't take a booking into the past; manual rows may be logged after the fact. */
