@@ -71,6 +71,8 @@ export interface TeamOverviewResponse {
   pace: number;
   required_weekdays: number[];
   members: TeamOverviewMember[];
+  /** First day of the period whose Instagram DMs were counted for the whole account, not per setter. */
+  dm_counted_since?: string | null;
 }
 
 export interface TeamSettings {
@@ -80,5 +82,11 @@ export interface TeamSettings {
   reminder_channels: Array<'discord' | 'email'>;
   digest_enabled: boolean;
   digest_local_time: string;
+  /** 11:59pm Discord report of the day's Instagram DM numbers. */
+  auto_eod_enabled?: boolean;
   timezone: string;
+  /** Read-only: whether that report has what it needs to go out. */
+  auto_eod_instagram_connected?: boolean;
+  auto_eod_closeloop_connected?: boolean;
+  auto_eod_channel_name?: string | null;
 }

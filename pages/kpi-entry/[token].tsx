@@ -149,6 +149,16 @@ function KpiEntryFormClient() {
   const [requireRep, setRequireRep] = useState(false);
   // Closeloop feeds DM activity: setters don't log those fields here.
   const [closeloopConnected, setCloseloopConnected] = useState(false);
+  // Instagram counts these DM fields from `since` on: setters don't log them here.
+  const [autoTracked, setAutoTracked] = useState<{ fields: string[]; since: string | null }>({
+    fields: [],
+    since: null,
+  });
+  // Without the setup we can't tell which fields are already counted, so submitting waits for it.
+  const [setupState, setSetupState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [setupAttempt, setSetupAttempt] = useState(0);
+  const isAutoDay = autoTracked.since !== null && entryDate >= autoTracked.since;
+  const isAutoField = (key: string) => isAutoDay && autoTracked.fields.includes(key);
   const repStorageKey = token ? `sweep.eod.rep.${token}` : null;
   const setRepUserId = (id: string) => {
     setRepUserIdState(id);
@@ -159,6 +169,9 @@ function KpiEntryFormClient() {
     }
   };
   const loadGen = useRef(0);
+  // The day the typed numbers are for. Only another day (or a submit) clears them: picking a
+  // name, refreshing totals or retrying the setup must not.
+  const formDate = useRef(entryDate);
   // Synchronous guard: `saving` state lags a render, so a fast double-tap could fire twice.
   const submittingRef = useRef(false);
   const [submitted, setSubmitted] = useState<SubmittedSummary | null>(null);
@@ -181,13 +194,16 @@ function KpiEntryFormClient() {
   useEffect(() => {
     if (!token) return;
     let cancelled = false;
+    setSetupState('loading');
     void apiClient
       .getPublicKpiReps(token)
       .then((res) => {
         if (cancelled) return;
+        setSetupState('ready');
         setReps(res.reps);
         setRequireRep(Boolean(res.require_rep));
         setCloseloopConnected(Boolean(res.closeloop_connected));
+        setAutoTracked({ fields: res.auto_tracked_fields ?? [], since: res.auto_tracked_since ?? null });
         // Remember who's on this device so a setter doesn't re-pick every day.
         try {
           const saved = window.localStorage.getItem(`sweep.eod.rep.${token}`) || '';
@@ -197,12 +213,12 @@ function KpiEntryFormClient() {
         }
       })
       .catch(() => {
-        /* rep picker is optional — silently fall back to org-aggregate-only entry */
+        if (!cancelled) setSetupState('failed');
       });
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, setupAttempt]);
 
   const loadEntry = useCallback(async (tok: string, date: string, rep: string) => {
     const gen = ++loadGen.current;
@@ -214,7 +230,6 @@ function KpiEntryFormClient() {
       const row = await apiClient.getPublicKpiEntry(tok, date, rep || null);
       if (gen !== loadGen.current) return;
       setLogged(row);
-      setForm(emptyForm());
     } catch (err) {
       if (gen !== loadGen.current) return;
       setLoadError(
@@ -232,6 +247,11 @@ function KpiEntryFormClient() {
       setLoadError('Missing entry token in the URL.');
       return;
     }
+    if (formDate.current !== entryDate) {
+      formDate.current = entryDate;
+      setLogged(null);
+      setForm(emptyForm());
+    }
     void loadEntry(token, entryDate, repUserId);
   }, [router.isReady, token, entryDate, repUserId, loadEntry]);
 
@@ -245,13 +265,13 @@ function KpiEntryFormClient() {
     (logged?.inbound_bookings ?? 0) + (logged?.outbound_bookings ?? 0);
 
   const submit = async () => {
-    if (!token || saving || submittingRef.current) return;
+    if (!token || saving || submittingRef.current || setupState !== 'ready') return;
     if (requireRep && !repUserId) {
       setSaveError('Choose your name at the top of the form first.');
       setMessage(null);
       return;
     }
-    if (!hasSubmitPayload(form)) {
+    if (!hasSubmitPayload(visibleForm)) {
       setSaveError('Enter at least one field before submitting.');
       setMessage(null);
       return;
@@ -266,6 +286,7 @@ function KpiEntryFormClient() {
       for (const [key, v] of Object.entries(form)) {
         if (v === null || v === undefined || v === '') continue;
         if (typeof v === 'number' && Number.isNaN(v)) continue;
+        if (isAutoField(key)) continue; // typed before the date changed to a counted day
         (payload as Record<string, unknown>)[key] = v;
       }
       const updated = await apiClient.upsertPublicKpiEntry(token, entryDate, payload, repUserId || null);
@@ -287,6 +308,9 @@ function KpiEntryFormClient() {
   };
 
   const formDisabled = !token || saving;
+  const visibleForm = Object.fromEntries(
+    Object.entries(form).filter(([key]) => !isAutoField(key))
+  ) as KpiEntryUpdatePayload;
 
   if (phase === 'submitting') {
     return (
@@ -418,18 +442,21 @@ function KpiEntryFormClient() {
           <p className="font-medium text-gray-300">Logged so far for {entryDate}</p>
           {logged ? (
             <>
+              {isAutoDay ? (
+                <p>Instagram DM numbers are counted automatically.</p>
+              ) : (
+                <p>
+                  Outreach {loggedValue(logged, 'outreach_sent')} · Replies{' '}
+                  {loggedValue(logged, 'respondents')} · New convos{' '}
+                  {loggedValue(logged, 'new_conversations')} · Nurtured{' '}
+                  {loggedValue(logged, 'conversations_nurtured')} · Pitches{' '}
+                  {loggedValue(logged, 'calls_pitched')}
+                </p>
+              )}
               <p>
-                Outreach {loggedValue(logged, 'outreach_sent')} · Replies{' '}
-                {loggedValue(logged, 'respondents')} · New convos{' '}
-                {loggedValue(logged, 'new_conversations')} · Nurtured{' '}
-                {loggedValue(logged, 'conversations_nurtured')} · Pitches{' '}
-                {loggedValue(logged, 'calls_pitched')}
-              </p>
-              <p>
-                Bookings {loggedSplit}
-                {' · '}
+                {isAutoField('inbound_bookings') ? null : <>Bookings {loggedSplit} · </>}
                 Calls booked (auto/total) {loggedBooked}
-                {loggedSplit !== loggedBooked && loggedSplit > 0 && (
+                {loggedSplit !== loggedBooked && loggedSplit > 0 && !isAutoField('inbound_bookings') && (
                   <span className="text-amber-400">
                     {' '}
                     (bookings {loggedSplit} — should match calendar total when connected)
@@ -523,7 +550,14 @@ function KpiEntryFormClient() {
               automatically. Log only your own manual work below; it adds on top of Closeloop&apos;s numbers.
             </p>
           ) : null}
-          {ADDITIVE_FIELDS.map((f) => (
+          {isAutoDay ? (
+            <p className="md:col-span-2 rounded-md border border-primary-400/30 bg-primary-500/10 px-3 py-2 text-xs text-primary-200">
+              Sweep counts your Instagram DMs, so there&apos;s no need to log outreach, replies, conversations,
+              follow-ups, pitches or bookings. Add your notes and anything below that applies. Nothing to add? Write &quot;Nothing to add&quot; in Setter
+              context so your EOD still counts.
+            </p>
+          ) : null}
+          {ADDITIVE_FIELDS.filter((f) => !isAutoField(f.key)).map((f) => (
             <label key={f.key} className="text-sm">
               {f.label}
               <span className="ml-1 text-[11px] text-gray-500">
@@ -540,7 +574,7 @@ function KpiEntryFormClient() {
             </label>
           ))}
 
-          {form.inbound_bookings != null && (
+          {form.inbound_bookings != null && !isAutoField('inbound_bookings') && (
             <p className="md:col-span-2 text-xs text-gray-500">
               This submit adds {bookingSum} booking{bookingSum === 1 ? '' : 's'}. Day
               total should match automated calls booked when calendar sync is on.
@@ -548,11 +582,26 @@ function KpiEntryFormClient() {
           )}
         </fieldset>
 
+        {setupState === 'failed' && !loadError ? (
+          <p role="alert" className="text-sm text-red-400">
+            Couldn&apos;t load this form&apos;s setup, so submitting is paused.{' '}
+            <button
+              type="button"
+              onClick={() => setSetupAttempt((n) => n + 1)}
+              className="underline text-red-300 hover:text-red-200"
+            >
+              Try again
+            </button>
+          </p>
+        ) : null}
+        {setupState === 'loading' && token && !loadError ? (
+          <p className="text-xs text-gray-400">Loading form setup…</p>
+        ) : null}
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={() => void submit()}
-            disabled={formDisabled || !hasSubmitPayload(form) || (requireRep && !repUserId)}
+            disabled={formDisabled || setupState !== 'ready' || !hasSubmitPayload(visibleForm) || (requireRep && !repUserId)}
             title={requireRep && !repUserId ? 'Choose your name first' : undefined}
             className="rounded bg-primary-600 px-4 py-2 text-sm font-medium hover:bg-primary-700 disabled:opacity-50"
           >

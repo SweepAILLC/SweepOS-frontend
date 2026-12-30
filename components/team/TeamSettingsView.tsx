@@ -5,6 +5,14 @@ import type { KpiBenchmarks } from '@/types/kpi';
 import type { TeamSettings } from '@/types/team';
 import KpiBenchmarkSettings from '@/components/kpi/KpiBenchmarkSettings';
 
+/** Where tonight's report goes, or the one thing that stops it. */
+function autoEodStatus(s: TeamSettings): string {
+  if (s.auto_eod_closeloop_connected) return 'Not sending: Closeloop supplies your DM numbers.';
+  if (!s.auto_eod_instagram_connected) return 'Instagram DMs are not connected, or need reconnecting in Integrations.';
+  if (!s.auto_eod_channel_name) return 'Not sending: choose a Discord channel for EOD reports in Integrations.';
+  return `Posts to #${s.auto_eod_channel_name}`;
+}
+
 /**
  * Targets = the org KPI % bands that color the Organic calendar and drive flags (the
  * Funnels Targets drawer). Schedule = EOD required days, reminder, digest (Settings →
@@ -127,6 +135,36 @@ export default function TeamSettingsView({
             })}
           </div>
         </div>
+
+        {settings.auto_eod_enabled !== undefined ? (
+          <div className={section}>
+            <div className={heading}>Automatic EOD report</div>
+            <p className="text-xs text-gray-600 dark:text-gray-300">
+              Every night at 11:59 PM ({settings.timezone}), post the day&apos;s Instagram DM numbers to Discord.
+              {settings.auto_eod_instagram_connected && !settings.auto_eod_closeloop_connected
+                ? ' While this is on, the EOD form stops asking setters for those numbers, and they are counted for the whole account, not per setter. Turning it off brings those fields back, and Instagram keeps counting, so setters should log only DMs sent outside this account.'
+                : null}
+            </p>
+            <div className="flex flex-wrap items-center gap-3 text-xs text-gray-700 dark:text-gray-300">
+              <label className="flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  className="rounded"
+                  disabled={disabled}
+                  checked={settings.auto_eod_enabled}
+                  onChange={(e) =>
+                    void save(
+                      { auto_eod_enabled: e.target.checked },
+                      e.target.checked ? 'Automatic EOD report on.' : 'Automatic EOD report off.'
+                    )
+                  }
+                />
+                Enabled
+              </label>
+              {settings.auto_eod_enabled ? <span>{autoEodStatus(settings)}</span> : null}
+            </div>
+          </div>
+        ) : null}
 
         <div className={section}>
           <div className={heading}>EOD reminder</div>
