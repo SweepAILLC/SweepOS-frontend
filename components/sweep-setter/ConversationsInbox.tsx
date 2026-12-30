@@ -1004,7 +1004,7 @@ function Composer({
 }: {
   thread: InboxThread;
   setterLive: boolean;
-  onSent: (m: InboxThreadDetail['messages'][number]) => void;
+  onSent: (m: InboxThreadDetail['messages'][number], body: string) => void;
   text: string;
   setText: (v: string) => void;
   copilot: ThreadCopilotState;
@@ -1043,7 +1043,7 @@ function Composer({
     setError(null);
     try {
       const m = await apiClient.sendInstagramDm(thread.id, body);
-      onSent(m);
+      onSent(m, body);
     } catch (e) {
       setError(apiError(e, 'Could not send the message.'));
     } finally {
@@ -1391,9 +1391,9 @@ export function ThreadView({
       <Composer
         thread={t}
         setterLive={setterLive}
-        onSent={(m) => {
-          // Another chat may be open by now, with its own draft.
-          if (openThreadId.current === t.id) setDraft('');
+        onSent={(m, body) => {
+          // Another chat may be open by now, or a new reply started: clear only what was sent.
+          if (openThreadId.current === t.id) setDraft((d) => (d.trim() === body ? '' : d));
           onSent(m);
         }}
         text={draft}

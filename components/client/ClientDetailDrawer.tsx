@@ -71,9 +71,10 @@ type CardLock = {
   running: number;
   /** The card could not be read back. */
   failed: boolean;
-  /** Edits made before the change could not be saved; base is the form without them. */
+  /** Goes up when a change finishes: a read that started before that is out of date. */
+  version: number;
+  /** Edits made before the change could not be saved. */
   unsaved: boolean;
-  base: ClientForm;
   /** Resolves when earlier edits are saved. */
   ready: Promise<void>;
 };
@@ -96,6 +97,23 @@ function clientToForm(client: Client): ClientForm {
       typeof client.meta?.follow_up_due_at === 'string' ? client.meta.follow_up_due_at : null,
     ),
   };
+}
+
+/**
+ * The form after the server copy changed from base to fresh: what the user edited stays, the
+ * rest follows the server.
+ */
+function rebaseForm(typed: ClientForm, base: ClientForm, fresh: ClientForm): ClientForm {
+  const next = { ...typed };
+  // An email row added but left blank is not an edit.
+  const text = (form: ClientForm, key: keyof ClientForm) =>
+    JSON.stringify(key === 'emails' ? form.emails.filter((e) => e.trim()) : form[key]);
+  for (const key of Object.keys(fresh) as (keyof ClientForm)[]) {
+    if (text(base, key) !== text(fresh, key) && text(typed, key) === text(base, key)) {
+      Object.assign(next, { [key]: fresh[key] });
+    }
+  }
+  return next;
 }
 
 export default function ClientDetailDrawer({
@@ -162,6 +180,8 @@ export default function ClientDetailDrawer({
   });
   const formDataRef = useRef(formData);
   formDataRef.current = formData;
+  // The server values the form was last filled from: a field that differs was edited here.
+  const formBase = useRef(formData);
 
   const fieldBlurSave = () => {
     void saveClientFields();
@@ -175,6 +195,8 @@ export default function ClientDetailDrawer({
   serverClient.current = client;
   // A field save in flight, resolved when it lands.
   const pendingSave = useRef<Promise<void> | null>(null);
+  // A stage move in flight, resolved when it lands.
+  const pendingStage = useRef<Promise<void> | null>(null);
   // Clients whose card is being changed by a conversation action (link, combine, new stage). Their
   // fields stay locked until the form has been read back from the server, so no edit can be lost
   // or saved over the result.
@@ -192,7 +214,10 @@ export default function ClientDetailDrawer({
 
     if (!client || !isOpen) return;
 
-    setFormData(clientToForm(client));
+    const opened = clientToForm(client);
+    formBase.current = opened;
+    formDataRef.current = opened;
+    setFormData(opened);
     loadPayments();
     loadBrevoStatus();
     loadNextCheckIn();
@@ -219,6 +244,23 @@ export default function ClientDetailDrawer({
     // intentionally clientId + isOpen only
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clientId, isOpen]);
+
+  const takeServerCopy = (fresh: Client) => {
+    const base = clientToForm(fresh);
+    const next = rebaseForm(formDataRef.current, formBase.current, base);
+    formBase.current = base;
+    if (JSON.stringify(next) === JSON.stringify(formDataRef.current)) return;
+    formDataRef.current = next;
+    setFormData(next);
+  };
+
+  // The board can open the drawer with an older row and replace it with a fresh one, or refresh
+  // the row later. Saves and card changes in flight update the form themselves.
+  useEffect(() => {
+    if (!client || !isOpen || pendingSave.current || pendingStage.current || cardLocks.current.has(client.id)) return;
+    takeServerCopy(client);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the client row changes
+  }, [client, isOpen]);
 
   // When the board triggers a refresh (Stripe/Whop/calendar sync), reload the drawer's
   // transactions + calendar summary even if the selected client didn't change.
@@ -329,9 +371,10 @@ export default function ClientDetailDrawer({
   /** Save changed fields. False when the server did not take them. */
   const saveClientFields = async (data?: ClientForm, beforeCardChange = false): Promise<boolean> => {
     const client = serverClient.current;
-    if (!client || pendingSave.current || advancingStage) return true;
+    if (!client || pendingSave.current || pendingStage.current) return true;
     if (cardLocks.current.has(client.id) && !beforeCardChange) return true;
-    const snapshot = data ?? formDataRef.current;
+    // Only what was edited here is sent; every other field takes the newest server value.
+    const snapshot = rebaseForm(data ?? formDataRef.current, formBase.current, clientToForm(client));
 
     const updateData: Record<string, unknown> = {};
 
@@ -431,7 +474,10 @@ export default function ClientDetailDrawer({
         const updated = await apiClient.updateClient(client.id, updateData);
         if (updated) {
           const saved = withNormalizedLifecycle(updated);
-          if (openClientId.current === client.id) serverClient.current = saved;
+          if (openClientId.current === client.id) {
+            serverClient.current = saved;
+            takeServerCopy(saved);
+          }
           onClientSaved?.(saved);
         }
         return true;
@@ -451,12 +497,13 @@ export default function ClientDetailDrawer({
   const readCardBack = async (id: string) => {
     const lock = cardLocks.current.get(id);
     if (!lock) return;
+    const { version } = lock;
     let fresh: Client | null = null;
     for (let attempt = 0; attempt < 2 && !fresh; attempt += 1) {
-      fresh = await apiClient.getClient(id).then(withNormalizedLifecycle, () => null);
+      fresh = await apiClient.getClient(id, { fresh: true }).then(withNormalizedLifecycle, () => null);
     }
-    // Another change started, or another read finished first: that one unlocks the card.
-    if (lock.running || cardLocks.current.get(id) !== lock) return;
+    // Another change started or finished since, or another read came first: that one unlocks the card.
+    if (lock.running || lock.version !== version || cardLocks.current.get(id) !== lock) return;
     const open = openClientId.current === id;
     if (!fresh) {
       lock.failed = true;
@@ -468,17 +515,16 @@ export default function ClientDetailDrawer({
     redrawLocks();
     onClientSaved?.(fresh);
     if (!open) return;
-    const form = clientToForm(fresh);
+    serverClient.current = fresh;
     if (lock.unsaved) {
       // The save before the change failed and the user was told: keep what they typed.
-      const typed = formDataRef.current;
-      for (const key of Object.keys(form) as (keyof ClientForm)[]) {
-        if (JSON.stringify(typed[key]) !== JSON.stringify(lock.base[key])) Object.assign(form, { [key]: typed[key] });
-      }
+      takeServerCopy(fresh);
+    } else {
+      const form = clientToForm(fresh);
+      formBase.current = form;
+      formDataRef.current = form;
+      setFormData(form);
     }
-    serverClient.current = fresh;
-    formDataRef.current = form;
-    setFormData(form);
     loadPayments();
     loadNextCheckIn();
   };
@@ -498,17 +544,17 @@ export default function ClientDetailDrawer({
       const created: CardLock = {
         running: 1,
         failed: false,
+        version: 0,
         unsaved: false,
-        base: clientToForm(opened),
         ready: Promise.resolve(),
       };
       lock = created;
       cardLocks.current.set(id, created);
       created.ready = (async () => {
-        if (pendingSave.current) await pendingSave.current;
+        await pendingSave.current;
+        await pendingStage.current;
         if (openClientId.current !== id || !serverClient.current) return;
-        created.base = clientToForm(serverClient.current);
-        created.unsaved = advancingStage || !(await saveClientFields(undefined, true));
+        created.unsaved = !(await saveClientFields(undefined, true));
       })();
     }
     lock.failed = false;
@@ -521,6 +567,7 @@ export default function ClientDetailDrawer({
       }
     } finally {
       lock.running -= 1;
+      lock.version += 1;
       if (!lock.running) await readCardBack(id);
     }
   };
@@ -548,9 +595,20 @@ export default function ClientDetailDrawer({
     onClientSaved?.(optimistic);
 
     setAdvancingStage(true);
+    let landed: () => void = () => undefined;
+    pendingStage.current = new Promise((resolve) => {
+      landed = resolve;
+    });
     try {
       const updated = await apiClient.updateClient(client.id, updateData);
-      if (updated) onClientSaved?.(withNormalizedLifecycle(updated));
+      if (updated) {
+        const moved = withNormalizedLifecycle(updated);
+        if (openClientId.current === client.id) {
+          serverClient.current = moved;
+          takeServerCopy(moved);
+        }
+        onClientSaved?.(moved);
+      }
     } catch (error: unknown) {
       onClientSaved?.(previous);
       console.error('Failed to advance client stage:', error);
@@ -560,6 +618,8 @@ export default function ClientDetailDrawer({
       alert(typeof detail === 'string' ? detail : 'Failed to move client to the next stage. Please try again.');
     } finally {
       setAdvancingStage(false);
+      pendingStage.current = null;
+      landed();
     }
   };
 

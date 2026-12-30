@@ -151,6 +151,7 @@ export default function ThreadClientLink({
     try {
       const r = await apiClient.setInstagramThreadClient(threadId, target?.id ?? null, {
         mergeCard: merge ? clientId : null,
+        refresh: [target?.id, clientId],
       });
       onChange({
         client_id: r.thread.client_id,

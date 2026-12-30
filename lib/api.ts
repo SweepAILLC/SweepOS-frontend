@@ -1974,8 +1974,11 @@ class ApiClient {
     return clean;
   }
 
-  async getClient(id: string) {
-    const response = await this.client.get(`/clients/${id}`);
+  /** fresh: never share a request already in flight, whose answer can predate a change just made. */
+  async getClient(id: string, opts: { fresh?: boolean } = {}) {
+    // Requests with a signal are not shared (see the adapter above).
+    const config = opts.fresh ? { signal: new AbortController().signal } : undefined;
+    const response = await this.client.get(`/clients/${id}`, config);
     return response.data;
   }
 
@@ -3283,21 +3286,33 @@ class ApiClient {
    * Put a conversation on an existing lead or client, or take it off its card with null.
    * mergeCard is the card it sits on now, to be folded into clientId and removed. The server
    * refuses (409) when the conversation has moved since, so no other card is removed.
+   * refresh lists the other cards this changes, so the board does not keep their old rows.
    */
-  async setInstagramThreadClient(threadId: string, clientId: string | null, opts: { mergeCard?: string | null } = {}) {
+  async setInstagramThreadClient(
+    threadId: string,
+    clientId: string | null,
+    opts: { mergeCard?: string | null; refresh?: (string | null | undefined)[] } = {},
+  ) {
     const response = await this.client.put(`/instagram-dm/inbox/threads/${encodeURIComponent(threadId)}/client`, {
       client_id: clientId,
       merge_card_id: opts.mergeCard ?? null,
     });
     const data = response.data as { thread: import('@/types/instagramInbox').InboxThread; cards_merged: boolean };
     invalidateClientsListCache();
+    // Loaded on demand: pipelineStore imports this file.
+    const store = await import('@/lib/pipelineStore');
     if (data.cards_merged && opts.mergeCard) {
       cache.deleteByPrefix(`client_payments_${clientId}_`);
       cache.deleteByPrefix(`client_payments_${opts.mergeCard}_`);
-      // Loaded on demand: pipelineStore imports this file.
-      const store = await import('@/lib/pipelineStore');
       store.removePipelineClient(opts.mergeCard);
       window.dispatchEvent(new CustomEvent(TERMINAL_CLIENTS_UPDATED_EVENT));
+    }
+    // An empty store means the board has not loaded yet; it will read fresh rows itself.
+    if (store.getPipelineClients().length) {
+      const ids = new Set((opts.refresh ?? []).filter((id): id is string => !!id && id !== opts.mergeCard));
+      await Promise.all(
+        Array.from(ids, (id) => this.getClient(id, { fresh: true }).then(store.patchPipelineClient, () => undefined)),
+      );
     }
     return data;
   }

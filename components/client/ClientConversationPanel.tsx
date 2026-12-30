@@ -302,7 +302,13 @@ function FindConversation({
     setBusy(true);
     setError(null);
     try {
-      await changeClient(() => apiClient.setInstagramThreadClient(t.id, client.id, { mergeCard: merge ? t.client_id : null }));
+      // The drawer reads its own card back; the card the conversation leaves needs a refresh too.
+      await changeClient(() =>
+        apiClient.setInstagramThreadClient(t.id, client.id, {
+          mergeCard: merge ? t.client_id : null,
+          refresh: [t.client_id],
+        }),
+      );
     } catch (e) {
       setError(linkError(e, 'Could not link this conversation.'));
       // It may be on another card by now: drop the choice and read the list again.
