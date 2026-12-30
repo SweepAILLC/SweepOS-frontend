@@ -14,6 +14,13 @@ type GridView = 'week' | 'month';
 
 const FC_VIEW: Record<GridView, string> = { week: 'timeGridWeek', month: 'dayGridMonth' };
 
+const PROVIDER_LABEL: Record<CalendarEventRow['provider'], string> = {
+  calcom: 'Cal.com',
+  calendly: 'Calendly',
+  ghl: 'GHL',
+  manual: 'Manual',
+};
+
 type Selected = { checkInId: string; provider: 'calcom' | 'calendly' | 'manual'; id: string; uri?: string };
 
 /** GHL rows have no detail modal yet (it talks only to Cal.com and Calendly); see TerminalBookingsTable. */
@@ -45,13 +52,13 @@ function renderEvent(arg: EventContentArg) {
   const row = arg.event.extendedProps.row as CalendarEventRow;
   const isMonth = arg.view.type === 'dayGridMonth';
   return (
-    <div className="flex min-w-0 items-center gap-1 overflow-hidden px-1 text-[11px] leading-tight">
+    <div
+      className="flex min-w-0 items-center gap-1 overflow-hidden px-1 text-[11px] leading-tight"
+      title={`${arg.event.title} · ${PROVIDER_LABEL[row.provider]}`}
+    >
       {isMonth && arg.timeText ? <span className="shrink-0 opacity-80">{arg.timeText}</span> : null}
       <span className="truncate font-medium">{arg.event.title}</span>
       {!isMonth && arg.timeText ? <span className="sr-only">{arg.timeText}</span> : null}
-      {row.provider !== 'manual' ? (
-        <span className="ml-auto shrink-0 uppercase tracking-wide opacity-60 text-[9px]">{row.provider}</span>
-      ) : null}
     </div>
   );
 }
@@ -209,8 +216,9 @@ export default function CalendarGrid({ view }: { view: GridView }) {
           text-decoration: none;
         }
         .sweep-calendar .fc-event {
-          border-radius: 6px;
-          border-left-width: 3px !important;
+          border: none !important;
+          border-left: 3px solid transparent !important;
+          border-radius: 4px;
           cursor: default;
         }
         .sweep-calendar .fc-event.sweep-ev-clickable {
@@ -218,22 +226,22 @@ export default function CalendarGrid({ view }: { view: GridView }) {
         }
         .sweep-calendar .fc-event.sweep-ev-sales {
           background: rgba(168, 102, 255, 0.22);
-          border-color: #a866ff !important;
+          border-left-color: #a866ff !important;
           color: inherit;
         }
         .sweep-calendar .fc-event.sweep-ev-checkin {
           background: rgba(148, 163, 184, 0.22);
-          border-color: #94a3b8 !important;
+          border-left-color: #94a3b8 !important;
           color: inherit;
         }
         .sweep-calendar .fc-event.sweep-ev-noshow {
           background: rgba(245, 158, 11, 0.18);
-          border-color: #f59e0b !important;
+          border-left-color: #f59e0b !important;
           color: inherit;
         }
         .sweep-calendar .fc-event.sweep-ev-cancelled {
           background: transparent;
-          border: 1px dashed rgba(148, 163, 184, 0.6) !important;
+          border-left: 3px dashed rgba(148, 163, 184, 0.6) !important;
           color: inherit;
           opacity: 0.6;
           text-decoration: line-through;
