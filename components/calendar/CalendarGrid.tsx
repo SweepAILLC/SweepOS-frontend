@@ -76,7 +76,8 @@ export function defaultSlotForDay(day: Date, now: Date = new Date()): NewEventDr
 }
 
 function onEventDidMount(arg: EventMountArg) {
-  const row = arg.event.extendedProps.row as CalendarEventRow;
+  const row = arg.event.extendedProps.row as CalendarEventRow | undefined;
+  if (!row) return; // the placeholder FullCalendar draws while a new range is dragged out
   arg.el.title = `${arg.event.title} · ${PROVIDER_LABEL[row.provider]}`;
 }
 
@@ -150,8 +151,8 @@ export default function CalendarGrid({ view }: { view: GridView }) {
   );
 
   const onEventClick = useCallback((arg: EventClickArg) => {
-    const row = arg.event.extendedProps.row as CalendarEventRow;
-    if (!isDetailable(row)) return;
+    const row = arg.event.extendedProps.row as CalendarEventRow | undefined;
+    if (!row || !isDetailable(row)) return;
     setSelected({ checkInId: row.id, provider: row.provider, id: row.event_id, uri: row.event_uri || undefined });
   }, []);
 
@@ -163,10 +164,10 @@ export default function CalendarGrid({ view }: { view: GridView }) {
   /** Manual rows save straight away; Cal.com rows wait for the confirm dialog. Failures snap back. */
   const onEventDrop = useCallback(
     async (drop: EventDropArg) => {
-      const row = drop.event.extendedProps.row as CalendarEventRow;
+      const row = drop.event.extendedProps.row as CalendarEventRow | undefined;
       const newStart = drop.event.start;
       setNotice(null);
-      if (!newStart || !isMovableBooking(row)) {
+      if (!row || !newStart || !isMovableBooking(row)) {
         drop.revert();
         return;
       }
