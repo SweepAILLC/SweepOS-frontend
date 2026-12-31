@@ -3260,6 +3260,11 @@ class ApiClient {
     return response.data as import('@/types/instagramInbox').LeadToggleResult;
   }
 
+  /** Delete a conversation from Sweep for the whole workspace (admins only). It stays on Instagram. */
+  async deleteInstagramThread(threadId: string) {
+    await this.client.delete(`/instagram-dm/inbox/threads/${encodeURIComponent(threadId)}`);
+  }
+
   /** Leads and clients this conversation could belong to: likely matches, or a search with q. */
   async getInstagramLinkCandidates(threadId: string, q = '') {
     const response = await this.client.get(`/instagram-dm/inbox/threads/${encodeURIComponent(threadId)}/link-candidates`, {
