@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { apiClient } from '@/lib/api';
 import ToggleSwitch from '@/components/ui/ToggleSwitch';
 import PipelineDigestSettings from '@/components/ui/PipelineDigestSettings';
+import AdsReportSettings from '@/components/ui/AdsReportSettings';
 import OrgReportSettings from '@/components/ui/OrgReportSettings';
 
 const WINDOW_OPTIONS = [
@@ -331,6 +332,7 @@ export default function NotificationSettingsCard({ orgId }: NotificationSettings
         </button>
       </div>
 
+      <AdsReportSettings />
       <OrgReportSettings />
       <PipelineDigestSettings />
     </div>

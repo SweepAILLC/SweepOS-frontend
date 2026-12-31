@@ -1684,6 +1684,31 @@ export interface OrgReportSettings {
   last_status?: 'generated' | 'sent' | 'skipped' | 'failed' | null;
 }
 
+export interface AdsReportSettings {
+  enabled: boolean;
+  send_hour: number;
+  email_enabled: boolean;
+  /** Empty = the shared notification recipients */
+  recipients: string[];
+  timezone: string;
+  ads_connected: boolean;
+  account_name?: string | null;
+  last_report_date?: string | null;
+  last_status?: 'generated' | 'sent' | 'skipped' | 'failed' | null;
+  last_sent_at?: string | null;
+  last_email_status?: 'pending' | 'sent' | 'skipped' | 'failed' | null;
+  last_discord_status?: 'pending' | 'sent' | 'skipped' | 'failed' | null;
+  last_error?: string | null;
+}
+
+export interface AdsReportLatest {
+  report_date: string;
+  status: 'generated' | 'sent' | 'skipped' | 'failed';
+  subject?: string | null;
+  html?: string | null;
+  sent_at?: string | null;
+}
+
 export interface OrgReportLatest {
   period_start: string;
   period_end: string;
@@ -2123,6 +2148,29 @@ class ApiClient {
     // Builds the real report (one AI call), so allow longer than the default timeout.
     const response = await this.client.post('/org-reports/test', undefined, { timeout: 180000 });
     return response.data;
+  }
+
+  async getAdsReportSettings(): Promise<AdsReportSettings> {
+    const response = await this.client.get('/ads-reports/settings');
+    return response.data;
+  }
+
+  async updateAdsReportSettings(
+    patch: Partial<Pick<AdsReportSettings, 'enabled' | 'send_hour' | 'email_enabled' | 'recipients'>>
+  ): Promise<AdsReportSettings> {
+    const response = await this.client.patch('/ads-reports/settings', patch);
+    return response.data;
+  }
+
+  async sendAdsReportTest(): Promise<{ success: boolean; message: string }> {
+    // Builds the real report and sends it to both places, so allow longer than the default timeout.
+    const response = await this.client.post('/ads-reports/test', undefined, { timeout: 120000 });
+    return response.data;
+  }
+
+  async getLatestAdsReport(): Promise<AdsReportLatest | null> {
+    const response = await this.client.get('/ads-reports/latest');
+    return response.data ?? null;
   }
 
   async getLatestOrgReport(): Promise<OrgReportLatest | null> {
