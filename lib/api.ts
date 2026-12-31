@@ -1666,27 +1666,13 @@ export interface PipelineNotification {
   snoozed_until?: string | null;
 }
 
-export interface PipelineDigestSettings {
-  enabled: boolean;
-  high_priority_only: boolean;
-  send_hour: number;
-}
-
-export interface OrgReportSettings {
-  enabled: boolean;
-  /** 0 = Monday ... 6 = Sunday, in the org's timezone */
-  weekday: number;
-  send_hour: number;
-  timezone: string;
-  last_sent_at?: string | null;
-  last_period_start?: string | null;
-  last_period_end?: string | null;
-  last_status?: 'generated' | 'sent' | 'skipped' | 'failed' | null;
-}
-
+/** The one daily report (the API keeps its first name, ads-reports). */
 export interface AdsReportSettings {
   enabled: boolean;
   send_hour: number;
+  /** 0 = Monday ... 6 = Sunday, in the org's timezone: the day the weekly summary is added */
+  weekday: number;
+  high_priority_only: boolean;
   email_enabled: boolean;
   /** Empty = the shared notification recipients */
   recipients: string[];
@@ -1707,17 +1693,6 @@ export interface AdsReportLatest {
   subject?: string | null;
   html?: string | null;
   sent_at?: string | null;
-}
-
-export interface OrgReportLatest {
-  period_start: string;
-  period_end: string;
-  status: 'generated' | 'sent' | 'skipped' | 'failed';
-  ai_used: boolean;
-  subject?: string | null;
-  html?: string | null;
-  sent_at?: string | null;
-  created_at: string;
 }
 
 class ApiClient {
@@ -2117,64 +2092,27 @@ class ApiClient {
     await this.client.post('/pipeline-notifications/read-all');
   }
 
-  async getPipelineDigestSettings(): Promise<PipelineDigestSettings> {
-    const response = await this.client.get('/pipeline-notifications/settings');
-    return response.data;
-  }
-
-  async updatePipelineDigestSettings(patch: Partial<PipelineDigestSettings>): Promise<PipelineDigestSettings> {
-    const response = await this.client.patch('/pipeline-notifications/settings', patch);
-    return response.data;
-  }
-
-  async sendPipelineDigestTest(): Promise<{ success: boolean; message: string; recipients: string[] }> {
-    const response = await this.client.post('/pipeline-notifications/settings/test');
-    return response.data;
-  }
-
-  async getOrgReportSettings(): Promise<OrgReportSettings> {
-    const response = await this.client.get('/org-reports/settings');
-    return response.data;
-  }
-
-  async updateOrgReportSettings(
-    patch: Partial<Pick<OrgReportSettings, 'enabled' | 'weekday' | 'send_hour'>>
-  ): Promise<OrgReportSettings> {
-    const response = await this.client.patch('/org-reports/settings', patch);
-    return response.data;
-  }
-
-  async sendOrgReportTest(): Promise<{ success: boolean; message: string; recipients: string[]; ai_used?: boolean }> {
-    // Builds the real report (one AI call), so allow longer than the default timeout.
-    const response = await this.client.post('/org-reports/test', undefined, { timeout: 180000 });
-    return response.data;
-  }
-
   async getAdsReportSettings(): Promise<AdsReportSettings> {
     const response = await this.client.get('/ads-reports/settings');
     return response.data;
   }
 
   async updateAdsReportSettings(
-    patch: Partial<Pick<AdsReportSettings, 'enabled' | 'send_hour' | 'email_enabled' | 'recipients'>>
+    patch: Partial<Pick<AdsReportSettings, 'enabled' | 'send_hour' | 'weekday' | 'high_priority_only' | 'email_enabled' | 'recipients'>>
   ): Promise<AdsReportSettings> {
     const response = await this.client.patch('/ads-reports/settings', patch);
     return response.data;
   }
 
   async sendAdsReportTest(): Promise<{ success: boolean; message: string }> {
-    // Builds the real report and sends it to both places, so allow longer than the default timeout.
-    const response = await this.client.post('/ads-reports/test', undefined, { timeout: 120000 });
+    // Builds the real report (on the weekly day with one AI call) and sends it to both places, so allow longer
+    // than the default timeout.
+    const response = await this.client.post('/ads-reports/test', undefined, { timeout: 180000 });
     return response.data;
   }
 
   async getLatestAdsReport(): Promise<AdsReportLatest | null> {
     const response = await this.client.get('/ads-reports/latest');
-    return response.data ?? null;
-  }
-
-  async getLatestOrgReport(): Promise<OrgReportLatest | null> {
-    const response = await this.client.get('/org-reports/latest');
     return response.data ?? null;
   }
 

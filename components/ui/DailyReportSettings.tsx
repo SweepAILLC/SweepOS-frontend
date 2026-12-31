@@ -6,6 +6,7 @@ import type { DiscordChannel } from '@/types/integration';
 import { ORG_TIMEZONE_SAVED } from '@/components/ui/OrgTimezoneCard';
 import ToggleSwitch from '@/components/ui/ToggleSwitch';
 
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const EVENT_TYPE = 'ads_daily_report';
 const HOURS = Array.from({ length: 24 }, (_, h) => ({
   value: h,
@@ -55,11 +56,11 @@ function lastLine(s: Settings): string {
 }
 
 /**
- * Daily ads report by email and to a Discord channel. Off until the org turns it on.
+ * The one daily report, by email and to a Discord channel. On until the org turns it off.
  * Each change saves on its own; the Discord channel is the same mapping that Channel
  * routing on the Discord integration card edits.
  */
-export default function AdsReportSettings() {
+export default function DailyReportSettings() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [discord, setDiscord] = useState<Discord>('loading');
@@ -74,7 +75,7 @@ export default function AdsReportSettings() {
     apiClient
       .getAdsReportSettings()
       .then(setSettings)
-      .catch(() => setMessage({ ok: false, text: 'Could not load daily ads report settings' }));
+      .catch(() => setMessage({ ok: false, text: 'Could not load daily report settings' }));
   }, []);
 
   // The timezone is edited in its own card on the same page.
@@ -201,13 +202,15 @@ export default function AdsReportSettings() {
   return (
     <div className="space-y-4 border-t border-gray-200 pt-6 dark:border-gray-700">
       <div>
-        <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">Daily ads report</h3>
+        <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">Daily report</h3>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          Every day: ROAS, spend and calls, costs compared across campaigns, ad sets and ads, what to scale or turn
-          off, lead quality, who to follow up with, and month to date KPIs. It only suggests; it never changes your ads.
+          Every day: calls, who to follow up with and month to date KPIs. With ads running it adds ROAS and spend, costs
+          compared across campaigns, ad sets and ads, what to scale or turn off, and lead quality. It only suggests; it
+          never changes your ads.
         </p>
         <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-          {settings.ads_connected ? lastLine(settings) : 'Connect a Meta ad account in Integrations to use this report.'}
+          {lastLine(settings)}
+          {!settings.ads_connected && ' Connect a Meta ad account in Integrations to add the ad sections.'}
         </p>
       </div>
 
@@ -222,7 +225,7 @@ export default function AdsReportSettings() {
 
       <div className="flex items-center justify-between py-2">
         <div>
-          <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Send the daily ads report</p>
+          <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Send the daily report</p>
           {settings.account_name && (
             <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">Ad account: {settings.account_name}</p>
           )}
@@ -230,8 +233,8 @@ export default function AdsReportSettings() {
         <ToggleSwitch
           checked={settings.enabled}
           onChange={(checked) => save({ enabled: checked })}
-          disabled={saving || (!settings.ads_connected && !settings.enabled)}
-          label="Send the daily ads report"
+          disabled={saving}
+          label="Send the daily report"
           hideLabel
           tone="emerald"
         />
@@ -242,7 +245,7 @@ export default function AdsReportSettings() {
           <div className="flex flex-wrap items-center justify-between gap-4 py-2">
             <span className="text-sm font-medium text-gray-900 dark:text-gray-100">Send at ({settings.timezone})</span>
             <select
-              aria-label="Daily ads report time"
+              aria-label="Daily report time"
               value={settings.send_hour}
               disabled={saving}
               onChange={(e) => save({ send_hour: Number(e.target.value) })}
@@ -254,6 +257,46 @@ export default function AdsReportSettings() {
                 </option>
               ))}
             </select>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-4 py-2">
+            <div>
+              <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Add the weekly summary on</p>
+              <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                Action items, KPIs against the prior 4 weeks, content plan and roadmap focus, in that day&apos;s report.
+              </p>
+            </div>
+            <select
+              aria-label="Weekly summary day"
+              value={settings.weekday}
+              disabled={saving}
+              onChange={(e) => save({ weekday: Number(e.target.value) })}
+              className={FIELD}
+            >
+              {WEEKDAYS.map((d, i) => (
+                <option key={d} value={i}>
+                  {d}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex items-center justify-between gap-4 py-2">
+            <div>
+              <p className="text-sm font-medium text-gray-900 dark:text-gray-100">High-priority follow-ups only</p>
+              <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                Leave out pipeline leads scored under 70 that aren&apos;t pinned. New ad leads with no call are always
+                listed.
+              </p>
+            </div>
+            <ToggleSwitch
+              checked={settings.high_priority_only}
+              disabled={saving}
+              onChange={(checked) => save({ high_priority_only: checked })}
+              label="High-priority follow-ups only"
+              hideLabel
+              tone="emerald"
+            />
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-4 py-2">
@@ -278,7 +321,7 @@ export default function AdsReportSettings() {
               </span>
             ) : (
               <select
-                aria-label="Daily ads report Discord channel"
+                aria-label="Daily report Discord channel"
                 value={discord.current}
                 disabled={savingChannel}
                 onChange={(e) => pickChannel(e.target.value)}
@@ -303,7 +346,7 @@ export default function AdsReportSettings() {
               checked={settings.email_enabled}
               disabled={saving}
               onChange={(checked) => save({ email_enabled: checked })}
-              label="Email the daily ads report"
+              label="Email the daily report"
               hideLabel
               tone="emerald"
             />
@@ -346,7 +389,7 @@ export default function AdsReportSettings() {
               >
                 <input
                   type="email"
-                  aria-label="Add a daily ads report recipient"
+                  aria-label="Add a daily report recipient"
                   placeholder="name@company.com"
                   value={newRecipient}
                   readOnly={saving}
@@ -377,7 +420,7 @@ export default function AdsReportSettings() {
 
       {showLatest && latest === undefined && <p className="text-sm text-gray-500 dark:text-gray-400">Loading…</p>}
       {showLatest && latest === null && (
-        <p className="text-sm text-gray-500 dark:text-gray-400">No daily ads report yet.</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400">No daily report yet.</p>
       )}
       {showLatest && latest && !latest.html && (
         <p className="text-sm text-gray-500 dark:text-gray-400">
@@ -386,7 +429,7 @@ export default function AdsReportSettings() {
       )}
       {showLatest && latest?.html && (
         <iframe
-          title="Latest daily ads report"
+          title="Latest daily report"
           sandbox="allow-popups allow-popups-to-escape-sandbox"
           srcDoc={`<base target="_blank">${latest.html}`}
           className="h-[640px] w-full rounded-md border border-gray-200 bg-white dark:border-gray-700"
