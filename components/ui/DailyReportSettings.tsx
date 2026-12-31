@@ -188,9 +188,7 @@ export default function DailyReportSettings() {
   const toggleLatest = async () => {
     setShowLatest(!showLatest);
     if (showLatest) return;
-    // Keep what was loaded, unless a newer report has gone out since.
-    if (latest !== undefined && (latest?.report_date ?? null) === (settings?.last_report_date ?? null)) return;
-    setLatest(undefined);
+    setLatest(undefined); // a newer report may have gone out since the last look
     try {
       setLatest(await apiClient.getLatestAdsReport());
     } catch (err: any) {
@@ -290,7 +288,7 @@ export default function DailyReportSettings() {
               <p className="text-sm font-medium text-gray-900 dark:text-gray-100">High-priority follow-ups only</p>
               <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
                 Only list pipeline leads scored 70 or more, or pinned high. New ad leads with no call are listed too,
-                unless pinned low.
+                unless pinned low. Offboarding clients are always included.
               </p>
             </div>
             <ToggleSwitch
