@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { apiClient, type AdsReportLatest, type AdsReportSettings as Settings } from '@/lib/api';
 import type { DiscordChannel } from '@/types/integration';
+import { ORG_TIMEZONE_SAVED } from '@/components/ui/OrgTimezoneCard';
 import ToggleSwitch from '@/components/ui/ToggleSwitch';
 
 const EVENT_TYPE = 'ads_daily_report';
@@ -47,8 +48,10 @@ function lastLine(s: Settings): string {
   ]
     .filter(([, status]) => status && status !== 'skipped')
     .map(([name, status]) => `${name} ${status === 'sent' ? 'sent' : status === 'failed' || gaveUp ? 'failed' : 'waiting to retry'}`);
-  const line = `Last report, ${day}: ${where.join(', ') || 'not sent'}.`;
-  return gaveUp ? `${line} It will not be retried; the next one goes out at the usual time.` : line;
+  // A sent report can still carry a reason: some recipients missed, or one channel refused.
+  const line = `Last report, ${day}: ${where.join(', ') || 'not sent'}${s.last_error ? ` (${s.last_error})` : ''}.`;
+  if (!gaveUp) return line;
+  return `${line} It will not be retried${s.enabled ? '; the next one goes out at the usual time' : ''}.`;
 }
 
 /**
@@ -72,6 +75,16 @@ export default function AdsReportSettings() {
       .getAdsReportSettings()
       .then(setSettings)
       .catch(() => setMessage({ ok: false, text: 'Could not load daily ads report settings' }));
+  }, []);
+
+  // The timezone is edited in its own card on the same page.
+  useEffect(() => {
+    const onTimezone = (e: Event) => {
+      const timezone = (e as CustomEvent<string>).detail;
+      setSettings((s) => (s ? { ...s, timezone } : s));
+    };
+    window.addEventListener(ORG_TIMEZONE_SAVED, onTimezone);
+    return () => window.removeEventListener(ORG_TIMEZONE_SAVED, onTimezone);
   }, []);
 
   // The channel list comes from Discord itself, so it is only fetched once the report is on.
@@ -190,7 +203,7 @@ export default function AdsReportSettings() {
       <div>
         <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">Daily ads report</h3>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          Every morning: ROAS, spend and calls, costs compared across campaigns, ad sets and ads, what to scale or turn
+          Every day: ROAS, spend and calls, costs compared across campaigns, ad sets and ads, what to scale or turn
           off, lead quality, who to follow up with, and month to date KPIs. It only suggests; it never changes your ads.
         </p>
         <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
