@@ -685,8 +685,8 @@ export default function FunnelDashboard({
       </div>
       {testStage === 'staging' || testStage === 'development' ? (
         <div role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-gray-800 dark:text-gray-100">
-          This funnel is in {testStage}. Page views and step events don&apos;t count. Form submissions still create leads and count as
-          opt-ins.{' '}
+          This funnel is in {testStage}. Page views, step events and form submissions are saved as tests and
+          don&apos;t count.{' '}
           <button type="button" className="underline" onClick={() => setSettingsOpen(true)}>
             Change stage
           </button>

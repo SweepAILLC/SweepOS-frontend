@@ -11,9 +11,9 @@ export function ghlWebhookUrl(orgId: string, apiBase: string = API_BASE_URL): st
   return `${apiBase}/webhooks/ghl/${orgId}`;
 }
 
-/** Events sent by the video snippet (video_play, vsl_50, …). Same rule as the backend. */
+/** Events sent by the video snippet (video_play, vsl_50, video_hero_play, …). Same rule as the backend. */
 export function isVideoTrackingEvent(eventName: string | undefined): boolean {
-  return /^(?:video|vsl)_(?:play|pause|watch_heartbeat|complete|25|50|75|90|100)$/i.test(eventName ?? '');
+  return /^(?:video|vsl)_(?:.*_)?(?:play|pause|watch_heartbeat|complete|25|50|75|90|100)$/i.test((eventName ?? '').trim());
 }
 
 /** Steps the page reports itself with sweepStep(); page views and videos have their own snippets. */

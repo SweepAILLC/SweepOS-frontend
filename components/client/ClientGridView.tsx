@@ -302,6 +302,14 @@ export default function ClientGridView({
                       </option>
                     ))}
                   </select>
+                  {detail?.is_test ? (
+                    <span
+                      className="ml-1.5 inline-block rounded border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-700 dark:text-amber-300"
+                      title="Created by a test form submission. Left out of funnel leads, bookings and rates."
+                    >
+                      Test
+                    </span>
+                  ) : null}
                 </td>
                 <td className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
                   {c.created_at ? new Date(c.created_at).toLocaleDateString() : '—'}

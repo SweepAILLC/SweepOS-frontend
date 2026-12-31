@@ -231,8 +231,9 @@ export default function FunnelOverviewTab({ funnel, onReload, onRenamed }: Funne
                 ))}
               </select>
               <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                In Staging or Development, page views and step events are saved as test events and don&apos;t
-                count. Form submissions still create leads and count as opt-ins. Switching to Production starts counting new events; earlier test events stay hidden.
+                In Staging or Development, page views, step events and form submissions are saved as tests
+                and don&apos;t count. A submission still creates a client, marked Test. Switching to Production
+                starts counting new ones; earlier tests stay hidden.
               </p>
             </div>
             <div>

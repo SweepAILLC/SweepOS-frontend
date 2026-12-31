@@ -357,8 +357,8 @@ export default function NewFunnelPage() {
                     <option value="development">Development</option>
                   </select>
                   <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                    In Staging or Development, page views and step events don&apos;t count. Form submissions
-                    still create leads.
+                    In Staging or Development, page views, step events and form submissions don&apos;t count.
+                    A submission still creates a client, marked Test.
                   </p>
                 </div>
               </>

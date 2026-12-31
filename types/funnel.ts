@@ -129,6 +129,8 @@ export interface FunnelLeadListItem {
   funnel_step_reached?: string | null;
   lifecycle_state?: string | null;
   is_new_client?: boolean | null;
+  /** Came from a test submission: listed, but left out of the numbers. */
+  is_test?: boolean;
   captured_at?: string | null;
   answers?: Record<string, unknown>;
 }
