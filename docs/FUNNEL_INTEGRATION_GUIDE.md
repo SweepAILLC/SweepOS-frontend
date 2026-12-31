@@ -912,6 +912,7 @@ Require Sweep login — **not** for custom funnel sites:
 | Endpoint | Purpose |
 |----------|---------|
 | `GET /funnels/{funnel_id}/analytics?range=30` | Step counts, conversion, revenue, top UTM sources/referrers |
+| `GET /funnels/{funnel_id}/tracking-snippet?kind=visitor\|video\|steps` | Copy-ready tracking code for this funnel (optional `video_selector`, `event_prefix=video\|vsl`) |
 | `GET /funnels/{funnel_id}/health` | Last event, events/min, errors |
 | `GET /funnels/events` | Event explorer (filters, pagination, session UTM) |
 | `GET /funnels/{funnel_id}/leads?limit=200` | Leads tab: captures for this funnel with flattened `answers` |
@@ -919,6 +920,10 @@ Require Sweep login — **not** for custom funnel sites:
 | `GET /funnels/dashboard?start=&end=&channel=&funnel_id=` | Funnels dashboard: opt-ins → booked → closed, money, weekly scorecard |
 | `GET` / `PUT /funnels/ad-spend` | Weekly ad spend per funnel (feeds CPL/CAC/ROAS) |
 | `PUT /funnels/scorecard/override` | Hand-edit one scorecard count row for one week (`metric_key` in `visitors`, `leads`, `booked_calls`, `calls_on_calendar`, `live_calls`, `deals_closed`, `cash_collected`; `value: null` reverts to the computed number) |
+
+**Changing steps restarts step counts.** Adding, deleting, reordering or renaming a step's event sets `steps_changed_at`; step counts, visitors, conversions and top sources then count from that moment, whatever range is picked. Label edits don't. Bookings and revenue keep the full range. A range that ends before the change returns `range_before_steps_change: true` with a `steps_note` instead of old counts.
+
+**Test traffic.** An event is stored but left out of every number when its page is on localhost, its host is in the funnel's `test_hosts`, or the funnel's stage is `staging` or `development`. The marker is set when the event arrives, so moving the stage to `production` starts counting new events and leaves earlier test events hidden. Events sent without a `page_url` can't be matched by host.
 
 Both `PUT` endpoints are also reachable as MCP tools (`update_funnel_ad_spend`, `set_funnel_scorecard_metric`) for an agent with its own ad-account access to write on a schedule — gated by an MCP scope plus a per-org opt-in toggle, off by default. See [docs/integrations/CLAUDE_MCP_CONNECTOR.md](./integrations/CLAUDE_MCP_CONNECTOR.md#funnels-write).
 

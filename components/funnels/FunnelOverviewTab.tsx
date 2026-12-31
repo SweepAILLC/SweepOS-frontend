@@ -62,6 +62,7 @@ export default function FunnelOverviewTab({ funnel, onReload, onRenamed }: Funne
   const [settingsError, setSettingsError] = useState<string | null>(null);
   const [domainInput, setDomainInput] = useState(funnel.domain || '');
   const [envInput, setEnvInput] = useState(funnel.env || '');
+  const [hostsInput, setHostsInput] = useState((funnel.test_hosts ?? []).join('\n'));
 
   const copyFunnelId = () => {
     navigator.clipboard.writeText(funnel.id);
@@ -72,6 +73,7 @@ export default function FunnelOverviewTab({ funnel, onReload, onRenamed }: Funne
   const startEditingSettings = () => {
     setDomainInput(funnel.domain || '');
     setEnvInput(funnel.env || '');
+    setHostsInput((funnel.test_hosts ?? []).join('\n'));
     setSettingsError(null);
     setEditingSettings(true);
   };
@@ -88,6 +90,7 @@ export default function FunnelOverviewTab({ funnel, onReload, onRenamed }: Funne
       await apiClient.updateFunnel(funnel.id, {
         domain: domainInput.trim() || null,
         env: envInput || null,
+        test_hosts: hostsInput.split(/[\s,]+/).filter(Boolean),
       });
       setEditingSettings(false);
       onReload();
@@ -179,10 +182,10 @@ export default function FunnelOverviewTab({ funnel, onReload, onRenamed }: Funne
       </div>
 
       {/* Domain + Stage settings — editable any time, including after the funnel is live.
-          Changing these only affects future event matching; past leads/events keep their funnel_id. */}
+          Stage and test hosts decide whether NEW events count; events already recorded keep their marker. */}
       <div className="glass-card p-6">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Domain & Stage</h3>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Domain, Stage & Test Traffic</h3>
           {!editingSettings && (
             <button
               onClick={startEditingSettings}
@@ -227,6 +230,26 @@ export default function FunnelOverviewTab({ funnel, onReload, onRenamed }: Funne
                   </option>
                 ))}
               </select>
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                In Staging or Development, new events are saved as test events and don&apos;t count in any
+                number. Switching to Production starts counting new events; earlier test events stay hidden.
+              </p>
+            </div>
+            <div>
+              <label htmlFor={`test-hosts-${funnel.id}`} className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                Test hosts (optional)
+              </label>
+              <textarea
+                id={`test-hosts-${funnel.id}`}
+                value={hostsInput}
+                onChange={(e) => setHostsInput(e.target.value)}
+                rows={2}
+                placeholder={'preview.example.com\n*.vercel.app'}
+                className="w-full px-3 py-2 border border-gray-300 dark:border-white/15 bg-white dark:bg-white/5 rounded-md text-gray-900 dark:text-gray-100"
+              />
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                One per line. New events from these pages never count. localhost is always test traffic.
+              </p>
             </div>
             {settingsError && (
               <p className="text-sm text-red-500">{settingsError}</p>
@@ -249,7 +272,7 @@ export default function FunnelOverviewTab({ funnel, onReload, onRenamed }: Funne
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="glass-panel rounded-lg p-4">
               <p className="text-sm text-gray-600 dark:text-gray-400 digitized-text">Domain</p>
               <p className="text-lg font-semibold text-gray-900 dark:text-gray-100">
@@ -260,6 +283,12 @@ export default function FunnelOverviewTab({ funnel, onReload, onRenamed }: Funne
               <p className="text-sm text-gray-600 dark:text-gray-400 digitized-text">Stage</p>
               <p className="text-lg font-semibold text-gray-900 dark:text-gray-100 capitalize">
                 {funnel.env || 'Not set'}
+              </p>
+            </div>
+            <div className="glass-panel rounded-lg p-4 min-w-0">
+              <p className="text-sm text-gray-600 dark:text-gray-400 digitized-text">Test hosts</p>
+              <p className="text-lg font-semibold text-gray-900 dark:text-gray-100 break-words">
+                {funnel.test_hosts?.length ? funnel.test_hosts.join(', ') : 'localhost only'}
               </p>
             </div>
           </div>

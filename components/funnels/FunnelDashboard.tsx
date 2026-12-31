@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import {
   Area,
@@ -173,10 +173,13 @@ function SettingsModal({
   funnelId,
   onClose,
   onRenamed,
+  onChanged,
 }: {
   funnelId: string;
   onClose: () => void;
   onRenamed: (name: string) => void;
+  /** After any saved edit, with the fresh funnel. */
+  onChanged: (funnel: FunnelWithSteps) => void;
 }) {
   const [funnel, setFunnel] = useState<FunnelWithSteps | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -194,6 +197,16 @@ function SettingsModal({
   useEffect(() => {
     void load();
   }, [load]);
+
+  const reload = async () => {
+    try {
+      const fresh: FunnelWithSteps = await apiClient.getFunnel(funnelId);
+      setFunnel(fresh);
+      onChanged(fresh);
+    } catch {
+      setError('Failed to load funnel settings');
+    }
+  };
 
   return (
     <DashboardModal label="Funnel settings" title={`${funnel?.name ?? 'Funnel'} settings`} onClose={onClose}>
@@ -220,7 +233,7 @@ function SettingsModal({
             aria-labelledby="funnel-settings-tab-details"
             hidden={section !== 'details'}
           >
-            <FunnelOverviewTab funnel={funnel} onReload={() => void load()} onRenamed={onRenamed} />
+            <FunnelOverviewTab funnel={funnel} onReload={() => void reload()} onRenamed={onRenamed} />
           </div>
           <div
             role="tabpanel"
@@ -228,7 +241,7 @@ function SettingsModal({
             aria-labelledby="funnel-settings-tab-steps"
             hidden={section !== 'steps'}
           >
-            <FunnelStepsTab funnel={funnel} onReload={() => void load()} />
+            <FunnelStepsTab funnel={funnel} onReload={() => void reload()} />
           </div>
         </>
       ) : !error ? (
@@ -377,6 +390,7 @@ export default function FunnelDashboard({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsChanged = useRef(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [utmGroupBy, setUtmGroupBy] = useState<'source' | 'medium' | 'campaign' | 'content'>('source');
   // Snapshot each view compares against (null = historic averages / no model).
@@ -1065,7 +1079,7 @@ export default function FunnelDashboard({
       {/* Steps belong to one funnel, so the drop-off view needs a funnel selected */}
       {funnelId ? (
         <Panel title="Step drop-off" subtitle="Unique visitors reaching each tracked step in this range">
-          <FunnelStepDropoff funnelId={funnelId} start={start} end={end} reloadKey={reloadKey} />
+          <FunnelStepDropoff funnelId={funnelId} start={start} end={end} reloadKey={reloadKey} onOpenSettings={() => setSettingsOpen(true)} />
         </Panel>
       ) : null}
           </div>
@@ -1075,7 +1089,17 @@ export default function FunnelDashboard({
       {settingsOpen && funnelId ? (
         <SettingsModal
           funnelId={funnelId}
-          onClose={() => setSettingsOpen(false)}
+          onClose={() => {
+            setSettingsOpen(false);
+            if (settingsChanged.current) {
+              settingsChanged.current = false;
+              setReloadKey((k) => k + 1);
+            }
+          }}
+          onChanged={(fresh) => {
+            settingsChanged.current = true;
+            setFunnels((prev) => prev.map((f) => (f.id === fresh.id ? { ...f, ...fresh } : f)));
+          }}
           onRenamed={(name) => setFunnels((prev) => prev.map((f) => (f.id === funnelId ? { ...f, name } : f)))}
         />
       ) : null}

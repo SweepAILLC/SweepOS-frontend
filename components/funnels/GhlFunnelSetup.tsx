@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiClient } from '@/lib/api';
-import { buildVisitorSnippet, ghlWebhookUrl, GHL_WEBHOOK_SECRET_HEADER } from '@/lib/funnelTracking';
+import TrackingSnippet from '@/components/funnels/TrackingSnippet';
+import { ghlWebhookUrl, GHL_WEBHOOK_SECRET_HEADER } from '@/lib/funnelTracking';
 import type { Funnel } from '@/types/funnel';
 import type { GhlStatus } from '@/types/integration';
 
@@ -90,7 +91,6 @@ function Card({ step, title, optional, children }: { step: number; title: string
 
 /** Visitor snippet with a live "Check installation" status. */
 function VisitorCard({ funnel, mode }: { funnel: Funnel; mode: GhlFunnelSetupProps['mode'] }) {
-  const snippet = buildVisitorSnippet(funnel.id);
   const [lastEventAt, setLastEventAt] = useState<string | null>(null);
   const [checking, setChecking] = useState(mode === 'setup');
   const startedAt = useRef(Date.now());
@@ -130,14 +130,7 @@ function VisitorCard({ funnel, mode }: { funnel: Funnel; mode: GhlFunnelSetupPro
         In GoHighLevel open <span className="font-medium">Sites → Funnels → {funnel.ghl_config?.name ?? 'your funnel'} → Settings</span>,
         paste this into <span className="font-medium">Head tracking code</span>, and save. It covers every step of the funnel.
       </p>
-      <div className="relative">
-        <pre className="max-h-48 overflow-auto rounded-md bg-gray-900 text-gray-100 p-3 pr-28 text-xs leading-relaxed">
-          <code>{snippet}</code>
-        </pre>
-        <div className="absolute right-2 top-2">
-          <CopyButton value={snippet} label="Copy snippet" />
-        </div>
-      </div>
+      <TrackingSnippet funnelId={funnel.id} kind="visitor" />
       <div className="flex items-start gap-2 text-xs text-gray-700 dark:text-gray-200" role="status" aria-live="polite">
         {lastEventAt ? (
           <>
