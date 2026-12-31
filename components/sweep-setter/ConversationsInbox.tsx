@@ -772,17 +772,20 @@ function ThreadRow({
   active,
   onOpen,
   owner,
+  onDelete,
 }: {
   t: InboxThread;
   active: boolean;
   onOpen: () => void;
   owner?: TeamMember;
+  /** Shows a delete button on the right of the row (admins). */
+  onDelete?: () => void;
 }) {
   const state = replyState(t);
   const left = t.awaiting_reply && t.is_lead ? windowLeft(t.window_closes_at) : null;
   const unread = state === 'unread';
   const chip = REPLY_STATE_CHIP[state];
-  return (
+  const row = (
     <button
       type="button"
       onClick={onOpen}
@@ -822,7 +825,7 @@ function ThreadRow({
         {t.last_direction === 'outbound' ? 'You: ' : ''}
         {previewText(t)}
       </p>
-      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+      <div className={`mt-1.5 flex flex-wrap items-center gap-1.5 ${onDelete ? 'pr-7' : ''}`}>
         <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${chip.className}`}>{chip.label}</span>
         {t.source_type ? (
           <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${SOURCE_CLASS[t.source_type]}`}>{SOURCE_LABEL[t.source_type]}</span>
@@ -851,6 +854,23 @@ function ThreadRow({
         ) : null}
       </div>
     </button>
+  );
+  if (!onDelete) return row;
+  return (
+    <div className="relative">
+      {row}
+      <button
+        type="button"
+        onClick={onDelete}
+        aria-label={`Delete the conversation with ${name(t)}`}
+        title="Delete conversation"
+        className="absolute bottom-1.5 right-2 rounded-md p-1.5 text-gray-500 transition-colors hover:bg-red-500/10 hover:text-red-600 focus-visible:text-red-600 dark:text-gray-400 dark:hover:text-red-400 dark:focus-visible:text-red-400"
+      >
+        <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+          <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
+        </svg>
+      </button>
+    </div>
   );
 }
 
@@ -1199,12 +1219,28 @@ export function isGone(e: unknown): boolean {
   return (e as { response?: { status?: number } })?.response?.status === 404;
 }
 
-/** Delete the conversation from Sweep, after a confirmation. */
-function DeleteThread({ thread, onDeleted }: { thread: InboxThread; onDeleted: (id: string) => void }) {
-  const [open, setOpen] = useState(false);
+/** Confirms and deletes one conversation from Sweep. Lives beside the list, not in a row, so a list
+ *  refresh that drops the row does not take the dialog with it. */
+function DeleteThreadDialog({
+  target,
+  onClose,
+  onDeleted,
+}: {
+  /** The conversation to delete; null keeps the dialog closed. */
+  target: InboxThread | null;
+  onClose: () => void;
+  onDeleted: (id: string) => void;
+}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => setOpen(false), [thread.id]);
+  useEffect(() => {
+    if (target) setError(null);
+  }, [target]);
+  // Keeps the text in place while the dialog fades out.
+  const last = useRef(target);
+  if (target) last.current = target;
+  const thread = last.current;
+  if (!thread) return null;
 
   const remove = async () => {
     setBusy(true);
@@ -1212,55 +1248,46 @@ function DeleteThread({ thread, onDeleted }: { thread: InboxThread; onDeleted: (
     try {
       await apiClient.deleteInstagramThread(thread.id);
       onDeleted(thread.id);
+      onClose();
     } catch (e) {
       // Someone else deleted it first: it is gone either way.
-      if (isGone(e)) onDeleted(thread.id);
-      else setError(apiError(e, 'Could not delete this conversation. Try again.'));
+      if (isGone(e)) {
+        onDeleted(thread.id);
+        onClose();
+      } else setError(apiError(e, 'Could not delete this conversation. Try again.'));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => {
-          setError(null);
-          setOpen(true);
-        }}
-        className="text-xs font-medium text-gray-500 hover:text-red-600 hover:underline dark:text-gray-400 dark:hover:text-red-400"
-      >
-        Delete
-      </button>
-      <ConfirmDialog
-        isOpen={open}
-        onClose={() => setOpen(false)}
-        title={`Delete the conversation with ${name(thread)}?`}
-        description={
-          <>
-            <p>
-              Its messages, tags and copilot notes are removed from Sweep for your whole team, and it stops counting in your DM
-              numbers for the last 45 days. This cannot be undone.
+    <ConfirmDialog
+      isOpen={target !== null}
+      onClose={onClose}
+      title={`Delete the conversation with ${name(thread)}?`}
+      description={
+        <>
+          <p>
+            Its messages, tags and copilot notes are removed from Sweep for your whole team, and it stops counting in your DM
+            numbers for the last 45 days. This cannot be undone.
+          </p>
+          <p className="mt-2">
+            The chat stays in Instagram{thread.client_id ? ', and their Pipeline card stays too' : ''}. If a new message is sent
+            in it, the conversation shows here again with only the new messages.
+          </p>
+          {error ? (
+            <p role="alert" className="mt-2 text-red-600 dark:text-red-400">
+              {error}
             </p>
-            <p className="mt-2">
-              The chat stays in Instagram{thread.client_id ? ', and their Pipeline card stays too' : ''}. If a new message is sent
-              in it, the conversation shows here again with only the new messages.
-            </p>
-            {error ? (
-              <p role="alert" className="mt-2 text-red-600 dark:text-red-400">
-                {error}
-              </p>
-            ) : null}
-          </>
-        }
-        confirmLabel="Delete conversation"
-        busyLabel="Deleting…"
-        variant="danger"
-        busy={busy}
-        onConfirm={remove}
-      />
-    </>
+          ) : null}
+        </>
+      }
+      confirmLabel="Delete conversation"
+      busyLabel="Deleting…"
+      variant="danger"
+      busy={busy}
+      onConfirm={remove}
+    />
   );
 }
 
@@ -1279,7 +1306,6 @@ export function ThreadView({
   onLoadOlder,
   team,
   inDrawer = false,
-  onDeleted,
 }: {
   detail: InboxThreadDetail | null;
   loading: boolean;
@@ -1297,8 +1323,6 @@ export function ThreadView({
   team: InboxTeam;
   /** Shown inside the client's own drawer: no controls that could remove or swap that client's card. */
   inDrawer?: boolean;
-  /** Offers Delete to admins, and is called once the conversation is gone. */
-  onDeleted?: (id: string) => void;
 }) {
   const endRef = useRef<HTMLDivElement | null>(null);
   const scroller = useRef<HTMLDivElement | null>(null);
@@ -1379,7 +1403,6 @@ export function ThreadView({
             ) : null}
             {t.is_lead ? <OwnerChip thread={t} team={team} onChange={onThreadChange} /> : null}
             {inDrawer ? null : <LeadToggle thread={t} onChange={onThreadChange} />}
-            {onDeleted && team.isAdmin ? <DeleteThread thread={t} onDeleted={onDeleted} /> : null}
             {!copilotOpen ? (
               <button
                 type="button"
@@ -1587,6 +1610,11 @@ export default function ConversationsInbox({
   listParams.current = { filter, search, stageFilter, stageKey, tagFilter, tagKey, assigneeFilter, count: threads.length };
   // Counts deletions, so a list poll that started before one cannot put the conversation back.
   const deletions = useRef(0);
+  const [deleting, setDeleting] = useState<InboxThread | null>(null);
+  const closeDelete = useCallback(() => setDeleting(null), []);
+  // The open conversation, read when a delete finishes: it may not be the deleted one.
+  const selectedRef = useRef(selected);
+  selectedRef.current = selected;
   const [syncing, setSyncing] = useState(false);
   const [syncNote, setSyncNote] = useState<string | null>(null);
 
@@ -1628,17 +1656,22 @@ export default function ConversationsInbox({
     apiClient.getInstagramInboxStats(STATS_DAYS).then(setStats).catch(() => undefined);
   }, []);
 
-  /** A deleted conversation leaves the list and closes. Clearing the selection also stops its poll,
+  /** A deleted conversation leaves the list, and closes if it is the open one. Clearing the selection also stops its poll,
    *  so if the lead writes again their message is not marked read by a tab that does not show it. */
   const dropThread = useCallback(
     (id: string, byTeammate: boolean) => {
       deletions.current += 1;
       setThreads((prev) => prev.filter((t) => t.id !== id));
       setTotal((n) => Math.max(0, n - 1));
-      setSelected((cur) => (cur === id ? null : cur));
-      setDetail((d) => (d?.thread.id === id ? null : d));
-      setDetailLoading(false);
-      setDetailUnavailable(byTeammate);
+      if (selectedRef.current === id) {
+        setSelected(null);
+        setDetail(null);
+        setDetailLoading(false);
+        setDetailUnavailable(byTeammate);
+      } else if (!byTeammate && selectedRef.current === null) {
+        // The open chat's poll saw our own delete first and took it for a teammate's.
+        setDetailUnavailable(false);
+      }
       detailCache.current.delete(id);
       void pollList();
     },
@@ -1692,7 +1725,12 @@ export default function ConversationsInbox({
         limit: PAGE,
         offset,
       });
-      setThreads((prev) => (offset ? [...prev, ...page.items] : page.items));
+      setThreads((prev) => {
+        if (!offset) return page.items;
+        // A delete shifts the pages, so one asked for before it can repeat a row.
+        const shown = new Set(prev.map((t) => t.id));
+        return [...prev, ...page.items.filter((t) => !shown.has(t.id))];
+      });
       setTotal(page.total);
       setError(null);
     } catch {
@@ -2061,6 +2099,7 @@ export default function ConversationsInbox({
                 active={t.id === selected}
                 onOpen={() => setSelected(t.id)}
                 owner={t.assignee_user_id ? team.byId[t.assignee_user_id] : undefined}
+                onDelete={team.isAdmin ? () => setDeleting(t) : undefined}
               />
             ))}
             {threads.length < total ? (
@@ -2095,7 +2134,6 @@ export default function ConversationsInbox({
               copilotOpen={copilotVisible}
               onOpenCopilot={() => toggleCopilot(true)}
               onLoadOlder={loadOlder}
-              onDeleted={onDeleted}
             />
           </div>
           {detail ? (
@@ -2126,6 +2164,7 @@ export default function ConversationsInbox({
           ) : null}
         </div>
       )}
+      <DeleteThreadDialog target={deleting} onClose={closeDelete} onDeleted={onDeleted} />
       <PlaybookDrawer open={playbookOpen} onClose={() => setPlaybookOpen(false)} onSaved={() => void copilot.refresh(true)} />
     </div>
   );
