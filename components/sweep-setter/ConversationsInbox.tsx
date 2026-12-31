@@ -18,6 +18,7 @@ import {
 } from '@/types/instagramInbox';
 import type { SweepSetterStatus } from '@/types/sweepSetter';
 import type { TeamMember } from '@/types/team';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { CopilotPanel, PlaybookDrawer, SuggestionChips, useThreadCopilot } from './ConversationCopilot';
 import type { ThreadCopilotState } from './ConversationCopilot';
 import ThreadClientLink from './ThreadClientLink';
@@ -1193,6 +1194,71 @@ function LeadToggle({ thread, onChange }: { thread: InboxThread; onChange: (patc
   );
 }
 
+/** Delete the conversation from Sweep, after a confirmation. */
+function DeleteThread({ thread, onDeleted }: { thread: InboxThread; onDeleted: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => setOpen(false), [thread.id]);
+
+  const remove = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await apiClient.deleteInstagramThread(thread.id);
+      onDeleted(thread.id);
+    } catch (e) {
+      // Someone else deleted it first: it is gone either way.
+      if ((e as { response?: { status?: number } })?.response?.status === 404) onDeleted(thread.id);
+      else setError(apiError(e, 'Could not delete this conversation. Try again.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          setError(null);
+          setOpen(true);
+        }}
+        className="text-xs font-medium text-gray-500 hover:text-red-600 hover:underline dark:text-gray-400 dark:hover:text-red-400"
+      >
+        Delete
+      </button>
+      <ConfirmDialog
+        isOpen={open}
+        onClose={() => setOpen(false)}
+        title={`Delete the conversation with ${name(thread)}?`}
+        description={
+          <>
+            <p>
+              Its messages, tags and copilot notes are removed from Sweep for your whole team, and it stops counting in your DM
+              numbers for the last 45 days. This cannot be undone.
+            </p>
+            <p className="mt-2">
+              The chat stays in Instagram{thread.client_id ? ', and their Pipeline card stays too' : ''}. If a new message is sent
+              in it, the conversation shows here again with only the new messages.
+            </p>
+            {error ? (
+              <p role="alert" className="mt-2 text-red-600 dark:text-red-400">
+                {error}
+              </p>
+            ) : null}
+          </>
+        }
+        confirmLabel="Delete conversation"
+        busyLabel="Deleting…"
+        variant="danger"
+        busy={busy}
+        onConfirm={remove}
+      />
+    </>
+  );
+}
+
 export function ThreadView({
   detail,
   loading,
@@ -1208,6 +1274,7 @@ export function ThreadView({
   onLoadOlder,
   team,
   inDrawer = false,
+  onDeleted,
 }: {
   detail: InboxThreadDetail | null;
   loading: boolean;
@@ -1225,6 +1292,8 @@ export function ThreadView({
   team: InboxTeam;
   /** Shown inside the client's own drawer: no controls that could remove or swap that client's card. */
   inDrawer?: boolean;
+  /** Offers Delete to admins, and is called once the conversation is gone. */
+  onDeleted?: (id: string) => void;
 }) {
   const endRef = useRef<HTMLDivElement | null>(null);
   const scroller = useRef<HTMLDivElement | null>(null);
@@ -1305,6 +1374,7 @@ export function ThreadView({
             ) : null}
             {t.is_lead ? <OwnerChip thread={t} team={team} onChange={onThreadChange} /> : null}
             {inDrawer ? null : <LeadToggle thread={t} onChange={onThreadChange} />}
+            {onDeleted && team.isAdmin ? <DeleteThread thread={t} onDeleted={onDeleted} /> : null}
             {!copilotOpen ? (
               <button
                 type="button"
@@ -1510,12 +1580,15 @@ export default function ConversationsInbox({
   // Latest list parameters, for the background poll (which must not restart on every change).
   const listParams = useRef({ filter, search, stageFilter, stageKey, tagFilter, tagKey, assigneeFilter, count: 0 });
   listParams.current = { filter, search, stageFilter, stageKey, tagFilter, tagKey, assigneeFilter, count: threads.length };
+  // Counts deletions, so a list poll that started before one cannot put the conversation back.
+  const deletions = useRef(0);
   const [syncing, setSyncing] = useState(false);
   const [syncNote, setSyncNote] = useState<string | null>(null);
 
   /** Re-read the top of the list and the stats without a spinner; keeps any extra pages already loaded. */
   const pollList = useCallback(async () => {
     const p = listParams.current;
+    const deletionsBefore = deletions.current;
     try {
       const page = await apiClient.getInstagramInboxThreads({
         filter: p.filter,
@@ -1534,9 +1607,14 @@ export default function ConversationsInbox({
         now.stageKey !== p.stageKey ||
         now.tagKey !== p.tagKey ||
         now.assigneeFilter !== p.assigneeFilter;
-      if (changed) return;
+      if (changed || deletions.current !== deletionsBefore) return;
       const fresh = new Set(page.items.map((t) => t.id));
-      setThreads((prev) => [...page.items, ...prev.slice(page.items.length).filter((t) => !fresh.has(t.id))]);
+      // With the whole list on this page, anything else still shown was deleted by a teammate.
+      const more = page.total > page.items.length;
+      setThreads((prev) => [
+        ...page.items,
+        ...(more ? prev.slice(page.items.length).filter((t) => !fresh.has(t.id)) : []),
+      ]);
       setTotal(page.total);
       setError(null);
     } catch {
@@ -1773,7 +1851,13 @@ export default function ConversationsInbox({
           });
           markRead(d);
         })
-        .catch(() => undefined);
+        .catch((e) => {
+          // Deleted by a teammate while open here. Any other failure is retried on the next tick.
+          if (!live || (e as { response?: { status?: number } })?.response?.status !== 404) return;
+          detailCache.current.delete(selected);
+          setDetail(null);
+          setDetailUnavailable(true);
+        });
     }, THREAD_POLL_MS);
     return () => {
       live = false;
@@ -1812,6 +1896,19 @@ export default function ConversationsInbox({
       })
       .catch(() => undefined);
   }, [detail, patchThread]);
+
+  const onDeleted = useCallback(
+    (id: string) => {
+      deletions.current += 1;
+      setThreads((prev) => prev.filter((t) => t.id !== id));
+      setTotal((n) => Math.max(0, n - 1));
+      setSelected((cur) => (cur === id ? null : cur));
+      setDetail((d) => (d?.thread.id === id ? null : d));
+      detailCache.current.delete(id);
+      void pollList();
+    },
+    [pollList],
+  );
 
   const notConnected = dm !== null && !dm.connected;
 
@@ -1987,6 +2084,7 @@ export default function ConversationsInbox({
               copilotOpen={copilotVisible}
               onOpenCopilot={() => toggleCopilot(true)}
               onLoadOlder={loadOlder}
+              onDeleted={onDeleted}
             />
           </div>
           {detail ? (

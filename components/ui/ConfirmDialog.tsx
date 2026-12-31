@@ -11,6 +11,8 @@ export type ConfirmDialogProps = {
   /** Default: slate action; danger: red confirm (destructive). */
   variant?: 'default' | 'danger';
   busy?: boolean;
+  /** Confirm button text while busy. */
+  busyLabel?: string;
   /** Stacking class; raise it when opening over another modal (default z-[60]). */
   zClassName?: string;
   onConfirm: () => void | Promise<void>;
@@ -28,6 +30,7 @@ export default function ConfirmDialog({
   cancelLabel = 'Cancel',
   variant = 'default',
   busy = false,
+  busyLabel = 'Saving…',
   zClassName = 'z-[60]',
   onConfirm,
 }: ConfirmDialogProps) {
@@ -87,7 +90,7 @@ export default function ConfirmDialog({
                         : 'glass-button neon-glow'
                     }`}
                   >
-                    {busy ? 'Saving…' : confirmLabel}
+                    {busy ? busyLabel : confirmLabel}
                   </button>
                 </div>
               </Dialog.Panel>
