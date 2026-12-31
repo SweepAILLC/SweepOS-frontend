@@ -7,6 +7,7 @@ import {
   THREAD_POLL_MS,
   ThreadView,
   ago,
+  isGone,
   loadInboxTags,
   loadInboxTeam,
   mergeNewest,
@@ -103,8 +104,10 @@ export default function ClientConversationPanel({
           await apiClient.setInstagramThreadRead(selected, true);
           if (live) patch(selected, { unread: false });
         }
-      } catch {
-        if (live && first) setUnavailable(true);
+      } catch (e) {
+        if (!live) return;
+        if (first) setUnavailable(true);
+        else if (isGone(e)) void load(); // deleted from the inbox while open here
       }
     };
     void read(true);
@@ -115,7 +118,7 @@ export default function ClientConversationPanel({
       live = false;
       window.clearInterval(id);
     };
-  }, [selected, patch]);
+  }, [selected, patch, load]);
 
   const loadOlder = useCallback(async () => {
     const first = detail?.messages[0]?.id;

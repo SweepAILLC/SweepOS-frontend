@@ -1194,6 +1194,11 @@ function LeadToggle({ thread, onChange }: { thread: InboxThread; onChange: (patc
   );
 }
 
+/** The conversation no longer exists for this workspace: someone deleted it. */
+export function isGone(e: unknown): boolean {
+  return (e as { response?: { status?: number } })?.response?.status === 404;
+}
+
 /** Delete the conversation from Sweep, after a confirmation. */
 function DeleteThread({ thread, onDeleted }: { thread: InboxThread; onDeleted: (id: string) => void }) {
   const [open, setOpen] = useState(false);
@@ -1209,7 +1214,7 @@ function DeleteThread({ thread, onDeleted }: { thread: InboxThread; onDeleted: (
       onDeleted(thread.id);
     } catch (e) {
       // Someone else deleted it first: it is gone either way.
-      if ((e as { response?: { status?: number } })?.response?.status === 404) onDeleted(thread.id);
+      if (isGone(e)) onDeleted(thread.id);
       else setError(apiError(e, 'Could not delete this conversation. Try again.'));
     } finally {
       setBusy(false);
@@ -1623,6 +1628,24 @@ export default function ConversationsInbox({
     apiClient.getInstagramInboxStats(STATS_DAYS).then(setStats).catch(() => undefined);
   }, []);
 
+  /** A deleted conversation leaves the list and closes. Clearing the selection also stops its poll,
+   *  so if the lead writes again their message is not marked read by a tab that does not show it. */
+  const dropThread = useCallback(
+    (id: string, byTeammate: boolean) => {
+      deletions.current += 1;
+      setThreads((prev) => prev.filter((t) => t.id !== id));
+      setTotal((n) => Math.max(0, n - 1));
+      setSelected((cur) => (cur === id ? null : cur));
+      setDetail((d) => (d?.thread.id === id ? null : d));
+      setDetailLoading(false);
+      setDetailUnavailable(byTeammate);
+      detailCache.current.delete(id);
+      void pollList();
+    },
+    [pollList],
+  );
+  const onDeleted = useCallback((id: string) => dropThread(id, false), [dropThread]);
+
   /** Ask the backend to pull recent threads from Instagram (it calls Meta at most every couple of minutes). */
   const refreshFromInstagram = useCallback(
     async (manual: boolean) => {
@@ -1829,8 +1852,12 @@ export default function ConversationsInbox({
         setDetail(d);
         markRead(d);
       })
-      .catch(() => {
+      .catch((e) => {
         if (!live) return;
+        if (isGone(e)) {
+          dropThread(selected, true);
+          return;
+        }
         setDetail(null);
         setDetailUnavailable(true);
       })
@@ -1853,17 +1880,14 @@ export default function ConversationsInbox({
         })
         .catch((e) => {
           // Deleted by a teammate while open here. Any other failure is retried on the next tick.
-          if (!live || (e as { response?: { status?: number } })?.response?.status !== 404) return;
-          detailCache.current.delete(selected);
-          setDetail(null);
-          setDetailUnavailable(true);
+          if (live && isGone(e)) dropThread(selected, true);
         });
     }, THREAD_POLL_MS);
     return () => {
       live = false;
       window.clearInterval(id);
     };
-  }, [selected, patchThread]);
+  }, [selected, patchThread, dropThread]);
 
   // The list and stats: every LIST_POLL_MS while the tab is visible, and right when it comes back.
   useEffect(() => {
@@ -1896,19 +1920,6 @@ export default function ConversationsInbox({
       })
       .catch(() => undefined);
   }, [detail, patchThread]);
-
-  const onDeleted = useCallback(
-    (id: string) => {
-      deletions.current += 1;
-      setThreads((prev) => prev.filter((t) => t.id !== id));
-      setTotal((n) => Math.max(0, n - 1));
-      setSelected((cur) => (cur === id ? null : cur));
-      setDetail((d) => (d?.thread.id === id ? null : d));
-      detailCache.current.delete(id);
-      void pollList();
-    },
-    [pollList],
-  );
 
   const notConnected = dm !== null && !dm.connected;
 
