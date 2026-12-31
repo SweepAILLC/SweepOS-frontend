@@ -1668,6 +1668,9 @@ export default function ConversationsInbox({
         setDetail(null);
         setDetailLoading(false);
         setDetailUnavailable(byTeammate);
+      } else if (!byTeammate && selectedRef.current === null) {
+        // The open chat's poll saw our own delete first and took it for a teammate's.
+        setDetailUnavailable(false);
       }
       detailCache.current.delete(id);
       void pollList();
