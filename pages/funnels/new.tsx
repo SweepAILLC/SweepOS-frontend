@@ -356,6 +356,9 @@ export default function NewFunnelPage() {
                     <option value="staging">Staging</option>
                     <option value="development">Development</option>
                   </select>
+                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    In Staging or Development, events are saved as test events and don&apos;t count.
+                  </p>
                 </div>
               </>
             ) : null}

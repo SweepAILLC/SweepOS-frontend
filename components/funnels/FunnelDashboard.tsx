@@ -535,6 +535,7 @@ export default function FunnelDashboard({
     () => (funnelId ? data?.scorecard ?? null : withBreakEvenRows(data?.scorecard ?? null, economics)),
     [data?.scorecard, economics, funnelId]
   );
+  const testStage = funnelId ? funnels.find((f) => f.id === funnelId)?.env : null;
   const tracking = TRACKING[data?.tracking.status ?? 'no_funnels'];
   const vslWatch = data?.vsl_watch ?? null;
   // Rewatching can push the average past the video's length, so cap at 100%.
@@ -678,6 +679,14 @@ export default function FunnelDashboard({
           {activeView === 'snapshots' ? null : <PageDateRange allowAllTime={false} />}
         </div>
       </div>
+      {testStage === 'staging' || testStage === 'development' ? (
+        <div role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-gray-800 dark:text-gray-100">
+          This funnel is in {testStage}. New events are saved as test events and don&apos;t count here.{' '}
+          <button type="button" className="underline" onClick={() => setSettingsOpen(true)}>
+            Change stage
+          </button>
+        </div>
+      ) : null}
 
       {isOrganicView ? (
         <>
