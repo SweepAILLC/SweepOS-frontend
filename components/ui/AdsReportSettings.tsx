@@ -18,7 +18,11 @@ const BUTTON =
 
 type Patch = Parameters<typeof apiClient.updateAdsReportSettings>[0];
 /** What the Discord row can offer: a channel picker, or why there is none. */
-type Discord = 'loading' | 'not_connected' | 'error' | { channels: DiscordChannel[]; current: string; name?: string | null };
+type Discord =
+  | 'loading'
+  | 'not_connected'
+  | 'error'
+  | { channels: DiscordChannel[]; current: string; name?: string | null; listFailed: boolean };
 
 function errorText(err: any, forbidden: string, fallback: string): string {
   const detail = err?.response?.data?.detail;
@@ -35,13 +39,16 @@ function lastLine(s: Settings): string {
   if (!s.last_report_date || !s.last_status) return 'No report sent yet.';
   const day = fmtDay(s.last_report_date);
   if (s.last_status === 'skipped') return `${day}: not sent${s.last_error ? `, ${s.last_error}` : ''}.`;
+  // Once the report itself has failed, nothing is retried: a channel still pending never went out.
+  const gaveUp = s.last_status === 'failed';
   const where = [
     ['Email', s.last_email_status],
     ['Discord', s.last_discord_status],
   ]
     .filter(([, status]) => status && status !== 'skipped')
-    .map(([name, status]) => `${name} ${status === 'sent' ? 'sent' : status === 'failed' ? 'failed' : 'waiting to retry'}`);
-  return `Last report, ${day}: ${where.join(', ') || 'not sent'}.`;
+    .map(([name, status]) => `${name} ${status === 'sent' ? 'sent' : status === 'failed' || gaveUp ? 'failed' : 'waiting to retry'}`);
+  const line = `Last report, ${day}: ${where.join(', ') || 'not sent'}.`;
+  return gaveUp ? `${line} It will not be retried; the next one goes out at the usual time.` : line;
 }
 
 /**
@@ -53,6 +60,7 @@ export default function AdsReportSettings() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [discord, setDiscord] = useState<Discord>('loading');
+  const [saving, setSaving] = useState(false);
   const [savingChannel, setSavingChannel] = useState(false);
   const [newRecipient, setNewRecipient] = useState('');
   const [testing, setTesting] = useState(false);
@@ -78,9 +86,20 @@ export default function AdsReportSettings() {
           if (!stale) setDiscord('not_connected');
           return;
         }
-        const [list, map] = await Promise.all([apiClient.listDiscordChannels(), apiClient.getDiscordChannelMappings()]);
+        // Without the list (Discord down, bot removed) the current channel can still be seen and removed.
+        const [list, map] = await Promise.all([
+          apiClient.listDiscordChannels().catch(() => null),
+          apiClient.getDiscordChannelMappings(),
+        ]);
         const mine = map.mappings.find((m) => m.event_type === EVENT_TYPE);
-        if (!stale) setDiscord({ channels: list.channels, current: mine?.channel_id ?? '', name: mine?.channel_name });
+        if (!stale) {
+          setDiscord({
+            channels: list?.channels ?? [],
+            current: mine?.channel_id ?? '',
+            name: mine?.channel_name,
+            listFailed: !list,
+          });
+        }
       } catch {
         if (!stale) setDiscord('error');
       }
@@ -91,9 +110,10 @@ export default function AdsReportSettings() {
   }, [enabled]);
 
   const save = async (patch: Patch): Promise<boolean> => {
-    if (!settings) return false;
+    if (!settings || saving) return false;
     const previous = settings;
     setSettings({ ...settings, ...patch });
+    setSaving(true);
     setMessage(null);
     try {
       setSettings(await apiClient.updateAdsReportSettings(patch));
@@ -102,6 +122,8 @@ export default function AdsReportSettings() {
       setSettings(previous);
       setMessage({ ok: false, text: errorText(err, 'Only admins can change this', 'Could not save. Try again.') });
       return false;
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -195,7 +217,7 @@ export default function AdsReportSettings() {
         <ToggleSwitch
           checked={settings.enabled}
           onChange={(checked) => save({ enabled: checked })}
-          disabled={!settings.ads_connected && !settings.enabled}
+          disabled={saving || (!settings.ads_connected && !settings.enabled)}
           label="Send the daily ads report"
           hideLabel
           tone="emerald"
@@ -209,6 +231,7 @@ export default function AdsReportSettings() {
             <select
               aria-label="Daily ads report time"
               value={settings.send_hour}
+              disabled={saving}
               onChange={(e) => save({ send_hour: Number(e.target.value) })}
               className={FIELD}
             >
@@ -226,6 +249,11 @@ export default function AdsReportSettings() {
               <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
                 Lead names and reasons only. Contact details stay in the email.
               </p>
+              {typeof discord !== 'string' && discord.listFailed && (
+                <p className="mt-0.5 text-xs text-red-600 dark:text-red-400">
+                  Could not load the channel list from Discord. Reload to try again.
+                </p>
+              )}
             </div>
             {typeof discord === 'string' ? (
               <span className="text-sm text-gray-500 dark:text-gray-400">
@@ -260,6 +288,7 @@ export default function AdsReportSettings() {
             <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Email</p>
             <ToggleSwitch
               checked={settings.email_enabled}
+              disabled={saving}
               onChange={(checked) => save({ email_enabled: checked })}
               label="Email the daily ads report"
               hideLabel
@@ -285,8 +314,9 @@ export default function AdsReportSettings() {
                       <button
                         type="button"
                         aria-label={`Remove ${email}`}
+                        disabled={saving}
                         onClick={() => save({ recipients: settings.recipients.filter((r) => r !== email) })}
-                        className="text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100"
+                        className="text-gray-500 hover:text-gray-900 disabled:opacity-50 dark:text-gray-400 dark:hover:text-gray-100"
                       >
                         ×
                       </button>
@@ -306,10 +336,11 @@ export default function AdsReportSettings() {
                   aria-label="Add a daily ads report recipient"
                   placeholder="name@company.com"
                   value={newRecipient}
+                  readOnly={saving}
                   onChange={(e) => setNewRecipient(e.target.value)}
                   className={`${FIELD} min-w-0 flex-1`}
                 />
-                <button type="submit" disabled={!newRecipient.trim()} className={BUTTON}>
+                <button type="submit" disabled={saving || !newRecipient.trim()} className={BUTTON}>
                   Add
                 </button>
               </form>
@@ -321,7 +352,7 @@ export default function AdsReportSettings() {
       {(settings.enabled || settings.last_report_date) && (
         <div className="flex flex-wrap gap-3">
           {settings.enabled && (
-            <button type="button" onClick={sendTest} disabled={testing || savingChannel} className={BUTTON}>
+            <button type="button" onClick={sendTest} disabled={testing || saving || savingChannel} className={BUTTON}>
               {testing ? 'Sending…' : 'Send test report'}
             </button>
           )}
@@ -336,7 +367,9 @@ export default function AdsReportSettings() {
         <p className="text-sm text-gray-500 dark:text-gray-400">No daily ads report yet.</p>
       )}
       {showLatest && latest && !latest.html && (
-        <p className="text-sm text-gray-500 dark:text-gray-400">The latest report had nothing to show.</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400">
+          {latest.status === 'failed' ? 'The latest report could not be built.' : 'The latest report had nothing to show.'}
+        </p>
       )}
       {showLatest && latest?.html && (
         <iframe
