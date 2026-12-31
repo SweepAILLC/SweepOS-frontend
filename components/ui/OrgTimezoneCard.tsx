@@ -3,6 +3,9 @@
 import { useEffect, useState } from 'react';
 import { apiClient } from '@/lib/api';
 
+/** Window event sent after a save, so other cards on the page can show the new timezone. */
+export const ORG_TIMEZONE_SAVED = 'org-timezone-saved';
+
 interface OrgTimezoneCardProps {
   orgId: string;
 }
@@ -71,6 +74,7 @@ export default function OrgTimezoneCard({ orgId }: OrgTimezoneCardProps) {
     try {
       await apiClient.setOrgTimezone(orgId, next);
       setSuccess('Timezone saved');
+      window.dispatchEvent(new CustomEvent(ORG_TIMEZONE_SAVED, { detail: next }));
     } catch (err: any) {
       setTimezone(previous);
       setError(err.response?.data?.detail || err.message || 'Failed to save timezone');

@@ -513,7 +513,7 @@ export default function Dashboard() {
           return;
         }
         lastConsumedDeepLinkRef.current = consumeKey;
-        // Email links (weekly report, daily follow-ups): ?tab=pipeline&client=<id> opens that
+        // Email links (daily report): ?tab=pipeline&client=<id> opens that
         // client's drawer, as the bell does. The client is fetched org-scoped by the board.
         const clientParam = typeof router.query.client === 'string' ? router.query.client : '';
         if (tabValue === 'pipeline' && /^[0-9a-f-]{36}$/i.test(clientParam)) {
