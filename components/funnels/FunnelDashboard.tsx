@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
 import {
   Area,
@@ -173,12 +173,15 @@ function SettingsModal({
   funnelId,
   onClose,
   onRenamed,
+  onSaved,
   onChanged,
 }: {
   funnelId: string;
   onClose: () => void;
   onRenamed: (name: string) => void;
-  /** After any saved edit, with the fresh funnel. */
+  /** As soon as an edit is saved. */
+  onSaved: () => void;
+  /** Then, with the fresh funnel. */
   onChanged: (funnel: FunnelWithSteps) => void;
 }) {
   const [funnel, setFunnel] = useState<FunnelWithSteps | null>(null);
@@ -199,9 +202,11 @@ function SettingsModal({
   }, [load]);
 
   const reload = async () => {
+    onSaved();
     try {
       const fresh: FunnelWithSteps = await apiClient.getFunnel(funnelId);
       setFunnel(fresh);
+      setError(null);
       onChanged(fresh);
     } catch {
       setError('Failed to load funnel settings');
@@ -390,7 +395,6 @@ export default function FunnelDashboard({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const settingsChanged = useRef(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [utmGroupBy, setUtmGroupBy] = useState<'source' | 'medium' | 'campaign' | 'content'>('source');
   // Snapshot each view compares against (null = historic averages / no model).
@@ -681,7 +685,8 @@ export default function FunnelDashboard({
       </div>
       {testStage === 'staging' || testStage === 'development' ? (
         <div role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-gray-800 dark:text-gray-100">
-          This funnel is in {testStage}. New events are saved as test events and don&apos;t count here.{' '}
+          This funnel is in {testStage}. Page views and step events don&apos;t count. Form submissions still create leads and count as
+          opt-ins.{' '}
           <button type="button" className="underline" onClick={() => setSettingsOpen(true)}>
             Change stage
           </button>
@@ -1098,17 +1103,9 @@ export default function FunnelDashboard({
       {settingsOpen && funnelId ? (
         <SettingsModal
           funnelId={funnelId}
-          onClose={() => {
-            setSettingsOpen(false);
-            if (settingsChanged.current) {
-              settingsChanged.current = false;
-              setReloadKey((k) => k + 1);
-            }
-          }}
-          onChanged={(fresh) => {
-            settingsChanged.current = true;
-            setFunnels((prev) => prev.map((f) => (f.id === fresh.id ? { ...f, ...fresh } : f)));
-          }}
+          onClose={() => setSettingsOpen(false)}
+          onSaved={() => setReloadKey((k) => k + 1)}
+          onChanged={(fresh) => setFunnels((prev) => prev.map((f) => (f.id === fresh.id ? { ...f, ...fresh } : f)))}
           onRenamed={(name) => setFunnels((prev) => prev.map((f) => (f.id === funnelId ? { ...f, name } : f)))}
         />
       ) : null}

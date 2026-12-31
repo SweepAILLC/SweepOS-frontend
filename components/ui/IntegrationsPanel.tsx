@@ -324,9 +324,12 @@ export default function IntegrationsPanel() {
   const [whopErr, setWhopErr] = useState<string | null>(null);
   const [mcpUrlCopied, setMcpUrlCopied] = useState(false);
   const [funnelBuildEnabled, setFunnelBuildEnabled] = useState(false);
+  // Off only means off once loaded: the switches stay disabled until their setting is known.
+  const [funnelBuildLoaded, setFunnelBuildLoaded] = useState(false);
   const [funnelBuildBusy, setFunnelBuildBusy] = useState(false);
   const [funnelBuildError, setFunnelBuildError] = useState<string | null>(null);
   const [scorecardWriteEnabled, setScorecardWriteEnabled] = useState(false);
+  const [scorecardWriteLoaded, setScorecardWriteLoaded] = useState(false);
   const [scorecardWriteLoading, setScorecardWriteLoading] = useState(false);
   const [scorecardWriteSaving, setScorecardWriteSaving] = useState(false);
   const [scorecardWriteError, setScorecardWriteError] = useState<string | null>(null);
@@ -438,11 +441,15 @@ export default function IntegrationsPanel() {
     if (modal !== 'claude') return;
     let cancelled = false;
     (async () => {
+      setScorecardWriteLoaded(false);
       setScorecardWriteLoading(true);
       setScorecardWriteError(null);
       try {
         const data = await apiClient.getMcpScorecardWriteEnabled();
-        if (!cancelled) setScorecardWriteEnabled(data.enabled);
+        if (!cancelled) {
+          setScorecardWriteEnabled(data.enabled);
+          setScorecardWriteLoaded(true);
+        }
       } catch (err) {
         if (!cancelled) setScorecardWriteError(formatApiError(err, 'Failed to load setting'));
       } finally {
@@ -457,12 +464,15 @@ export default function IntegrationsPanel() {
   useEffect(() => {
     if (modal !== 'claude') return;
     let cancelled = false;
+    setFunnelBuildLoaded(false);
     setFunnelBuildBusy(true);
     setFunnelBuildError(null);
     apiClient
       .getMcpFunnelBuildEnabled()
       .then((data) => {
-        if (!cancelled) setFunnelBuildEnabled(data.enabled);
+        if (cancelled) return;
+        setFunnelBuildEnabled(data.enabled);
+        setFunnelBuildLoaded(true);
       })
       .catch((err) => {
         if (!cancelled) setFunnelBuildError(formatApiError(err, 'Failed to load setting'));
@@ -2038,7 +2048,7 @@ export default function IntegrationsPanel() {
                 <ToggleSwitch
                   checked={scorecardWriteEnabled}
                   onChange={(next) => void handleScorecardWriteToggle(next)}
-                  disabled={scorecardWriteLoading || scorecardWriteSaving || !canManageIntegrations}
+                  disabled={!scorecardWriteLoaded || scorecardWriteLoading || scorecardWriteSaving || !canManageIntegrations}
                   tone="blue"
                 />
               </div>
@@ -2064,7 +2074,7 @@ export default function IntegrationsPanel() {
                 <ToggleSwitch
                   checked={funnelBuildEnabled}
                   onChange={(next) => void handleFunnelBuildToggle(next)}
-                  disabled={funnelBuildBusy || !canManageIntegrations}
+                  disabled={!funnelBuildLoaded || funnelBuildBusy || !canManageIntegrations}
                   tone="blue"
                 />
               </div>

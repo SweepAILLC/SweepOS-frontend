@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { apiClient } from '@/lib/api';
+import { formatApiError } from '@/lib/apiError';
 
 type Kind = 'visitor' | 'video' | 'steps';
 
@@ -21,21 +22,24 @@ export default function TrackingSnippet({
   revision?: string;
 }) {
   const [snippet, setSnippet] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<{ message: string; retry: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     setSnippet(null);
-    setFailed(false);
+    setFailed(null);
+    setCopied(false);
     apiClient
       .getFunnelTrackingSnippet(funnelId, kind, eventPrefix)
       .then((res) => {
         if (!cancelled) setSnippet(res.snippet);
       })
-      .catch(() => {
-        if (!cancelled) setFailed(true);
+      .catch((err) => {
+        // A 400 explains why there is no snippet; asking again gives the same answer.
+        const refused = (err as { response?: { status?: number } })?.response?.status === 400;
+        if (!cancelled) setFailed({ message: formatApiError(err, "Couldn't load the snippet."), retry: !refused });
       });
     return () => {
       cancelled = true;
@@ -56,10 +60,12 @@ export default function TrackingSnippet({
   if (failed) {
     return (
       <p className="text-sm text-red-600 dark:text-red-400">
-        Couldn&apos;t load the snippet.{' '}
-        <button type="button" className="underline" onClick={() => setAttempt((n) => n + 1)}>
-          Try again
-        </button>
+        {failed.message}{' '}
+        {failed.retry ? (
+          <button type="button" className="underline" onClick={() => setAttempt((n) => n + 1)}>
+            Try again
+          </button>
+        ) : null}
       </p>
     );
   }

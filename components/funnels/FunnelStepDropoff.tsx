@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { apiClient } from '@/lib/api';
+import { isVideoTrackingEvent } from '@/lib/funnelTracking';
 import type { FunnelAnalytics, StepCount } from '@/types/funnel';
 
 /**
@@ -21,11 +22,6 @@ interface FunnelStepDropoffProps {
 
 function pct(v: number | null | undefined): string {
   return v == null ? '—' : `${v.toFixed(0)}%`;
-}
-
-/** Snippet events (video_play, vsl_50, …) are dashboard KPIs, not drop-off steps. */
-function isVideoTrackingStep(eventName: string | undefined): boolean {
-  return /_(?:play|pause|watch_heartbeat|complete|25|50|75|90|100)$/i.test(eventName ?? '');
 }
 
 export default function FunnelStepDropoff({ funnelId, start, end, reloadKey = 0, onOpenSettings }: FunnelStepDropoffProps) {
@@ -54,8 +50,9 @@ export default function FunnelStepDropoff({ funnelId, start, end, reloadKey = 0,
   }, [funnelId, start, end, reloadKey]);
 
   const steps: StepCount[] | null = analytics ? analytics.step_counts ?? [] : null;
+  // Video events are dashboard KPIs, not drop-off steps.
   const view = useMemo(() => {
-    const funnelSteps = (analytics?.step_counts ?? []).filter((s) => !isVideoTrackingStep(s.event_name));
+    const funnelSteps = (analytics?.step_counts ?? []).filter((s) => !isVideoTrackingEvent(s.event_name));
     if (!funnelSteps.length) return null;
     const byVisitor = funnelSteps.some((s) => (s.unique_visitors ?? 0) > 0);
     const valueOf = (s: StepCount) => (byVisitor ? s.unique_visitors ?? 0 : s.count);

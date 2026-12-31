@@ -1,6 +1,7 @@
 import { useState, useEffect, type KeyboardEvent } from 'react';
 import { apiClient } from '@/lib/api';
 import { FunnelWithSteps, FunnelStep } from '@/types/funnel';
+import { isQuestionStep } from '@/lib/funnelTracking';
 import TrackingSnippet from '@/components/funnels/TrackingSnippet';
 import { GripIcon } from '@/components/ui/primitives/icons';
 import {
@@ -364,7 +365,7 @@ export default function FunnelStepsTab({ funnel, onReload }: FunnelStepsTabProps
         </DndContext>
       )}
 
-      {steps.length > 0 ? (
+      {steps.some((s) => isQuestionStep(s.event_name)) ? (
         <div className="glass-card p-6 space-y-3">
           <button
             type="button"
