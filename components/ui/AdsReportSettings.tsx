@@ -197,6 +197,7 @@ export default function AdsReportSettings() {
           onChange={(checked) => save({ enabled: checked })}
           disabled={!settings.ads_connected && !settings.enabled}
           label="Send the daily ads report"
+          hideLabel
           tone="emerald"
         />
       </div>
@@ -261,6 +262,7 @@ export default function AdsReportSettings() {
               checked={settings.email_enabled}
               onChange={(checked) => save({ email_enabled: checked })}
               label="Email the daily ads report"
+              hideLabel
               tone="emerald"
             />
           </div>

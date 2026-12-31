@@ -6,6 +6,8 @@ interface ToggleSwitchProps {
   disabled?: boolean;
   /** Visible label beside the switch */
   label?: string;
+  /** Keep the label for screen readers only, when the row already shows it */
+  hideLabel?: boolean;
   /** Shown when on/off for screen readers and optional visible hint */
   onLabel?: string;
   offLabel?: string;
@@ -30,6 +32,7 @@ export default function ToggleSwitch({
   onChange,
   disabled = false,
   label,
+  hideLabel = false,
   onLabel = 'On',
   offLabel = 'Off',
   id,
@@ -43,7 +46,7 @@ export default function ToggleSwitch({
       className={`inline-flex items-center gap-2.5 select-none ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
     >
       {label ? (
-        <span className="text-sm font-medium text-gray-700 dark:text-gray-200">{label}</span>
+        <span className={hideLabel ? 'sr-only' : 'text-sm font-medium text-gray-700 dark:text-gray-200'}>{label}</span>
       ) : null}
       <button
         id={switchId}
