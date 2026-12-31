@@ -113,7 +113,11 @@ export default function FunnelStepDropoff({ funnelId, start, end, reloadKey = 0,
   }
   if (analytics?.range_before_steps_change) {
     return withNotes(
-      <p className="py-6 text-center text-sm text-gray-600 dark:text-gray-300">{analytics.steps_note}</p>
+      <p
+        className={`py-6 text-center text-sm text-gray-600 dark:text-gray-300 ${loading ? 'opacity-60 transition-opacity' : ''}`}
+      >
+        {analytics.steps_note}
+      </p>
     );
   }
   if (view.total === 0) {

@@ -228,7 +228,7 @@ export default function FunnelStepsTab({ funnel, onReload }: FunnelStepsTabProps
     try {
       setLoading(true);
       const step = await apiClient.createFunnelStep(funnel.id, {
-        event_name: newStep.event_name,
+        event_name: newStep.event_name.trim(),
         label: newStep.label || undefined,
         step_order: steps.length + 1,
       });
@@ -251,7 +251,7 @@ export default function FunnelStepsTab({ funnel, onReload }: FunnelStepsTabProps
   };
 
   const handleDeleteStep = async (stepId: string) => {
-    if (!confirm('Delete this step? Step counts restart from now.')) return;
+    if (!confirm('Delete this step? If the funnel already has events, step counts restart from now.')) return;
 
     try {
       setLoading(true);
@@ -279,8 +279,8 @@ export default function FunnelStepsTab({ funnel, onReload }: FunnelStepsTabProps
 
       {steps.length > 0 ? (
         <p className="text-sm text-gray-600 dark:text-gray-400">
-          Adding, deleting, reordering or renaming an event restarts step counts from that moment. Label
-          edits don&apos;t.
+          Adding, deleting, reordering or renaming an event restarts step counts from that moment, once
+          the funnel has events. Label edits don&apos;t.
           {funnel.steps_changed_at
             ? ` Counting since ${new Date(`${funnel.steps_changed_at.replace(/Z$/, '')}Z`).toLocaleString()}.`
             : ''}

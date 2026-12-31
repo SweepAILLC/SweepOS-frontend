@@ -768,37 +768,33 @@ window.addEventListener('load', function () {
 
 ### Video play & watch-time tracking
 
-For a VSL or any `<video>` element (local mp4 or direct src) on the funnel. Generator: `buildVideoTrackingSnippet(funnelId, opts)` in `lib/funnelTracking.ts` — paste its output `<script>` tag onto the funnel page, same as the GHL visitor snippet (`buildVisitorSnippet`).
+For a VSL or any `<video>` element (local mp4 or direct src) on the funnel. Copy the video snippet from the funnel's settings, or get it from `GET /funnels/{funnel_id}/tracking-snippet?kind=video`, and paste the `<script>` tag onto the funnel page, same as the visitor snippet.
 
 **How it tracks:** listens to the video element's native `play` / `pause` / `timeupdate` / `ended` events and reads real `currentTime`/`duration` — not a timer guess. Fires:
 
-| `event_name` (default `eventPrefix`) | When |
+| `event_name` (default prefix) | When |
 |---|---|
 | `video_play` | First play, once per session |
 | `video_pause` | Any pause before the end |
 | `video_25` / `video_50` / `video_75` / `video_90` / `video_100` | Percent-complete milestones, each once |
-| `video_watch_heartbeat` | Every `heartbeatSeconds` (default 15) of accumulated watch time |
+| `video_watch_heartbeat` | Every 15 seconds of accumulated watch time |
 | `video_complete` | `ended` event |
 
-Do **not** add `video_*` (or `vsl_*`) names as Steps-tab rows. Ingest still stores the events; the dashboard shows **avg VSL watch time** and **play rate** as KPIs. Video event names are excluded from step drop-off. Rename via `eventPrefix` if your page already fires a different prefix.
+Do **not** add `video_*` (or `vsl_*`) names as Steps-tab rows. Ingest still stores the events; the dashboard shows **avg VSL watch time** and **play rate** as KPIs. Video event names are excluded from step drop-off. Use `event_prefix=vsl` for `vsl_*` names.
 
 `metadata` on every event: `video_src`, `video_index` (position if multiple videos on one page), `current_time`, `duration`, `percent`, `watched_seconds`.
 
 **Reload-safe:** state (`started`, `reached` milestones, `watchedSeconds`, `ended`) persists to `sessionStorage` keyed by `sweep_vt_<sessionId>_<videoSrc>`. A reload mid-video does not refire milestones already reached and resumes `watched_seconds` from where it left off. A new tab/session (new `sweep_sid`) starts a fresh key — correct, since that's a new view. `idempotency_key` is not used here; client-side session state is the dedup mechanism, not a server-side retry key.
 
-```typescript
-import { buildVideoTrackingSnippet } from '../../lib/funnelTracking'; // adjust path
-
-const snippetHtml = buildVideoTrackingSnippet(FUNNEL_ID, {
-  videoSelector: 'video',   // CSS selector; querySelectorAll, so multiple videos on one page all get tracked
-  eventPrefix: 'video',     // optional; 'vsl' → vsl_play, vsl_25, … (still not a funnel step)
-  heartbeatSeconds: 15,
-  apiBase: API_BASE_URL,
-});
-// Render `snippetHtml` into the funnel page (same embed point as the GHL visitor snippet).
+```bash
+# Signed-in request. Returns { kind, snippet, placement, event_names }.
+curl -sS "$API_BASE_URL/funnels/$FUNNEL_ID/tracking-snippet?kind=video&event_prefix=vsl" \
+  -H "Authorization: Bearer $TOKEN"
 ```
 
-Shares `sweep_vid` / `sweep_sid` (localStorage/sessionStorage) with `buildVisitorSnippet`, so video events attribute to the same visitor/session/UTM as page-view events.
+`video_selector` (default `video`) picks the elements; every match on the page is tracked. `event_prefix` is `video` (default) or `vsl`; anything else returns 400. `kind=visitor` and `kind=steps` return the other two snippets.
+
+Shares `sweep_vid` / `sweep_sid` (localStorage/sessionStorage) with the visitor snippet, so video events attribute to the same visitor/session/UTM as page-view events.
 
 ### cURL — events
 

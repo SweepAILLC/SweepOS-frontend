@@ -539,7 +539,7 @@ export default function FunnelDashboard({
     () => (funnelId ? data?.scorecard ?? null : withBreakEvenRows(data?.scorecard ?? null, economics)),
     [data?.scorecard, economics, funnelId]
   );
-  const testStage = funnelId ? funnels.find((f) => f.id === funnelId)?.env : null;
+  const testStage = funnelId ? funnels.find((f) => f.id === funnelId)?.env?.trim().toLowerCase() : null;
   const tracking = TRACKING[data?.tracking.status ?? 'no_funnels'];
   const vslWatch = data?.vsl_watch ?? null;
   // Rewatching can push the average past the video's length, so cap at 100%.

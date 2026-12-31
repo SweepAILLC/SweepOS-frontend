@@ -61,7 +61,7 @@ export default function FunnelOverviewTab({ funnel, onReload, onRenamed }: Funne
   const [savingSettings, setSavingSettings] = useState(false);
   const [settingsError, setSettingsError] = useState<string | null>(null);
   const [domainInput, setDomainInput] = useState(funnel.domain || '');
-  const [envInput, setEnvInput] = useState(funnel.env || '');
+  const [envInput, setEnvInput] = useState((funnel.env || '').trim().toLowerCase());
   const [hostsInput, setHostsInput] = useState((funnel.test_hosts ?? []).join('\n'));
 
   const copyFunnelId = () => {
@@ -72,7 +72,7 @@ export default function FunnelOverviewTab({ funnel, onReload, onRenamed }: Funne
 
   const startEditingSettings = () => {
     setDomainInput(funnel.domain || '');
-    setEnvInput(funnel.env || '');
+    setEnvInput((funnel.env || '').trim().toLowerCase());
     setHostsInput((funnel.test_hosts ?? []).join('\n'));
     setSettingsError(null);
     setEditingSettings(true);
@@ -232,7 +232,7 @@ export default function FunnelOverviewTab({ funnel, onReload, onRenamed }: Funne
               </select>
               <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                 In Staging or Development, page views, step events and form submissions are saved as tests
-                and don&apos;t count. A submission still creates a client, marked Test. Switching to Production
+                and don&apos;t count. A submission still creates a client, tagged Test in the pipeline grid. Switching to Production
                 starts counting new ones; earlier tests stay hidden.
               </p>
             </div>
