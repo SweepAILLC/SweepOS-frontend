@@ -40,7 +40,8 @@ function fmtDay(iso: string): string {
 function lastLine(s: Settings): string {
   if (!s.last_report_date || !s.last_status) return 'No report sent yet.';
   const day = fmtDay(s.last_report_date);
-  if (s.last_status === 'skipped') return `${day}: not sent${s.last_error ? `, ${s.last_error}` : ''}.`;
+  const reason = s.last_error?.replace(/\.$/, '');
+  if (s.last_status === 'skipped') return `${day}: not sent${reason ? `, ${reason}` : ''}.`;
   // Once the report itself has failed, nothing is retried: a channel still pending never went out.
   const gaveUp = s.last_status === 'failed';
   const where = [
@@ -50,7 +51,7 @@ function lastLine(s: Settings): string {
     .filter(([, status]) => status && status !== 'skipped')
     .map(([name, status]) => `${name} ${status === 'sent' ? 'sent' : status === 'failed' || gaveUp ? 'failed' : 'waiting to retry'}`);
   // A sent report can still carry a reason: some recipients missed, or one channel refused.
-  const line = `Last report, ${day}: ${where.join(', ') || 'not sent'}${s.last_error ? ` (${s.last_error})` : ''}.`;
+  const line = `Last report, ${day}: ${where.join(', ') || 'not sent'}${reason ? ` (${reason})` : ''}.`;
   if (!gaveUp) return line;
   return `${line} It will not be retried${s.enabled ? '; the next one goes out at the usual time' : ''}.`;
 }
@@ -186,7 +187,10 @@ export default function DailyReportSettings() {
 
   const toggleLatest = async () => {
     setShowLatest(!showLatest);
-    if (showLatest || latest !== undefined) return;
+    if (showLatest) return;
+    // Keep what was loaded, unless a newer report has gone out since.
+    if (latest !== undefined && (latest?.report_date ?? null) === (settings?.last_report_date ?? null)) return;
+    setLatest(undefined);
     try {
       setLatest(await apiClient.getLatestAdsReport());
     } catch (err: any) {
@@ -259,7 +263,7 @@ export default function DailyReportSettings() {
             </select>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 py-2">
+          <div className="flex items-center justify-between gap-4 py-2">
             <div>
               <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Add the weekly summary on</p>
               <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
@@ -285,8 +289,8 @@ export default function DailyReportSettings() {
             <div>
               <p className="text-sm font-medium text-gray-900 dark:text-gray-100">High-priority follow-ups only</p>
               <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-                Leave out pipeline leads scored under 70 that aren&apos;t pinned. New ad leads with no call are always
-                listed.
+                Only list pipeline leads scored 70 or more, or pinned high. New ad leads with no call are listed too,
+                unless pinned low.
               </p>
             </div>
             <ToggleSwitch
