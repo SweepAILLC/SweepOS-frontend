@@ -1298,16 +1298,26 @@ function LeadToggle({
   /** The card Lead off just took this chat off, to put it back. */
   const [undoCard, setUndoCard] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const threadId = useRef(thread.id);
-  threadId.current = thread.id;
+  /** The chat on screen, or null once it is closed. */
+  const threadId = useRef<string | null>(thread.id);
   useEffect(() => {
+    threadId.current = thread.id;
     setConfirming(null);
     setNote(null);
     setUndoCard(null);
     setError(null);
+    return () => {
+      threadId.current = null;
+    };
   }, [thread.id]);
+  // On a card again: undoing would take the chat off that one.
+  useEffect(() => {
+    if (!thread.client_id) return;
+    setNote(null);
+    setUndoCard(null);
+  }, [thread.client_id]);
 
-  /** Runs one request, then `done` for the messages here, unless another chat was opened meanwhile. */
+  /** Runs one request, then `done` for the messages here, unless the chat was closed meanwhile. */
   const run = async (request: () => Promise<() => void>, fallback: string) => {
     const id = thread.id;
     setBusy(true);
@@ -1369,7 +1379,12 @@ function LeadToggle({
     }
     void run(async () => {
       const preview = await apiClient.previewInstagramLeadOff(thread.id);
-      if (preview.card_removed || preview.card_kept_reason) return () => setConfirming(preview);
+      if (preview.card_removed || preview.card_kept_reason) {
+        if (threadId.current !== thread.id) {
+          onNotice?.(`${name(thread)} is still a lead. Open the chat and turn Lead off again to confirm.`);
+        }
+        return () => setConfirming(preview);
+      }
       // No card at stake, so nothing to ask.
       return change(false, false);
     }, 'Could not change Lead.');
@@ -1851,6 +1866,8 @@ export default function ConversationsInbox({
   selectedRef.current = selected;
   const [syncing, setSyncing] = useState(false);
   const [syncNote, setSyncNote] = useState<string | null>(null);
+  /** About a chat that is no longer open. */
+  const [chatNotice, setChatNotice] = useState<string | null>(null);
 
   /** Re-read the top of the list and the stats without a spinner; keeps any extra pages already loaded. */
   const pollList = useCallback(async () => {
@@ -2201,6 +2218,18 @@ export default function ConversationsInbox({
         ) : null}
       </div>
 
+      {chatNotice ? (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-lg border border-gray-200/60 px-3 py-2 text-xs text-gray-700 dark:border-white/10 dark:text-gray-200"
+        >
+          {chatNotice}
+          <button type="button" onClick={() => setChatNotice(null)} className="shrink-0 font-medium text-primary-600 hover:underline dark:text-primary-300">
+            Dismiss
+          </button>
+        </div>
+      ) : null}
+
       {notConnected && threads.length === 0 ? (
         <div className="glass-card rounded-xl p-6 text-sm text-gray-600 dark:text-gray-300">
           Instagram DMs are not connected for this workspace yet. Once Instagram is connected under Integrations,
@@ -2267,7 +2296,7 @@ export default function ConversationsInbox({
           </div>
           <div className="h-[70vh] min-h-[320px] md:h-auto md:min-h-0">
             <ThreadView
-              onNotice={setSyncNote}
+              onNotice={setChatNotice}
               detail={detail}
               loading={detailLoading}
               unavailable={detailUnavailable}
