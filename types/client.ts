@@ -108,6 +108,8 @@ export interface ClientGridDetail {
   client_id: string;
   utm?: Partial<Record<'source' | 'medium' | 'campaign' | 'term' | 'content', string>> | null;
   answers: Record<string, unknown>;
+  /** Created only by a test form submission; left out of funnel numbers. */
+  is_test?: boolean;
   booking_status: ClientBookingStatus;
   booking_at?: string | null;
   closed_at?: string | null;

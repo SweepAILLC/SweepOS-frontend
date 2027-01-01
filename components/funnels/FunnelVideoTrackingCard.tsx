@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { buildVideoTrackingSnippet } from '@/lib/funnelTracking';
+import TrackingSnippet from '@/components/funnels/TrackingSnippet';
 import type { Funnel } from '@/types/funnel';
 
 /**
@@ -10,20 +10,7 @@ import type { Funnel } from '@/types/funnel';
  * needs `funnel_id` and posts to the same public `/funnels/events` endpoint either way.
  */
 export default function FunnelVideoTrackingCard({ funnel }: { funnel: Funnel }) {
-  const [eventPrefix, setEventPrefix] = useState('video');
-  const [copied, setCopied] = useState(false);
-  const prefix = eventPrefix.trim() || 'video';
-  const snippet = buildVideoTrackingSnippet(funnel.id, { eventPrefix: prefix });
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(snippet);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
-  };
+  const [prefix, setPrefix] = useState<'video' | 'vsl'>('video');
 
   return (
     <div className="glass-card p-6 space-y-3">
@@ -39,26 +26,17 @@ export default function FunnelVideoTrackingCard({ funnel }: { funnel: Funnel }) 
           Event name prefix (e.g. <code>{prefix}_play</code>, <code>{prefix}_50</code>,{' '}
           <code>{prefix}_complete</code>) — do not add these as Steps
         </label>
-        <input
+        <select
           id={`video-event-prefix-${funnel.id}`}
-          type="text"
-          value={eventPrefix}
-          onChange={(e) => setEventPrefix(e.target.value)}
+          value={prefix}
+          onChange={(e) => setPrefix(e.target.value as 'video' | 'vsl')}
           className="w-full px-3 py-2 border border-gray-300 dark:border-white/15 bg-white dark:bg-white/5 rounded-md text-sm text-gray-900 dark:text-gray-100"
-        />
-      </div>
-      <div className="relative">
-        <pre className="max-h-48 overflow-auto rounded-md bg-gray-900 text-gray-100 p-3 pr-28 text-xs leading-relaxed">
-          <code>{snippet}</code>
-        </pre>
-        <button
-          type="button"
-          onClick={() => void copy()}
-          className="absolute right-2 top-2 shrink-0 px-2.5 py-1 text-xs rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800"
         >
-          {copied ? 'Copied' : 'Copy snippet'}
-        </button>
+          <option value="video">video</option>
+          <option value="vsl">vsl</option>
+        </select>
       </div>
+      <TrackingSnippet funnelId={funnel.id} kind="video" eventPrefix={prefix} />
       <p className="text-xs text-gray-500 dark:text-gray-400">
         Events ingest without Steps rows. Dashboard shows avg watch time and play rate as KPIs.
         Leave <code>{prefix}_*</code> off the Steps tab so they do not pollute drop-off.

@@ -1,6 +1,8 @@
 import { useState, useEffect, type KeyboardEvent } from 'react';
 import { apiClient } from '@/lib/api';
 import { FunnelWithSteps, FunnelStep } from '@/types/funnel';
+import { isQuestionStep } from '@/lib/funnelTracking';
+import TrackingSnippet from '@/components/funnels/TrackingSnippet';
 import { GripIcon } from '@/components/ui/primitives/icons';
 import {
   DndContext,
@@ -174,6 +176,7 @@ export default function FunnelStepsTab({ funnel, onReload }: FunnelStepsTabProps
   const [steps, setSteps] = useState<FunnelStep[]>(funnel.steps || []);
   const [loading, setLoading] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [showSnippet, setShowSnippet] = useState(false);
   const [newStep, setNewStep] = useState({ event_name: '', label: '' });
 
   const sensors = useSensors(
@@ -225,7 +228,7 @@ export default function FunnelStepsTab({ funnel, onReload }: FunnelStepsTabProps
     try {
       setLoading(true);
       const step = await apiClient.createFunnelStep(funnel.id, {
-        event_name: newStep.event_name,
+        event_name: newStep.event_name.trim(),
         label: newStep.label || undefined,
         step_order: steps.length + 1,
       });
@@ -248,7 +251,7 @@ export default function FunnelStepsTab({ funnel, onReload }: FunnelStepsTabProps
   };
 
   const handleDeleteStep = async (stepId: string) => {
-    if (!confirm('Are you sure you want to delete this step?')) return;
+    if (!confirm('Delete this step? If the funnel already has events, step counts restart from now.')) return;
 
     try {
       setLoading(true);
@@ -273,6 +276,16 @@ export default function FunnelStepsTab({ funnel, onReload }: FunnelStepsTabProps
           + Add Step
         </button>
       </div>
+
+      {steps.length > 0 ? (
+        <p className="text-sm text-gray-600 dark:text-gray-400">
+          Adding, deleting, reordering or renaming an event restarts step counts from that moment, once
+          the funnel has events. Label edits don&apos;t.
+          {funnel.steps_changed_at
+            ? ` Counting since ${new Date(`${funnel.steps_changed_at.replace(/Z$/, '')}Z`).toLocaleString()}.`
+            : ''}
+        </p>
+      ) : null}
 
       {showAddForm && (
         <div className="glass-card p-6">
@@ -351,6 +364,33 @@ export default function FunnelStepsTab({ funnel, onReload }: FunnelStepsTabProps
           </SortableContext>
         </DndContext>
       )}
+
+      {steps.some((s) => isQuestionStep(s.event_name)) ? (
+        <div className="glass-card p-6 space-y-3">
+          <button
+            type="button"
+            aria-expanded={showSnippet}
+            onClick={() => setShowSnippet((v) => !v)}
+            className="text-sm font-semibold text-gray-900 dark:text-gray-100"
+          >
+            {showSnippet ? 'Hide' : 'Show'} question tracking code
+          </button>
+          {showSnippet ? (
+            <>
+              <p className="text-sm text-gray-600 dark:text-gray-400">
+                Paste this once on the page with the questions, then call{' '}
+                <code>sweepStep(&apos;event_name&apos;)</code> as each one is completed. Copy it again after
+                changing steps.
+              </p>
+              <TrackingSnippet
+                funnelId={funnel.id}
+                kind="steps"
+                revision={steps.map((s) => s.event_name).join('|')}
+              />
+            </>
+          ) : null}
+        </div>
+      ) : null}
 
       {loading && (
         <div className="text-center py-4">

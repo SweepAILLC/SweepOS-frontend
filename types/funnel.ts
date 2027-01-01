@@ -51,6 +51,10 @@ export interface Funnel {
   ghl_config?: GhlFunnelConfig | null;
   /** A custom webhook URL is live for this funnel (Settings → Integrations → Funnel webhooks). */
   webhook_enabled?: boolean;
+  /** Extra page hosts whose events are test traffic (localhost always is). */
+  test_hosts?: string[] | null;
+  /** Step analytics count from here; null = the steps never changed. */
+  steps_changed_at?: string | null;
   created_at: string;
   updated_at: string;
   steps?: FunnelStep[];
@@ -105,6 +109,11 @@ export interface FunnelAnalytics {
   revenue_cents: number;
   top_utm_sources: UTMSourceStats[];
   top_referrers: ReferrerStats[];
+  steps_changed_at?: string | null;
+  /** e.g. "Steps changed Dec 31. Counting from then." */
+  steps_note?: string | null;
+  range_before_steps_change?: boolean;
+  hidden_test_events?: number;
 }
 
 export interface FunnelLeadListItem {
@@ -120,6 +129,8 @@ export interface FunnelLeadListItem {
   funnel_step_reached?: string | null;
   lifecycle_state?: string | null;
   is_new_client?: boolean | null;
+  /** Came from a test submission: listed, but left out of the numbers. */
+  is_test?: boolean;
   captured_at?: string | null;
   answers?: Record<string, unknown>;
 }

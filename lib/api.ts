@@ -2694,6 +2694,16 @@ class ApiClient {
     return response.data as { enabled: boolean };
   }
 
+  async getMcpFunnelBuildEnabled() {
+    const response = await this.client.get('/integrations/mcp/funnel-build');
+    return response.data as { enabled: boolean };
+  }
+
+  async setMcpFunnelBuildEnabled(enabled: boolean) {
+    const response = await this.client.patch('/integrations/mcp/funnel-build', { enabled });
+    return response.data as { enabled: boolean };
+  }
+
   // Instagram Performance Intel (Composio-backed)
   async getInstagramStatus() {
     const response = await this.client.get('/instagram/status');
@@ -4328,24 +4338,41 @@ class ApiClient {
     return response.data;
   }
 
+  async getFunnelTrackingSnippet(funnelId: string, kind: 'visitor' | 'video' | 'steps', eventPrefix?: string) {
+    const response = await this.client.get(`/funnels/${funnelId}/tracking-snippet`, {
+      params: { kind, ...(eventPrefix ? { event_prefix: eventPrefix } : {}) },
+    });
+    return response.data as { kind: string; snippet: string; placement: string; event_names: string[] };
+  }
+
+  /** Step edits restart step analytics, so cached counts are wrong from here on. */
+  private clearFunnelStepCaches(funnelId: string) {
+    cache.deleteByPrefix(CACHE_KEYS.FUNNELS);
+    cache.deleteByPrefix(`funnel_analytics_${funnelId}_`);
+  }
+
   // Funnel Steps
   async createFunnelStep(funnelId: string, data: any) {
     const response = await this.client.post(`/funnels/${funnelId}/steps`, data);
+    this.clearFunnelStepCaches(funnelId);
     return response.data;
   }
 
   async updateFunnelStep(funnelId: string, stepId: string, data: any) {
     const response = await this.client.patch(`/funnels/${funnelId}/steps/${stepId}`, data);
+    this.clearFunnelStepCaches(funnelId);
     return response.data;
   }
 
   async deleteFunnelStep(funnelId: string, stepId: string) {
     const response = await this.client.delete(`/funnels/${funnelId}/steps/${stepId}`);
+    this.clearFunnelStepCaches(funnelId);
     return response.data;
   }
 
   async reorderFunnelSteps(funnelId: string, stepOrders: Array<{ step_id: string; step_order: number }>) {
     const response = await this.client.post(`/funnels/${funnelId}/steps/reorder`, stepOrders);
+    this.clearFunnelStepCaches(funnelId);
     return response.data;
   }
 

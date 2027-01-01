@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { apiClient } from '@/lib/api';
+import { isVideoTrackingEvent } from '@/lib/funnelTracking';
 import type { FunnelAnalytics, StepCount } from '@/types/funnel';
 
 /**
@@ -15,19 +16,16 @@ interface FunnelStepDropoffProps {
   end: string;
   /** Bumped by the dashboard's reload; forces a fresh fetch past the cache. */
   reloadKey?: number;
+  /** Opens the funnel's settings, where stage and test hosts live. */
+  onOpenSettings?: () => void;
 }
 
 function pct(v: number | null | undefined): string {
   return v == null ? '—' : `${v.toFixed(0)}%`;
 }
 
-/** Snippet events (video_play, vsl_50, …) are dashboard KPIs, not drop-off steps. */
-function isVideoTrackingStep(eventName: string | undefined): boolean {
-  return /_(?:play|pause|watch_heartbeat|complete|25|50|75|90|100)$/i.test(eventName ?? '');
-}
-
-export default function FunnelStepDropoff({ funnelId, start, end, reloadKey = 0 }: FunnelStepDropoffProps) {
-  const [steps, setSteps] = useState<StepCount[] | null>(null);
+export default function FunnelStepDropoff({ funnelId, start, end, reloadKey = 0, onOpenSettings }: FunnelStepDropoffProps) {
+  const [analytics, setAnalytics] = useState<FunnelAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,7 +36,7 @@ export default function FunnelStepDropoff({ funnelId, start, end, reloadKey = 0 
     apiClient
       .getFunnelAnalytics(funnelId, undefined, reloadKey > 0, { start, end })
       .then((res: unknown) => {
-        if (!cancelled) setSteps((res as FunnelAnalytics | null)?.step_counts ?? []);
+        if (!cancelled) setAnalytics(res as FunnelAnalytics);
       })
       .catch(() => {
         if (!cancelled) setError('Failed to load step counts');
@@ -51,8 +49,10 @@ export default function FunnelStepDropoff({ funnelId, start, end, reloadKey = 0 
     };
   }, [funnelId, start, end, reloadKey]);
 
+  const steps: StepCount[] | null = analytics ? analytics.step_counts ?? [] : null;
+  // Video events are dashboard KPIs, not drop-off steps.
   const view = useMemo(() => {
-    const funnelSteps = (steps ?? []).filter((s) => !isVideoTrackingStep(s.event_name));
+    const funnelSteps = (analytics?.step_counts ?? []).filter((s) => !isVideoTrackingEvent(s.event_name));
     if (!funnelSteps.length) return null;
     const byVisitor = funnelSteps.some((s) => (s.unique_visitors ?? 0) > 0);
     const valueOf = (s: StepCount) => (byVisitor ? s.unique_visitors ?? 0 : s.count);
@@ -75,7 +75,7 @@ export default function FunnelStepDropoff({ funnelId, start, end, reloadKey = 0 
       max: Math.max(...rows.map((r) => r.value), 1),
       total: rows.reduce((n, r) => n + r.value, 0),
     };
-  }, [steps]);
+  }, [analytics]);
 
   if (loading && !steps) {
     return <p className="py-6 text-center text-sm text-gray-500 dark:text-gray-400">Loading…</p>;
@@ -83,6 +83,27 @@ export default function FunnelStepDropoff({ funnelId, start, end, reloadKey = 0 
   if (error) {
     return <p className="py-6 text-center text-sm text-red-500">{error}</p>;
   }
+
+  const hidden = analytics?.hidden_test_events ?? 0;
+  const withNotes = (body: ReactNode) => (
+    <>
+      {analytics?.steps_note && !analytics.range_before_steps_change ? (
+        <p className="mb-3 text-xs text-gray-600 dark:text-gray-300">{analytics.steps_note}</p>
+      ) : null}
+      {body}
+      {hidden > 0 ? (
+        <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
+          {hidden.toLocaleString()} test event{hidden === 1 ? '' : 's'} hidden from this range.{' '}
+          {onOpenSettings ? (
+            <button type="button" onClick={onOpenSettings} className="underline hover:text-gray-700 dark:hover:text-gray-200">
+              Stage and test hosts
+            </button>
+          ) : null}
+        </p>
+      ) : null}
+    </>
+  );
+
   if (!view) {
     return (
       <p className="py-6 text-center text-sm text-gray-500 dark:text-gray-400">
@@ -90,15 +111,24 @@ export default function FunnelStepDropoff({ funnelId, start, end, reloadKey = 0 
       </p>
     );
   }
+  if (analytics?.range_before_steps_change) {
+    return withNotes(
+      <p
+        className={`py-6 text-center text-sm text-gray-600 dark:text-gray-300 ${loading ? 'opacity-60 transition-opacity' : ''}`}
+      >
+        {analytics.steps_note}
+      </p>
+    );
+  }
   if (view.total === 0) {
-    return (
+    return withNotes(
       <p className="py-6 text-center text-sm text-gray-500 dark:text-gray-400">
         No step events in this range. Check that the tracking snippet fires each step&apos;s event name.
       </p>
     );
   }
 
-  return (
+  return withNotes(
     <div className={loading ? 'opacity-60 transition-opacity' : ''}>
       <ol>
         {view.rows.map((r, i) => {

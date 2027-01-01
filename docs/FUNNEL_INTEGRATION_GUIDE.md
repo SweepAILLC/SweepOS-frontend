@@ -768,37 +768,33 @@ window.addEventListener('load', function () {
 
 ### Video play & watch-time tracking
 
-For a VSL or any `<video>` element (local mp4 or direct src) on the funnel. Generator: `buildVideoTrackingSnippet(funnelId, opts)` in `lib/funnelTracking.ts` — paste its output `<script>` tag onto the funnel page, same as the GHL visitor snippet (`buildVisitorSnippet`).
+For a VSL or any `<video>` element (local mp4 or direct src) on the funnel. Copy the video snippet from the funnel's settings, or get it from `GET /funnels/{funnel_id}/tracking-snippet?kind=video`, and paste the `<script>` tag onto the funnel page, same as the visitor snippet.
 
 **How it tracks:** listens to the video element's native `play` / `pause` / `timeupdate` / `ended` events and reads real `currentTime`/`duration` — not a timer guess. Fires:
 
-| `event_name` (default `eventPrefix`) | When |
+| `event_name` (default prefix) | When |
 |---|---|
 | `video_play` | First play, once per session |
 | `video_pause` | Any pause before the end |
 | `video_25` / `video_50` / `video_75` / `video_90` / `video_100` | Percent-complete milestones, each once |
-| `video_watch_heartbeat` | Every `heartbeatSeconds` (default 15) of accumulated watch time |
+| `video_watch_heartbeat` | Every 15 seconds of accumulated watch time |
 | `video_complete` | `ended` event |
 
-Do **not** add `video_*` (or `vsl_*`) names as Steps-tab rows. Ingest still stores the events; the dashboard shows **avg VSL watch time** and **play rate** as KPIs. Video event names are excluded from step drop-off. Rename via `eventPrefix` if your page already fires a different prefix.
+Do **not** add `video_*` (or `vsl_*`) names as Steps-tab rows. Ingest still stores the events; the dashboard shows **avg VSL watch time** and **play rate** as KPIs. Video event names are excluded from step drop-off. Use `event_prefix=vsl` for `vsl_*` names.
 
 `metadata` on every event: `video_src`, `video_index` (position if multiple videos on one page), `current_time`, `duration`, `percent`, `watched_seconds`.
 
 **Reload-safe:** state (`started`, `reached` milestones, `watchedSeconds`, `ended`) persists to `sessionStorage` keyed by `sweep_vt_<sessionId>_<videoSrc>`. A reload mid-video does not refire milestones already reached and resumes `watched_seconds` from where it left off. A new tab/session (new `sweep_sid`) starts a fresh key — correct, since that's a new view. `idempotency_key` is not used here; client-side session state is the dedup mechanism, not a server-side retry key.
 
-```typescript
-import { buildVideoTrackingSnippet } from '../../lib/funnelTracking'; // adjust path
-
-const snippetHtml = buildVideoTrackingSnippet(FUNNEL_ID, {
-  videoSelector: 'video',   // CSS selector; querySelectorAll, so multiple videos on one page all get tracked
-  eventPrefix: 'video',     // optional; 'vsl' → vsl_play, vsl_25, … (still not a funnel step)
-  heartbeatSeconds: 15,
-  apiBase: API_BASE_URL,
-});
-// Render `snippetHtml` into the funnel page (same embed point as the GHL visitor snippet).
+```bash
+# Signed-in request. Returns { kind, snippet, placement, event_names }.
+curl -sS "$API_BASE_URL/funnels/$FUNNEL_ID/tracking-snippet?kind=video&event_prefix=vsl" \
+  -H "Authorization: Bearer $TOKEN"
 ```
 
-Shares `sweep_vid` / `sweep_sid` (localStorage/sessionStorage) with `buildVisitorSnippet`, so video events attribute to the same visitor/session/UTM as page-view events.
+`video_selector` (default `video`) picks the elements; every match on the page is tracked. `event_prefix` is `video` (default) or `vsl`; anything else returns 400. `kind=visitor` and `kind=steps` return the other two snippets.
+
+Shares `sweep_vid` / `sweep_sid` (localStorage/sessionStorage) with the visitor snippet, so video events attribute to the same visitor/session/UTM as page-view events.
 
 ### cURL — events
 
@@ -912,6 +908,7 @@ Require Sweep login — **not** for custom funnel sites:
 | Endpoint | Purpose |
 |----------|---------|
 | `GET /funnels/{funnel_id}/analytics?range=30` | Step counts, conversion, revenue, top UTM sources/referrers |
+| `GET /funnels/{funnel_id}/tracking-snippet?kind=visitor\|video\|steps` | Copy-ready tracking code for this funnel (optional `video_selector`, `event_prefix=video\|vsl`) |
 | `GET /funnels/{funnel_id}/health` | Last event, events/min, errors |
 | `GET /funnels/events` | Event explorer (filters, pagination, session UTM) |
 | `GET /funnels/{funnel_id}/leads?limit=200` | Leads tab: captures for this funnel with flattened `answers` |
@@ -919,6 +916,12 @@ Require Sweep login — **not** for custom funnel sites:
 | `GET /funnels/dashboard?start=&end=&channel=&funnel_id=` | Funnels dashboard: opt-ins → booked → closed, money, weekly scorecard |
 | `GET` / `PUT /funnels/ad-spend` | Weekly ad spend per funnel (feeds CPL/CAC/ROAS) |
 | `PUT /funnels/scorecard/override` | Hand-edit one scorecard count row for one week (`metric_key` in `visitors`, `leads`, `booked_calls`, `calls_on_calendar`, `live_calls`, `deals_closed`, `cash_collected`; `value: null` reverts to the computed number) |
+
+**Changing steps restarts step counts.** Adding, deleting, reordering or renaming a step's event sets `steps_changed_at`; step counts, visitors, conversions and top sources then count from that moment, whatever range is picked. Label edits don't. Bookings and revenue keep the full range. A range that ends before the change returns `range_before_steps_change: true` with a `steps_note` instead of old counts.
+
+**Test traffic.** An event is stored but left out of every number when its page is on localhost, a `.local` name or a private/loopback IP, its host is in the funnel's `test_hosts`, or the funnel's stage is `staging` or `development`. The marker is set when the event arrives, so moving the stage to `production` starts counting new events and leaves earlier test events hidden. The host comes from `page_url`, else the browser's `Origin` header; an event with neither can only be matched by stage.
+
+**Test form submissions.** `POST /funnels/leads` follows the same rule, using the `Origin` header (webhook and GHL leads: stage only). The client is still created, with `meta.prospect.test_lead`, a **Test** tag in the pipeline grid and `is_test: true` in the leads list, but it is left out of funnel leads, bookings, closes and the rates built on them. Payments always count, and org-wide sales-call numbers still include its calls. The first real submission from the same person clears the tag and counts from then. A test submission that matches an existing real client leaves how that client counts unchanged. If a live funnel was left in a test stage, set it to `production`, then bring its leads back with the MCP tool `mark_funnel_test_events` (`undo: true` and a date range).
 
 Both `PUT` endpoints are also reachable as MCP tools (`update_funnel_ad_spend`, `set_funnel_scorecard_metric`) for an agent with its own ad-account access to write on a schedule — gated by an MCP scope plus a per-org opt-in toggle, off by default. See [docs/integrations/CLAUDE_MCP_CONNECTOR.md](./integrations/CLAUDE_MCP_CONNECTOR.md#funnels-write).
 

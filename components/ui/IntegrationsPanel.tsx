@@ -323,7 +323,13 @@ export default function IntegrationsPanel() {
   const [whopBusy, setWhopBusy] = useState(false);
   const [whopErr, setWhopErr] = useState<string | null>(null);
   const [mcpUrlCopied, setMcpUrlCopied] = useState(false);
+  const [funnelBuildEnabled, setFunnelBuildEnabled] = useState(false);
+  // Off only means off once loaded: the switches stay disabled until their setting is known.
+  const [funnelBuildLoaded, setFunnelBuildLoaded] = useState(false);
+  const [funnelBuildBusy, setFunnelBuildBusy] = useState(false);
+  const [funnelBuildError, setFunnelBuildError] = useState<string | null>(null);
   const [scorecardWriteEnabled, setScorecardWriteEnabled] = useState(false);
+  const [scorecardWriteLoaded, setScorecardWriteLoaded] = useState(false);
   const [scorecardWriteLoading, setScorecardWriteLoading] = useState(false);
   const [scorecardWriteSaving, setScorecardWriteSaving] = useState(false);
   const [scorecardWriteError, setScorecardWriteError] = useState<string | null>(null);
@@ -435,11 +441,15 @@ export default function IntegrationsPanel() {
     if (modal !== 'claude') return;
     let cancelled = false;
     (async () => {
+      setScorecardWriteLoaded(false);
       setScorecardWriteLoading(true);
       setScorecardWriteError(null);
       try {
         const data = await apiClient.getMcpScorecardWriteEnabled();
-        if (!cancelled) setScorecardWriteEnabled(data.enabled);
+        if (!cancelled) {
+          setScorecardWriteEnabled(data.enabled);
+          setScorecardWriteLoaded(true);
+        }
       } catch (err) {
         if (!cancelled) setScorecardWriteError(formatApiError(err, 'Failed to load setting'));
       } finally {
@@ -450,6 +460,46 @@ export default function IntegrationsPanel() {
       cancelled = true;
     };
   }, [modal]);
+
+  useEffect(() => {
+    if (modal !== 'claude') return;
+    let cancelled = false;
+    setFunnelBuildLoaded(false);
+    setFunnelBuildBusy(true);
+    setFunnelBuildError(null);
+    apiClient
+      .getMcpFunnelBuildEnabled()
+      .then((data) => {
+        if (cancelled) return;
+        setFunnelBuildEnabled(data.enabled);
+        setFunnelBuildLoaded(true);
+      })
+      .catch((err) => {
+        if (!cancelled) setFunnelBuildError(formatApiError(err, 'Failed to load setting'));
+      })
+      .finally(() => {
+        if (!cancelled) setFunnelBuildBusy(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [modal]);
+
+  const handleFunnelBuildToggle = async (next: boolean) => {
+    const previous = funnelBuildEnabled;
+    setFunnelBuildEnabled(next);
+    setFunnelBuildBusy(true);
+    setFunnelBuildError(null);
+    try {
+      const data = await apiClient.setMcpFunnelBuildEnabled(next);
+      setFunnelBuildEnabled(data.enabled);
+    } catch (err) {
+      setFunnelBuildEnabled(previous);
+      setFunnelBuildError(formatApiError(err, 'Failed to save setting'));
+    } finally {
+      setFunnelBuildBusy(false);
+    }
+  };
 
   const handleScorecardWriteToggle = async (next: boolean) => {
     const previous = scorecardWriteEnabled;
@@ -1979,7 +2029,7 @@ export default function IntegrationsPanel() {
                 <li>Clients, call insights, Marketing, Intelligence profile, Home dashboard, KPIs</li>
                 <li>Instagram performance (when connected)</li>
                 <li>Brevo email send (when connected; confirm before send)</li>
-                <li>Funnel scorecard writes (off by default; toggle below, and the connection needs the funnels:write scope)</li>
+                <li>Funnel scorecard writes and funnel building (each off by default; turn on below, then reconnect if Claude reports a missing funnels:write scope)</li>
               </ul>
             </div>
 
@@ -1998,12 +2048,38 @@ export default function IntegrationsPanel() {
                 <ToggleSwitch
                   checked={scorecardWriteEnabled}
                   onChange={(next) => void handleScorecardWriteToggle(next)}
-                  disabled={scorecardWriteLoading || scorecardWriteSaving || !canManageIntegrations}
+                  disabled={!scorecardWriteLoaded || scorecardWriteLoading || scorecardWriteSaving || !canManageIntegrations}
                   tone="blue"
                 />
               </div>
               {scorecardWriteError && (
                 <p className="mt-2 text-xs text-red-600 dark:text-red-400">{scorecardWriteError}</p>
+              )}
+              {!canManageIntegrations && (
+                <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
+                  Only org admins and owners can change this setting.
+                </p>
+              )}
+            </div>
+
+            <div className="rounded-xl border border-zinc-200 bg-zinc-50/80 px-4 py-3 dark:border-zinc-700 dark:bg-zinc-900/50">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">Allow funnel building</p>
+                  <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">
+                    Lets an MCP agent create funnels, change their stage, replace question steps and hide
+                    test events. Changing steps restarts step counts from that moment. Off by default.
+                  </p>
+                </div>
+                <ToggleSwitch
+                  checked={funnelBuildEnabled}
+                  onChange={(next) => void handleFunnelBuildToggle(next)}
+                  disabled={!funnelBuildLoaded || funnelBuildBusy || !canManageIntegrations}
+                  tone="blue"
+                />
+              </div>
+              {funnelBuildError && (
+                <p className="mt-2 text-xs text-red-600 dark:text-red-400">{funnelBuildError}</p>
               )}
               {!canManageIntegrations && (
                 <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
