@@ -63,7 +63,8 @@ const STATUS_OPTIONS: { key: InboxFilters['status']; label: string }[] = [
 function threadParams(f: InboxFilters, search: string) {
   return {
     filter: f.status,
-    lead: f.lead === 'all' ? undefined : f.lead === 'leads',
+    // Ads are about leads, like unread and needs reply, unless Not leads is picked.
+    lead: f.lead === 'all' ? f.fromAds || undefined : f.lead === 'leads',
     from_ads: f.fromAds || undefined,
     q: search || undefined,
     stage: f.stages.length ? f.stages : undefined,
@@ -201,7 +202,9 @@ function Segmented<T extends string>({
           key={o.key}
           type="button"
           aria-pressed={value === o.key}
-          onClick={() => onChange(o.key)}
+          onClick={() => {
+            if (value !== o.key) onChange(o.key);
+          }}
           className={`flex-1 whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium ${
             value === o.key ? 'bg-white text-gray-900 shadow-sm dark:bg-white/15 dark:text-white' : 'text-gray-600 dark:text-gray-300'
           }`}
@@ -328,7 +331,7 @@ function InboxFilterBar({
         <div
           role="dialog"
           aria-label="Filter conversations"
-          className="absolute inset-x-2 top-10 max-h-[26rem] space-y-3 overflow-y-auto rounded-lg border border-gray-200 bg-white p-3 shadow-xl dark:border-white/10 dark:bg-gray-900"
+          className="absolute inset-x-2 top-10 max-h-[22rem] space-y-3 overflow-y-auto rounded-lg border border-gray-200 bg-white p-3 shadow-xl dark:border-white/10 dark:bg-gray-900"
         >
           <div>
             <p className={heading}>Show</p>
@@ -1295,7 +1298,7 @@ function LeadToggle({ thread, onChange }: { thread: InboxThread; onChange: (patc
     setError(null);
   }, [thread.id]);
 
-  /** Runs one request; its result is dropped here if another chat was opened meanwhile. */
+  /** Runs one request, then `done` for the messages here, unless another chat was opened meanwhile. */
   const run = async (request: () => Promise<() => void>, fallback: string) => {
     const id = thread.id;
     setBusy(true);
@@ -1319,9 +1322,9 @@ function LeadToggle({ thread, onChange }: { thread: InboxThread; onChange: (patc
     run(async () => {
       const card = thread.client_id;
       const r = await apiClient.setInstagramThreadLead(thread.id, isLead, card);
+      show(r.thread);
       return () => {
         setConfirming(null);
-        show(r.thread);
         if (r.card_removed) setNote('Card removed from the Pipeline.');
         else if (r.card_kept_reason) {
           setNote('Their card is still on the Pipeline.');
@@ -1333,7 +1336,8 @@ function LeadToggle({ thread, onChange }: { thread: InboxThread; onChange: (patc
   const undo = (card: string) =>
     run(async () => {
       const r = await apiClient.setInstagramThreadClient(thread.id, card, { refresh: [card] });
-      return () => show(r.thread);
+      show(r.thread);
+      return () => undefined;
     }, 'Could not undo. Link the card again below.');
 
   const onToggle = () => {
@@ -2192,7 +2196,7 @@ export default function ConversationsInbox({
             ...(wide ? { gridTemplateColumns: `minmax(240px,300px) minmax(0,1fr) ${copilotShown ? COPILOT_WIDTH : 0}px` } : {}),
           }}
         >
-          <div className="max-h-[60vh] min-h-0 overflow-y-auto border-b md:max-h-none md:border-b-0 md:border-r border-gray-200/60 dark:border-white/5">
+          <div className="max-h-[60vh] min-h-0 overflow-y-auto border-b has-[[role=dialog]]:min-h-[26rem] md:max-h-none md:has-[[role=dialog]]:min-h-0 md:border-b-0 md:border-r border-gray-200/60 dark:border-white/5">
             <InboxFilterBar
               query={query}
               onQuery={(q) => {
