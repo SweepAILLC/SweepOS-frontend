@@ -1281,7 +1281,16 @@ function Composer({
 
 /** Lead switch. Off (friends and family) keeps the chat out of KPIs. A Pipeline card that is only
  *  this chat's lead goes with it; a card the chat was linked to or combined with stays. */
-function LeadToggle({ thread, onChange }: { thread: InboxThread; onChange: (patch: Partial<InboxThread>) => void }) {
+function LeadToggle({
+  thread,
+  onChange,
+  onNotice,
+}: {
+  thread: InboxThread;
+  onChange: (patch: Partial<InboxThread>) => void;
+  /** Says something above the list, for when this chat is no longer the open one. */
+  onNotice?: (message: string) => void;
+}) {
   /** What turning Lead off would do, asked before doing it. */
   const [confirming, setConfirming] = useState<LeadOffPreview | null>(null);
   const [busy, setBusy] = useState(false);
@@ -1312,6 +1321,8 @@ function LeadToggle({ thread, onChange }: { thread: InboxThread; onChange: (patc
       if (threadId.current === id) {
         setConfirming(null);
         setError(apiError(e, fallback));
+      } else {
+        onNotice?.(`${name(thread)}: ${apiError(e, fallback)}`);
       }
     } finally {
       setBusy(false);
@@ -1321,21 +1332,24 @@ function LeadToggle({ thread, onChange }: { thread: InboxThread; onChange: (patc
   const show = (t: InboxThread) =>
     onChange({ is_lead: t.is_lead, client_id: t.client_id, client_name: t.client_name, stage: t.stage });
 
-  /** mayRemoveCard: the person was told that the card goes; otherwise the server refuses to delete one. */
+  /** Changes Lead and returns what to say about it. mayRemoveCard: the person was told that the
+   *  card goes; otherwise the server refuses to delete one. */
+  const change = async (isLead: boolean, mayRemoveCard: boolean) => {
+    const card = thread.client_id;
+    const r = await apiClient.setInstagramThreadLead(thread.id, isLead, card, mayRemoveCard);
+    show(r.thread);
+    return () => {
+      setConfirming(null);
+      if (r.card_removed) setNote('Card removed from the Pipeline.');
+      else if (r.card_kept_reason) {
+        setNote('Their card is still on the Pipeline.');
+        setUndoCard(card);
+      }
+    };
+  };
+
   const apply = (isLead: boolean, mayRemoveCard = false) =>
-    run(async () => {
-      const card = thread.client_id;
-      const r = await apiClient.setInstagramThreadLead(thread.id, isLead, card, mayRemoveCard);
-      show(r.thread);
-      return () => {
-        setConfirming(null);
-        if (r.card_removed) setNote('Card removed from the Pipeline.');
-        else if (r.card_kept_reason) {
-          setNote('Their card is still on the Pipeline.');
-          setUndoCard(card);
-        }
-      };
-    }, 'Could not change Lead.');
+    run(() => change(isLead, mayRemoveCard), 'Could not change Lead.');
 
   const undo = (card: string) =>
     run(async () => {
@@ -1355,16 +1369,16 @@ function LeadToggle({ thread, onChange }: { thread: InboxThread; onChange: (patc
     }
     void run(async () => {
       const preview = await apiClient.previewInstagramLeadOff(thread.id);
-      return () => {
-        if (preview.card_removed || preview.card_kept_reason) setConfirming(preview);
-        else void apply(false);
-      };
-    }, 'Could not check their Pipeline card.');
+      if (preview.card_removed || preview.card_kept_reason) return () => setConfirming(preview);
+      // No card at stake, so nothing to ask.
+      return change(false, false);
+    }, 'Could not change Lead.');
   };
 
   const who = thread.client_name || name(thread);
   return (
-    <div className="relative flex flex-col items-end">
+    // Below lg the question spans the chat header instead of hanging from the switch.
+    <div className="flex flex-col items-end lg:relative">
       <div className="flex items-center gap-2">
         <span className="text-xs font-medium text-gray-700 dark:text-gray-300">Lead</span>
         <button
@@ -1390,7 +1404,7 @@ function LeadToggle({ thread, onChange }: { thread: InboxThread; onChange: (patc
         <div
           role="group"
           aria-label="Turn Lead off"
-          className="absolute right-0 top-full z-30 mt-2 w-64 rounded-lg border border-gray-200 bg-white p-3 text-xs shadow-xl dark:border-white/10 dark:bg-gray-900"
+          className="absolute inset-x-4 top-full z-30 mt-2 rounded-lg border border-gray-200 bg-white p-3 text-xs lg:left-auto lg:right-0 lg:w-64 shadow-xl dark:border-white/10 dark:bg-gray-900"
         >
           <p role="status" className="text-gray-700 dark:text-gray-200">
             {confirming.card_removed ? (
@@ -1527,6 +1541,7 @@ export function ThreadView({
   onOpenCopilot,
   onLoadOlder,
   team,
+  onNotice,
   inDrawer = false,
 }: {
   detail: InboxThreadDetail | null;
@@ -1543,6 +1558,8 @@ export function ThreadView({
   onOpenCopilot: () => void;
   onLoadOlder: () => Promise<void> | void;
   team: InboxTeam;
+  /** Says something outside this chat, for when it is no longer the open one. */
+  onNotice?: (message: string) => void;
   /** Shown inside the client's own drawer: no controls that could remove or swap that client's card. */
   inDrawer?: boolean;
 }) {
@@ -1600,7 +1617,7 @@ export function ThreadView({
   const t = detail.thread;
   return (
     <div className="flex h-full flex-col">
-      <div className="border-b border-gray-200/60 dark:border-white/5 px-4 py-3">
+      <div className="relative border-b border-gray-200/60 dark:border-white/5 px-4 py-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
           {t.participant_username ? (
             <a
@@ -1624,7 +1641,7 @@ export function ThreadView({
               </button>
             ) : null}
             {t.is_lead ? <OwnerChip thread={t} team={team} onChange={onThreadChange} /> : null}
-            {inDrawer ? null : <LeadToggle thread={t} onChange={onThreadChange} />}
+            {inDrawer ? null : <LeadToggle thread={t} onChange={onThreadChange} onNotice={onNotice} />}
             {!copilotOpen ? (
               <button
                 type="button"
@@ -2250,6 +2267,7 @@ export default function ConversationsInbox({
           </div>
           <div className="h-[70vh] min-h-[320px] md:h-auto md:min-h-0">
             <ThreadView
+              onNotice={setSyncNote}
               detail={detail}
               loading={detailLoading}
               unavailable={detailUnavailable}
