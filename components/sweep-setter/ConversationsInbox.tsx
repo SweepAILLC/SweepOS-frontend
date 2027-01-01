@@ -1366,7 +1366,7 @@ function LeadToggle({
       const r = await apiClient.setInstagramThreadClient(thread.id, card, { refresh: [card] });
       show(r.thread);
       return () => undefined;
-    }, 'Could not undo. Link the card again below.');
+    }, 'Could not undo. Link the card again in the chat.');
 
   const onToggle = () => {
     if (confirming) {
@@ -1867,7 +1867,7 @@ export default function ConversationsInbox({
   const [syncing, setSyncing] = useState(false);
   const [syncNote, setSyncNote] = useState<string | null>(null);
   /** About a chat that is no longer open. */
-  const [chatNotice, setChatNotice] = useState<string | null>(null);
+  const [chatNotice, setChatNotice] = useState<{ threadId: string; text: string } | null>(null);
 
   /** Re-read the top of the list and the stats without a spinner; keeps any extra pages already loaded. */
   const pollList = useCallback(async () => {
@@ -1995,6 +1995,7 @@ export default function ConversationsInbox({
   const patchThread = useCallback((id: string, patch: Partial<InboxThread>) => {
     setThreads((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t)));
     setDetail((d) => (d && d.thread.id === id ? { ...d, thread: { ...d.thread, ...patch } } : d));
+    if ('is_lead' in patch) setChatNotice((n) => (n?.threadId === id ? null : n));
     if (patch.tags) {
       setKnownTags((prev) =>
         Array.from(new Set([...prev, ...(patch.tags ?? [])])).sort((a, b) => a.localeCompare(b)),
@@ -2223,14 +2224,14 @@ export default function ConversationsInbox({
           role="alert"
           className="flex items-center justify-between gap-3 rounded-lg border border-gray-200/60 px-3 py-2 text-xs text-gray-700 dark:border-white/10 dark:text-gray-200"
         >
-          {chatNotice}
+          {chatNotice.text}
           <button type="button" onClick={() => setChatNotice(null)} className="shrink-0 font-medium text-primary-600 hover:underline dark:text-primary-300">
             Dismiss
           </button>
         </div>
       ) : null}
 
-      {notConnected && threads.length === 0 ? (
+      {notConnected && threads.length === 0 && !filtered && !loading ? (
         <div className="glass-card rounded-xl p-6 text-sm text-gray-600 dark:text-gray-300">
           Instagram DMs are not connected for this workspace yet. Once Instagram is connected under Integrations,
           new DMs appear here within seconds.
@@ -2296,7 +2297,7 @@ export default function ConversationsInbox({
           </div>
           <div className="h-[70vh] min-h-[320px] md:h-auto md:min-h-0">
             <ThreadView
-              onNotice={setChatNotice}
+              onNotice={(text) => detail && setChatNotice({ threadId: detail.thread.id, text })}
               detail={detail}
               loading={detailLoading}
               unavailable={detailUnavailable}
