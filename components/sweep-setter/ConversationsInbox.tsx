@@ -1309,7 +1309,10 @@ function LeadToggle({ thread, onChange }: { thread: InboxThread; onChange: (patc
       const done = await request();
       if (threadId.current === id) done();
     } catch (e) {
-      if (threadId.current === id) setError(apiError(e, fallback));
+      if (threadId.current === id) {
+        setConfirming(null);
+        setError(apiError(e, fallback));
+      }
     } finally {
       setBusy(false);
     }
@@ -1318,10 +1321,11 @@ function LeadToggle({ thread, onChange }: { thread: InboxThread; onChange: (patc
   const show = (t: InboxThread) =>
     onChange({ is_lead: t.is_lead, client_id: t.client_id, client_name: t.client_name, stage: t.stage });
 
-  const apply = (isLead: boolean) =>
+  /** mayRemoveCard: the person was told that the card goes; otherwise the server refuses to delete one. */
+  const apply = (isLead: boolean, mayRemoveCard = false) =>
     run(async () => {
       const card = thread.client_id;
-      const r = await apiClient.setInstagramThreadLead(thread.id, isLead, card);
+      const r = await apiClient.setInstagramThreadLead(thread.id, isLead, card, mayRemoveCard);
       show(r.thread);
       return () => {
         setConfirming(null);
@@ -1345,13 +1349,16 @@ function LeadToggle({ thread, onChange }: { thread: InboxThread; onChange: (patc
       setConfirming(null);
       return;
     }
-    if (!thread.is_lead || !thread.client_id) {
-      void apply(!thread.is_lead);
+    if (!thread.is_lead) {
+      void apply(true);
       return;
     }
     void run(async () => {
       const preview = await apiClient.previewInstagramLeadOff(thread.id);
-      return () => setConfirming(preview);
+      return () => {
+        if (preview.card_removed || preview.card_kept_reason) setConfirming(preview);
+        else void apply(false);
+      };
     }, 'Could not check their Pipeline card.');
   };
 
@@ -1390,12 +1397,10 @@ function LeadToggle({ thread, onChange }: { thread: InboxThread; onChange: (patc
               <>
                 <strong>{who}</strong> is on the Pipeline only because of this chat. Turning Lead off deletes that card.
               </>
-            ) : confirming.card_kept_reason ? (
+            ) : (
               <>
                 <strong>{who}</strong> stays on the Pipeline, because {confirming.card_kept_reason}. This chat is taken off the card.
               </>
-            ) : (
-              'This chat is no longer on a Pipeline card.'
             )}{' '}
             The chat stops counting in your KPIs.
           </p>
@@ -1409,7 +1414,7 @@ function LeadToggle({ thread, onChange }: { thread: InboxThread; onChange: (patc
               className={`rounded-md px-2 py-1 font-semibold text-white disabled:opacity-60 ${
                 confirming.card_removed ? 'bg-red-600 hover:bg-red-700' : 'bg-primary-600 hover:bg-primary-700'
               }`}
-              onClick={() => void apply(false)}
+              onClick={() => void apply(false, confirming.card_removed)}
             >
               {confirming.card_removed ? 'Turn off and delete card' : 'Turn Lead off'}
             </button>

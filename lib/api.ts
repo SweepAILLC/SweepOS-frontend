@@ -3272,10 +3272,12 @@ class ApiClient {
   }
 
   /** Lead toggle. Off removes the thread's pipeline card if it is only this chat's lead; any other
-   * card stays. cardId is the card the thread is on, so the board drops or updates its row. */
-  async setInstagramThreadLead(threadId: string, isLead: boolean, cardId: string | null = null) {
+   * card stays. cardId is the card the thread is on, so the board drops or updates its row. Without
+   * mayRemoveCard the change fails rather than delete a card. */
+  async setInstagramThreadLead(threadId: string, isLead: boolean, cardId: string | null, mayRemoveCard: boolean) {
     const response = await this.client.put(`/instagram-dm/inbox/threads/${encodeURIComponent(threadId)}/lead`, {
       is_lead: isLead,
+      allow_card_removal: mayRemoveCard,
     });
     const data = response.data as import('@/types/instagramInbox').LeadToggleResult;
     if (cardId && (data.card_removed || data.card_kept_reason)) {
