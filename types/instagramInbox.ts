@@ -56,7 +56,15 @@ export interface LeadToggleResult {
   thread: InboxThread;
   /** Turning Lead off deleted the thread's pipeline card. */
   card_removed: boolean;
-  /** The card was kept (only unlinked) because it holds real history. */
+  /** Why the card stayed on the Pipeline, when it is more than this chat's lead. */
+  card_kept_reason: string | null;
+}
+
+/** What turning Lead off would do to the thread's pipeline card. */
+export interface LeadOffPreview {
+  /** The card is only this chat's lead, so it would be deleted. */
+  card_removed: boolean;
+  /** Why the card would stay; null when it goes or the thread is on no card. */
   card_kept_reason: string | null;
 }
 
