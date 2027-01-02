@@ -3166,6 +3166,9 @@ class ApiClient {
 
   async getInstagramInboxThreads(params: {
     filter?: import('@/types/instagramInbox').InboxFilter;
+    /** True for leads only, false for people who are not leads. */
+    lead?: boolean;
+    from_ads?: boolean;
     q?: string;
     /** Several stages: a thread matches if it is in any of them. */
     stage?: import('@/types/instagramInbox').InboxStage[];
@@ -3262,12 +3265,33 @@ class ApiClient {
     return response.data as import('@/types/instagramInbox').InboxThread;
   }
 
-  /** Lead toggle. Off removes the thread's pipeline card unless it holds payments, calls or a client. */
-  async setInstagramThreadLead(threadId: string, isLead: boolean) {
+  /** What turning Lead off would do to the thread's pipeline card. Changes nothing. */
+  async previewInstagramLeadOff(threadId: string) {
+    const response = await this.client.get(`/instagram-dm/inbox/threads/${encodeURIComponent(threadId)}/lead-off`);
+    return response.data as import('@/types/instagramInbox').LeadOffPreview;
+  }
+
+  /** Lead toggle. Off removes the thread's pipeline card if it is only this chat's lead; any other
+   * card stays. cardId is the card the thread is on, so the board drops or updates its row. Without
+   * mayRemoveCard the change fails rather than delete a card. */
+  async setInstagramThreadLead(threadId: string, isLead: boolean, cardId: string | null, mayRemoveCard: boolean) {
     const response = await this.client.put(`/instagram-dm/inbox/threads/${encodeURIComponent(threadId)}/lead`, {
       is_lead: isLead,
+      allow_card_removal: mayRemoveCard,
     });
-    return response.data as import('@/types/instagramInbox').LeadToggleResult;
+    const data = response.data as import('@/types/instagramInbox').LeadToggleResult;
+    if (cardId && (data.card_removed || data.card_kept_reason)) {
+      invalidateClientsListCache();
+      // Loaded on demand: pipelineStore imports this file.
+      const store = await import('@/lib/pipelineStore');
+      if (data.card_removed) {
+        store.removePipelineClient(cardId);
+        window.dispatchEvent(new CustomEvent(TERMINAL_CLIENTS_UPDATED_EVENT));
+      } else if (store.getPipelineClients().length) {
+        this.getClient(cardId, { fresh: true }).then(store.refreshPipelineClient, () => undefined);
+      }
+    }
+    return data;
   }
 
   /** Delete a conversation from Sweep for the whole workspace (admins only). It stays on Instagram. */

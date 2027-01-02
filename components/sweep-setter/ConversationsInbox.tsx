@@ -8,12 +8,12 @@ import {
   INBOX_STAGES,
   type InboxAssigneeFilter,
   type InboxAttachment,
-  type InboxFilter,
   type InboxStage,
   type InboxStats,
   type InboxThread,
   type InboxThreadDetail,
   type InstagramDmStatus,
+  type LeadOffPreview,
   type ThreadSource,
 } from '@/types/instagramInbox';
 import type { SweepSetterStatus } from '@/types/sweepSetter';
@@ -35,13 +35,43 @@ const MAX_POLL_ROWS = 100;
 /** The owner filter is remembered per browser. */
 const ASSIGNEE_FILTER_KEY = 'ig-inbox-assignee-filter';
 
-const FILTERS: { key: InboxFilter; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'unread', label: 'Unread' },
-  { key: 'awaiting_reply', label: 'Needs reply' },
-  { key: 'ads', label: 'From ads' },
+/** Everything the list can be narrowed by, apart from the search text. */
+interface InboxFilters {
+  lead: 'all' | 'leads' | 'not_leads';
+  status: 'all' | 'unread' | 'awaiting_reply';
+  fromAds: boolean;
+  stages: InboxStage[];
+  tags: string[];
+  assignee: InboxAssigneeFilter;
+}
+
+const NO_FILTERS: InboxFilters = { lead: 'all', status: 'all', fromAds: false, stages: [], tags: [], assignee: '' };
+
+const LEAD_OPTIONS: { key: InboxFilters['lead']; label: string }[] = [
+  { key: 'all', label: 'Everyone' },
+  { key: 'leads', label: 'Leads' },
   { key: 'not_leads', label: 'Not leads' },
 ];
+
+const STATUS_OPTIONS: { key: InboxFilters['status']; label: string }[] = [
+  { key: 'all', label: 'Any' },
+  { key: 'unread', label: 'Unread' },
+  { key: 'awaiting_reply', label: 'Needs reply' },
+];
+
+/** The list request for these filters. */
+function threadParams(f: InboxFilters, search: string) {
+  return {
+    filter: f.status,
+    // Ads are about leads, like unread and needs reply, unless Not leads is picked.
+    lead: f.lead === 'all' ? f.fromAds || undefined : f.lead === 'leads',
+    from_ads: f.fromAds || undefined,
+    q: search || undefined,
+    stage: f.stages.length ? f.stages : undefined,
+    tag: f.tags.length ? f.tags : undefined,
+    assignee: f.assignee || undefined,
+  };
+}
 
 /** Where a thread stands for the team: new and unopened, opened but unanswered, answered, or not a lead. */
 type ReplyState = 'unread' | 'needs_reply' | 'replied' | 'not_lead';
@@ -94,6 +124,8 @@ const STAGE_CLASS: Record<InboxStage, string> = {
   closed: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
 };
 const MAX_TEXT = 1000;
+/** Tags shown on a list row; the rest are counted. */
+const ROW_TAGS = 2;
 
 /** Tags every workspace starts with; shown as one-click chips on each thread. */
 const DEFAULT_TAGS = ['Pitched'];
@@ -147,29 +179,73 @@ export function mergeNewest(prev: InboxThreadDetail, page: InboxThreadDetail): I
   };
 }
 
-/** Pick any number of tags; the list shows threads that have at least one of them. */
-/** One multiselect for pipeline stages and tags. A thread shows when it is in any ticked
- * stage and has any ticked tag; with only stages (or only tags) ticked, that list alone. */
-function StageTagFilter({
-  knownTags,
-  stages,
-  tags,
+function toggled<T>(list: T[], item: T): T[] {
+  return list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
+}
+
+/** One choice out of a few, as a segmented control. */
+function Segmented<T extends string>({
+  label,
+  options,
+  value,
   onChange,
 }: {
+  label: string;
+  options: { key: T; label: string }[];
+  value: T;
+  onChange: (key: T) => void;
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex gap-0.5 rounded-lg bg-gray-500/10 p-0.5">
+      {options.map((o) => (
+        <button
+          key={o.key}
+          type="button"
+          aria-pressed={value === o.key}
+          onClick={() => {
+            if (value !== o.key) onChange(o.key);
+          }}
+          className={`flex-1 whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium ${
+            value === o.key ? 'bg-white text-gray-900 shadow-sm dark:bg-white/15 dark:text-white' : 'text-gray-600 dark:text-gray-300'
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Search, the one menu that holds every filter, and a removable chip for each filter that is on. */
+function InboxFilterBar({
+  query,
+  onQuery,
+  filters,
+  onChange,
+  knownTags,
+  team,
+  unread,
+}: {
+  query: string;
+  onQuery: (q: string) => void;
+  filters: InboxFilters;
+  onChange: (next: InboxFilters) => void;
   knownTags: string[];
-  stages: InboxStage[];
-  tags: string[];
-  onChange: (next: { stages: InboxStage[]; tags: string[] }) => void;
+  team: InboxTeam;
+  unread: number;
 }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement | null>(null);
+  const button = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     if (!open) return;
     const close = (e: MouseEvent) => {
       if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
     };
     const esc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      button.current?.focus();
     };
     document.addEventListener('mousedown', close);
     document.addEventListener('keydown', esc);
@@ -178,80 +254,153 @@ function StageTagFilter({
       document.removeEventListener('keydown', esc);
     };
   }, [open]);
+
+  const set = (patch: Partial<InboxFilters>) => onChange({ ...filters, ...patch });
   // Picked tags stay listed even when no thread on screen carries them any more.
-  const tagOptions = Array.from(new Set([...knownTags, ...tags])).sort((a, b) => a.localeCompare(b));
-  const toggleStage = (key: InboxStage) =>
-    onChange({ stages: stages.includes(key) ? stages.filter((k) => k !== key) : [...stages, key], tags });
-  const toggleTag = (tag: string) =>
-    onChange({ stages, tags: tags.includes(tag) ? tags.filter((t) => t !== tag) : [...tags, tag] });
-  const picked = [...stages.map((k) => STAGE_LABEL[k]), ...tags];
-  const label = !picked.length ? 'All stages & tags' : picked.length === 1 ? picked[0] : `${picked.length} filters`;
-  const heading = 'px-2 pb-0.5 pt-1.5 text-[10px] font-semibold uppercase tracking-wide text-gray-400';
-  const row =
-    'flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-xs text-gray-700 hover:bg-gray-500/10 dark:text-gray-200';
+  const tagOptions = Array.from(new Set([...knownTags, ...filters.tags])).sort((a, b) => a.localeCompare(b));
+  const ownerLabel =
+    filters.assignee === 'me'
+      ? 'Mine'
+      : filters.assignee === 'unassigned'
+        ? 'Unassigned'
+        : (team.labels[filters.assignee] ?? 'One teammate');
+  const on: { key: string; label: string; off: Partial<InboxFilters> }[] = [
+    ...(filters.lead !== 'all' ? [{ key: 'lead', label: filters.lead === 'leads' ? 'Leads' : 'Not leads', off: { lead: 'all' as const } }] : []),
+    ...(filters.status !== 'all'
+      ? [{ key: 'status', label: filters.status === 'unread' ? 'Unread' : 'Needs reply', off: { status: 'all' as const } }]
+      : []),
+    ...(filters.fromAds ? [{ key: 'ads', label: 'From ads', off: { fromAds: false } }] : []),
+    ...(filters.assignee ? [{ key: 'owner', label: ownerLabel, off: { assignee: '' } }] : []),
+    ...filters.stages.map((k) => ({ key: `stage:${k}`, label: STAGE_LABEL[k], off: { stages: toggled(filters.stages, k) } })),
+    ...filters.tags.map((t) => ({ key: `tag:${t}`, label: t, off: { tags: toggled(filters.tags, t) } })),
+  ];
+  const heading = 'pb-1 text-[11px] font-semibold text-gray-500 dark:text-gray-400';
+  const pill = (active: boolean) =>
+    `rounded-full border px-2 py-0.5 text-xs ${
+      active
+        ? 'border-primary-500 bg-primary-500/15 font-medium text-primary-700 dark:text-primary-200'
+        : 'border-gray-300/70 text-gray-600 hover:border-primary-400 dark:border-white/15 dark:text-gray-300'
+    }`;
   return (
-    <div ref={box} className="relative min-w-0 flex-1">
-      <button
-        type="button"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-label="Filter by stages and tags"
-        title={picked.length > 1 ? picked.join(', ') : undefined}
-        onClick={() => setOpen((o) => !o)}
-        className={`w-full truncate rounded-lg border px-2 py-1.5 text-left text-xs ${
-          picked.length
-            ? 'border-primary-400 bg-primary-500/10 text-primary-700 dark:border-primary-400/60 dark:text-primary-200'
-            : 'border-gray-300/70 bg-white text-gray-700 dark:border-white/15 dark:bg-white/5 dark:text-gray-200'
-        }`}
-      >
-        {label}
-      </button>
+    <div ref={box} className="sticky top-0 z-10 space-y-1.5 border-b border-gray-200/60 bg-white/95 p-2 backdrop-blur dark:border-white/5 dark:bg-gray-900/95">
+      <div className="flex gap-1.5">
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => onQuery(e.target.value)}
+          placeholder="Search name, tag or message"
+          aria-label="Search conversations"
+          className="min-w-0 flex-1 rounded-lg border border-gray-300/70 bg-white px-3 py-1.5 text-xs text-gray-900 focus:border-primary-500 focus:outline-none dark:border-white/15 dark:bg-white/5 dark:text-gray-100"
+        />
+        <button
+          ref={button}
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${
+            on.length
+              ? 'border-primary-400 bg-primary-500/10 text-primary-700 dark:border-primary-400/60 dark:text-primary-200'
+              : 'border-gray-300/70 text-gray-700 hover:bg-gray-500/5 dark:border-white/15 dark:text-gray-200'
+          }`}
+        >
+          Filters
+          {on.length ? <span className="rounded-full bg-primary-600 px-1.5 text-[10px] font-semibold text-white">{on.length}</span> : null}
+        </button>
+      </div>
+      {on.length ? (
+        <div className="flex flex-wrap items-center gap-1">
+          {on.map((f) => (
+            <button
+              key={f.key}
+              type="button"
+              aria-label={`Remove filter ${f.label}`}
+              onClick={() => set(f.off)}
+              className="inline-flex max-w-full items-center gap-1 rounded-full bg-primary-500/10 px-2 py-0.5 text-[11px] font-medium text-primary-700 hover:bg-primary-500/20 dark:text-primary-200"
+            >
+              <span className="truncate">{f.label}</span>
+              <span aria-hidden>×</span>
+            </button>
+          ))}
+          <button type="button" onClick={() => onChange(NO_FILTERS)} className="px-1 text-[11px] text-gray-500 hover:underline">
+            Clear all
+          </button>
+        </div>
+      ) : null}
       {open ? (
         <div
-          role="listbox"
-          aria-multiselectable="true"
-          className="absolute left-0 z-20 mt-1 max-h-72 w-56 overflow-y-auto rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-white/10 dark:bg-gray-900"
+          role="dialog"
+          aria-label="Filter conversations"
+          className="absolute inset-x-2 top-10 max-h-[22rem] space-y-3 overflow-y-auto rounded-lg border border-gray-200 bg-white p-3 shadow-xl dark:border-white/10 dark:bg-gray-900"
         >
-          <p className={heading}>Stages</p>
-          {INBOX_STAGES.map((s) => (
-            <label key={s.key} className={row}>
-              <input
-                type="checkbox"
-                checked={stages.includes(s.key)}
-                onChange={() => toggleStage(s.key)}
-                className="h-3.5 w-3.5 accent-primary-600"
-              />
-              <span className="truncate">{s.label}</span>
+          <div>
+            <p className={heading}>Show</p>
+            <Segmented label="Show" options={LEAD_OPTIONS} value={filters.lead} onChange={(lead) => set({ lead })} />
+          </div>
+          <div>
+            <p className={heading}>Status{unread ? ` · ${unread} unread` : ''}</p>
+            <Segmented label="Status" options={STATUS_OPTIONS} value={filters.status} onChange={(status) => set({ status })} />
+            {filters.lead === 'all' && (filters.status !== 'all' || filters.fromAds) ? (
+              <p className="pt-1 text-[11px] text-gray-500">Counts leads only. Pick Not leads to see the others.</p>
+            ) : null}
+          </div>
+          <div>
+            <label htmlFor="ig-inbox-owner" className={`block ${heading}`}>
+              Owner
             </label>
-          ))}
-          <p className={heading}>Tags</p>
-          {tagOptions.length ? (
-            tagOptions.map((tag) => (
-              <label key={tag} className={row}>
-                <input
-                  type="checkbox"
-                  checked={tags.includes(tag)}
-                  onChange={() => toggleTag(tag)}
-                  className="h-3.5 w-3.5 accent-primary-600"
-                />
-                <span className="truncate">{tag}</span>
-              </label>
-            ))
-          ) : (
-            <p className="px-2 py-1 text-xs text-gray-500">No tags yet.</p>
-          )}
-          {stages.length && tags.length ? (
-            <p className="px-2 pt-1.5 text-[11px] text-gray-500">In any ticked stage and with any ticked tag.</p>
-          ) : null}
-          {picked.length ? (
-            <button
-              type="button"
-              onClick={() => onChange({ stages: [], tags: [] })}
-              className="mt-1 w-full rounded px-2 py-1 text-left text-xs font-medium text-primary-600 hover:bg-primary-500/10 dark:text-primary-300"
+            <select
+              id="ig-inbox-owner"
+              value={filters.assignee}
+              onChange={(e) => set({ assignee: e.target.value })}
+              className="w-full rounded-lg border border-gray-300/70 bg-white px-2 py-1.5 text-xs text-gray-700 dark:border-white/15 dark:bg-gray-900 dark:text-gray-200"
             >
-              Clear all
-            </button>
-          ) : null}
+              <option value="">Anyone</option>
+              <option value="me">Mine</option>
+              <option value="unassigned">Unassigned</option>
+              {team.members
+                .filter((m) => m.user_id !== team.meId)
+                .map((m) => (
+                  <option key={m.user_id} value={m.user_id}>
+                    {team.labels[m.user_id] ?? m.name}
+                  </option>
+                ))}
+            </select>
+          </div>
+          <div>
+            <p className={heading}>Pipeline stage</p>
+            <div className="flex flex-wrap gap-1">
+              {INBOX_STAGES.map((s) => (
+                <button
+                  key={s.key}
+                  type="button"
+                  aria-pressed={filters.stages.includes(s.key)}
+                  onClick={() => set({ stages: toggled(filters.stages, s.key) })}
+                  className={pill(filters.stages.includes(s.key))}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className={heading}>Source and tags</p>
+            <div className="flex flex-wrap gap-1">
+              <button type="button" aria-pressed={filters.fromAds} onClick={() => set({ fromAds: !filters.fromAds })} className={pill(filters.fromAds)}>
+                From ads
+              </button>
+              {tagOptions.map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  aria-pressed={filters.tags.includes(tag)}
+                  onClick={() => set({ tags: toggled(filters.tags, tag) })}
+                  className={`max-w-full truncate ${pill(filters.tags.includes(tag))}`}
+                >
+                  {tag}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       ) : null}
     </div>
@@ -825,9 +974,11 @@ function ThreadRow({
         {t.last_direction === 'outbound' ? 'You: ' : ''}
         {previewText(t)}
       </p>
-      <div className={`mt-1.5 flex flex-wrap items-center gap-1.5 ${onDelete ? 'pr-7' : ''}`}>
-        <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${chip.className}`}>{chip.label}</span>
-        {t.source_type ? (
+      <div className={`mt-1.5 flex min-h-[1.25rem] flex-wrap items-center gap-1.5 ${onDelete ? 'pr-7' : ''}`}>
+        {state === 'replied' ? null : (
+          <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${chip.className}`}>{chip.label}</span>
+        )}
+        {t.source_type && t.source_type !== 'dm' ? (
           <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${SOURCE_CLASS[t.source_type]}`}>{SOURCE_LABEL[t.source_type]}</span>
         ) : null}
         {t.stage ? (
@@ -838,11 +989,16 @@ function ThreadRow({
             Ready to pitch
           </span>
         ) : null}
-        {t.tags.map((tag) => (
+        {t.tags.slice(0, ROW_TAGS).map((tag) => (
           <span key={tag} className="rounded border border-gray-300/70 px-1.5 py-0.5 text-[10px] text-gray-600 dark:border-white/15 dark:text-gray-300">
             {tag}
           </span>
         ))}
+        {t.tags.length > ROW_TAGS ? (
+          <span title={t.tags.slice(ROW_TAGS).join(', ')} className="text-[10px] text-gray-500">
+            +{t.tags.length - ROW_TAGS}
+          </span>
+        ) : null}
         {t.awaiting_reply && t.is_lead ? (
           <span
             className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
@@ -1123,50 +1279,121 @@ function Composer({
   );
 }
 
-/** Lead switch. Off (friends and family) keeps the chat out of KPIs and removes its Pipeline card. */
-function LeadToggle({ thread, onChange }: { thread: InboxThread; onChange: (patch: Partial<InboxThread>) => void }) {
-  const [confirming, setConfirming] = useState(false);
+/** Lead switch. Off (friends and family) keeps the chat out of KPIs. A Pipeline card that is only
+ *  this chat's lead goes with it; a card the chat was linked to or combined with stays. */
+function LeadToggle({
+  thread,
+  onChange,
+  onNotice,
+}: {
+  thread: InboxThread;
+  onChange: (patch: Partial<InboxThread>) => void;
+  /** Says something above the list, for when this chat is no longer the open one. */
+  onNotice?: (message: string) => void;
+}) {
+  /** What turning Lead off would do, asked before doing it. */
+  const [confirming, setConfirming] = useState<LeadOffPreview | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  /** The card Lead off just took this chat off, to put it back. */
+  const [undoCard, setUndoCard] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** The chat on screen, or null once it is closed. */
+  const threadId = useRef<string | null>(thread.id);
   useEffect(() => {
-    setConfirming(false);
+    threadId.current = thread.id;
+    setConfirming(null);
     setNote(null);
+    setUndoCard(null);
     setError(null);
+    return () => {
+      threadId.current = null;
+    };
   }, [thread.id]);
+  // On a card again: undoing would take the chat off that one.
+  useEffect(() => {
+    if (!thread.client_id) return;
+    setNote(null);
+    setUndoCard(null);
+  }, [thread.client_id]);
 
-  const apply = async (isLead: boolean) => {
+  /** Runs one request, then `done` for the messages here, unless the chat was closed meanwhile. */
+  const run = async (request: () => Promise<() => void>, fallback: string) => {
+    const id = thread.id;
     setBusy(true);
     setError(null);
     setNote(null);
+    setUndoCard(null);
     try {
-      const r = await apiClient.setInstagramThreadLead(thread.id, isLead);
-      onChange({
-        is_lead: r.thread.is_lead,
-        client_id: r.thread.client_id,
-        client_name: r.thread.client_name,
-        stage: r.thread.stage,
-      });
-      if (r.card_removed) setNote('Removed from Pipeline.');
-      else if (r.card_kept_reason) setNote(`Pipeline card kept because ${r.card_kept_reason}; this chat is no longer linked to it.`);
+      const done = await request();
+      if (threadId.current === id) done();
     } catch (e) {
-      setError(apiError(e, 'Could not change Lead.'));
+      if (threadId.current === id) {
+        setConfirming(null);
+        setError(apiError(e, fallback));
+      } else {
+        onNotice?.(`${name(thread)}: ${apiError(e, fallback)}`);
+      }
     } finally {
       setBusy(false);
-      setConfirming(false);
     }
   };
+
+  const show = (t: InboxThread) =>
+    onChange({ is_lead: t.is_lead, client_id: t.client_id, client_name: t.client_name, stage: t.stage });
+
+  /** Changes Lead and returns what to say about it. mayRemoveCard: the person was told that the
+   *  card goes; otherwise the server refuses to delete one. */
+  const change = async (isLead: boolean, mayRemoveCard: boolean) => {
+    const card = thread.client_id;
+    const r = await apiClient.setInstagramThreadLead(thread.id, isLead, card, mayRemoveCard);
+    show(r.thread);
+    return () => {
+      setConfirming(null);
+      if (r.card_removed) setNote('Card removed from the Pipeline.');
+      else if (r.card_kept_reason) {
+        setNote('Their card is still on the Pipeline.');
+        setUndoCard(card);
+      }
+    };
+  };
+
+  const apply = (isLead: boolean, mayRemoveCard = false) =>
+    run(() => change(isLead, mayRemoveCard), 'Could not change Lead.');
+
+  const undo = (card: string) =>
+    run(async () => {
+      const r = await apiClient.setInstagramThreadClient(thread.id, card, { refresh: [card] });
+      show(r.thread);
+      return () => undefined;
+    }, 'Could not undo. Link the card again in the chat.');
 
   const onToggle = () => {
-    if (thread.is_lead && thread.client_id) {
-      setConfirming(true);
+    if (confirming) {
+      setConfirming(null);
       return;
     }
-    void apply(!thread.is_lead);
+    if (!thread.is_lead) {
+      void apply(true);
+      return;
+    }
+    void run(async () => {
+      const preview = await apiClient.previewInstagramLeadOff(thread.id);
+      if (preview.card_removed || preview.card_kept_reason) {
+        if (threadId.current !== thread.id) {
+          onNotice?.(`${name(thread)} is still a lead. Open the chat and turn Lead off again to confirm.`);
+        }
+        return () => setConfirming(preview);
+      }
+      // No card at stake, so nothing to ask.
+      return change(false, false);
+    }, 'Could not change Lead.');
   };
 
+  const who = thread.client_name || name(thread);
   return (
-    <div className="relative flex flex-col items-end">
+    // Below lg the question spans the chat header instead of hanging from the switch.
+    <div className="flex flex-col items-end lg:relative">
       <div className="flex items-center gap-2">
         <span className="text-xs font-medium text-gray-700 dark:text-gray-300">Lead</span>
         <button
@@ -1189,27 +1416,51 @@ function LeadToggle({ thread, onChange }: { thread: InboxThread; onChange: (patc
         </button>
       </div>
       {confirming ? (
-        <div className="mt-2 w-64 rounded-lg border border-gray-200 bg-white p-3 text-xs shadow-lg dark:border-white/10 dark:bg-gray-900">
-          <p className="text-gray-700 dark:text-gray-200">
-            {name(thread)} is on the Pipeline. Turning Lead off takes their card off the Pipeline and leaves this chat out of KPIs.
+        <div
+          role="group"
+          aria-label="Turn Lead off"
+          className="absolute inset-x-4 top-full z-30 mt-2 rounded-lg border border-gray-200 bg-white p-3 text-xs lg:left-auto lg:right-0 lg:w-64 shadow-xl dark:border-white/10 dark:bg-gray-900"
+        >
+          <p role="status" className="text-gray-700 dark:text-gray-200">
+            {confirming.card_removed ? (
+              <>
+                <strong>{who}</strong> is on the Pipeline only because of this chat. Turning Lead off deletes that card.
+              </>
+            ) : (
+              <>
+                <strong>{who}</strong> stays on the Pipeline, because {confirming.card_kept_reason}. This chat is taken off the card.
+              </>
+            )}{' '}
+            The chat stops counting in your KPIs.
           </p>
           <div className="mt-2 flex justify-end gap-2">
-            <button type="button" className="px-2 py-1 text-gray-600 hover:underline dark:text-gray-300" onClick={() => setConfirming(false)}>
+            <button type="button" className="px-2 py-1 text-gray-600 hover:underline dark:text-gray-300" onClick={() => setConfirming(null)}>
               Cancel
             </button>
             <button
               type="button"
               disabled={busy}
-              className="rounded-md bg-red-600 px-2 py-1 font-semibold text-white hover:bg-red-700 disabled:opacity-60"
-              onClick={() => void apply(false)}
+              className={`rounded-md px-2 py-1 font-semibold text-white disabled:opacity-60 ${
+                confirming.card_removed ? 'bg-red-600 hover:bg-red-700' : 'bg-primary-600 hover:bg-primary-700'
+              }`}
+              onClick={() => void apply(false, confirming.card_removed)}
             >
-              Take off Pipeline
+              {confirming.card_removed ? 'Turn off and delete card' : 'Turn Lead off'}
             </button>
           </div>
         </div>
       ) : null}
-      {note ? <p className="mt-1 max-w-[16rem] text-right text-[11px] text-gray-500">{note}</p> : null}
-      {error ? <p className="mt-1 max-w-[16rem] text-right text-[11px] text-red-600 dark:text-red-400">{error}</p> : null}
+      {note ? (
+        <p role="status" className="mt-1 max-w-[16rem] text-right text-[11px] text-gray-500">
+          {note}{' '}
+          {undoCard ? (
+            <button type="button" disabled={busy} onClick={() => void undo(undoCard)} className="font-semibold text-primary-600 hover:underline dark:text-primary-300">
+              Undo
+            </button>
+          ) : null}
+        </p>
+      ) : null}
+      {error ? <p role="alert" className="mt-1 max-w-[16rem] text-right text-[11px] text-red-600 dark:text-red-400">{error}</p> : null}
     </div>
   );
 }
@@ -1305,6 +1556,7 @@ export function ThreadView({
   onOpenCopilot,
   onLoadOlder,
   team,
+  onNotice,
   inDrawer = false,
 }: {
   detail: InboxThreadDetail | null;
@@ -1321,6 +1573,8 @@ export function ThreadView({
   onOpenCopilot: () => void;
   onLoadOlder: () => Promise<void> | void;
   team: InboxTeam;
+  /** Says something outside this chat, for when it is no longer the open one. */
+  onNotice?: (message: string) => void;
   /** Shown inside the client's own drawer: no controls that could remove or swap that client's card. */
   inDrawer?: boolean;
 }) {
@@ -1378,7 +1632,7 @@ export function ThreadView({
   const t = detail.thread;
   return (
     <div className="flex h-full flex-col">
-      <div className="border-b border-gray-200/60 dark:border-white/5 px-4 py-3">
+      <div className="relative border-b border-gray-200/60 dark:border-white/5 px-4 py-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
           {t.participant_username ? (
             <a
@@ -1402,7 +1656,7 @@ export function ThreadView({
               </button>
             ) : null}
             {t.is_lead ? <OwnerChip thread={t} team={team} onChange={onThreadChange} /> : null}
-            {inDrawer ? null : <LeadToggle thread={t} onChange={onThreadChange} />}
+            {inDrawer ? null : <LeadToggle thread={t} onChange={onThreadChange} onNotice={onNotice} />}
             {!copilotOpen ? (
               <button
                 type="button"
@@ -1536,14 +1790,9 @@ export default function ConversationsInbox({
   onOpenSetter: () => void;
 }) {
   const [dm, setDm] = useState<InstagramDmStatus | null>(null);
-  const [filter, setFilter] = useState<InboxFilter>('all');
+  const [filters, setFilters] = useState<InboxFilters>(NO_FILTERS);
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
-  const [stageFilter, setStageFilter] = useState<InboxStage[]>([]);
-  const stageKey = stageFilter.join('\u0001');
-  const [tagFilter, setTagFilter] = useState<string[]>([]);
-  const tagKey = tagFilter.join('\u0001');
-  const [assigneeFilter, setAssigneeFilter] = useState<InboxAssigneeFilter>('');
   const [team, setTeam] = useState<InboxTeam>(EMPTY_TEAM);
   const [knownTags, setKnownTags] = useState<string[]>([]);
   const [threads, setThreads] = useState<InboxThread[]>([]);
@@ -1595,7 +1844,7 @@ export default function ConversationsInbox({
     apiClient.getInstagramInboxStats(STATS_DAYS).then(setStats).catch(() => setStats(null));
     void loadInboxTags().then(setKnownTags);
     const saved = window.localStorage.getItem(ASSIGNEE_FILTER_KEY);
-    if (saved) setAssigneeFilter(saved);
+    if (saved) setFilters((f) => ({ ...f, assignee: saved }));
     void loadInboxTeam().then(setTeam);
   }, []);
 
@@ -1606,8 +1855,8 @@ export default function ConversationsInbox({
   }, [query]);
 
   // Latest list parameters, for the background poll (which must not restart on every change).
-  const listParams = useRef({ filter, search, stageFilter, stageKey, tagFilter, tagKey, assigneeFilter, count: 0 });
-  listParams.current = { filter, search, stageFilter, stageKey, tagFilter, tagKey, assigneeFilter, count: threads.length };
+  const listParams = useRef({ filters, search, count: 0 });
+  listParams.current = { filters, search, count: threads.length };
   // Counts deletions, so a list poll that started before one cannot put the conversation back.
   const deletions = useRef(0);
   const [deleting, setDeleting] = useState<InboxThread | null>(null);
@@ -1617,6 +1866,8 @@ export default function ConversationsInbox({
   selectedRef.current = selected;
   const [syncing, setSyncing] = useState(false);
   const [syncNote, setSyncNote] = useState<string | null>(null);
+  /** About a chat that is no longer open. */
+  const [chatNotice, setChatNotice] = useState<{ threadId: string; text: string } | null>(null);
 
   /** Re-read the top of the list and the stats without a spinner; keeps any extra pages already loaded. */
   const pollList = useCallback(async () => {
@@ -1624,22 +1875,13 @@ export default function ConversationsInbox({
     const deletionsBefore = deletions.current;
     try {
       const page = await apiClient.getInstagramInboxThreads({
-        filter: p.filter,
-        q: p.search || undefined,
-        stage: p.stageFilter.length ? p.stageFilter : undefined,
-        tag: p.tagFilter.length ? p.tagFilter : undefined,
-        assignee: p.assigneeFilter || undefined,
+        ...threadParams(p.filters, p.search),
         limit: Math.min(MAX_POLL_ROWS, Math.max(PAGE, p.count)),
         offset: 0,
       });
       // Ignore a poll that raced a filter or search change.
       const now = listParams.current;
-      const changed =
-        now.filter !== p.filter ||
-        now.search !== p.search ||
-        now.stageKey !== p.stageKey ||
-        now.tagKey !== p.tagKey ||
-        now.assigneeFilter !== p.assigneeFilter;
+      const changed = now.filters !== p.filters || now.search !== p.search;
       if (changed || deletions.current !== deletionsBefore) return;
       const fresh = new Set(page.items.map((t) => t.id));
       // With the whole list on this page, anything else still shown was deleted by a teammate.
@@ -1705,26 +1947,14 @@ export default function ConversationsInbox({
     [pollList],
   );
 
-  const loadThreads = useCallback(
-    async (
-      f: InboxFilter,
-      offset: number,
-      q: string,
-      stages: InboxStage[] = [],
-      tags: string[] = [],
-      assignee: InboxAssigneeFilter = '',
-    ) => {
+  // Numbers each list request, so a slow answer for earlier filters cannot replace the current list.
+  const listRequest = useRef(0);
+  const loadThreads = useCallback(async (f: InboxFilters, q: string, offset: number) => {
+    const request = ++listRequest.current;
     setLoading(true);
     try {
-      const page = await apiClient.getInstagramInboxThreads({
-        filter: f,
-        q: q || undefined,
-        stage: stages.length ? stages : undefined,
-        tag: tags.length ? tags : undefined,
-        assignee: assignee || undefined,
-        limit: PAGE,
-        offset,
-      });
+      const page = await apiClient.getInstagramInboxThreads({ ...threadParams(f, q), limit: PAGE, offset });
+      if (request !== listRequest.current) return;
       setThreads((prev) => {
         if (!offset) return page.items;
         // A delete shifts the pages, so one asked for before it can repeat a row.
@@ -1734,24 +1964,23 @@ export default function ConversationsInbox({
       setTotal(page.total);
       setError(null);
     } catch {
-      setError('Could not load conversations.');
+      if (request === listRequest.current) setError('Could not load conversations.');
     } finally {
-      setLoading(false);
+      if (request === listRequest.current) setLoading(false);
     }
-    },
-    [],
-  );
+  }, []);
 
   useEffect(() => {
-    void loadThreads(
-      filter,
-      0,
-      search,
-      stageKey ? (stageKey.split('\u0001') as InboxStage[]) : [],
-      tagKey ? tagKey.split('\u0001') : [],
-      assigneeFilter,
-    );
-  }, [filter, search, stageKey, tagKey, assigneeFilter, loadThreads]);
+    void loadThreads(filters, search, 0);
+  }, [filters, search, loadThreads]);
+
+  const changeFilters = (next: InboxFilters) => {
+    setSelected(null);
+    setFilters(next);
+    window.localStorage.setItem(ASSIGNEE_FILTER_KEY, next.assignee);
+  };
+  const filtered =
+    !!search || filters.lead !== 'all' || filters.status !== 'all' || filters.fromAds || !!filters.assignee || !!filters.stages.length || !!filters.tags.length;
 
   /** Setter/closer credit can move when the owner or the stage changes. */
   const refreshAttribution = useCallback((id: string) => {
@@ -1766,6 +1995,7 @@ export default function ConversationsInbox({
   const patchThread = useCallback((id: string, patch: Partial<InboxThread>) => {
     setThreads((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t)));
     setDetail((d) => (d && d.thread.id === id ? { ...d, thread: { ...d.thread, ...patch } } : d));
+    if ('is_lead' in patch) setChatNotice((n) => (n?.threadId === id ? null : n));
     if (patch.tags) {
       setKnownTags((prev) =>
         Array.from(new Set([...prev, ...(patch.tags ?? [])])).sort((a, b) => a.localeCompare(b)),
@@ -1973,7 +2203,6 @@ export default function ConversationsInbox({
             {total ? ` · ${total} ${total === 1 ? 'conversation' : 'conversations'}` : ''}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
         {connected ? (
           <div className="flex items-center gap-2">
             {syncNote ? <span className="text-[11px] text-gray-500">{syncNote}</span> : null}
@@ -1988,30 +2217,21 @@ export default function ConversationsInbox({
             </button>
           </div>
         ) : null}
-        <div className="flex gap-1 rounded-lg bg-gray-500/10 p-1">
-          {FILTERS.map((f) => (
-            <button
-              key={f.key}
-              type="button"
-              onClick={() => {
-                setSelected(null);
-                setFilter(f.key);
-              }}
-              className={`rounded-md px-3 py-1 text-xs font-medium ${
-                filter === f.key ? 'bg-white text-gray-900 shadow-sm dark:bg-white/15 dark:text-white' : 'text-gray-600 dark:text-gray-300'
-              }`}
-            >
-              {f.label}
-              {f.key === 'unread' && stats?.unread ? (
-                <span className="ml-1 rounded-full bg-primary-600 px-1.5 text-[10px] font-semibold text-white">{stats.unread}</span>
-              ) : null}
-            </button>
-          ))}
-        </div>
-        </div>
       </div>
 
-      {notConnected && threads.length === 0 ? (
+      {chatNotice ? (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-lg border border-gray-200/60 px-3 py-2 text-xs text-gray-700 dark:border-white/10 dark:text-gray-200"
+        >
+          {chatNotice.text}
+          <button type="button" onClick={() => setChatNotice(null)} className="shrink-0 font-medium text-primary-600 hover:underline dark:text-primary-300">
+            Dismiss
+          </button>
+        </div>
+      ) : null}
+
+      {notConnected && threads.length === 0 && !filtered && !loading ? (
         <div className="glass-card rounded-xl p-6 text-sm text-gray-600 dark:text-gray-300">
           Instagram DMs are not connected for this workspace yet. Once Instagram is connected under Integrations,
           new DMs appear here within seconds.
@@ -2028,68 +2248,30 @@ export default function ConversationsInbox({
             ...(wide ? { gridTemplateColumns: `minmax(240px,300px) minmax(0,1fr) ${copilotShown ? COPILOT_WIDTH : 0}px` } : {}),
           }}
         >
-          <div className="max-h-[60vh] min-h-0 overflow-y-auto border-b md:max-h-none md:border-b-0 md:border-r border-gray-200/60 dark:border-white/5">
-            <div className="sticky top-0 z-10 space-y-1.5 border-b border-gray-200/60 bg-white/95 p-2 backdrop-blur dark:border-white/5 dark:bg-gray-900/95">
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => {
-                  setSelected(null);
-                  setQuery(e.target.value);
-                }}
-                placeholder="Search name, tag or message"
-                aria-label="Search conversations"
-                className="w-full rounded-lg border border-gray-300/70 bg-white px-3 py-1.5 text-xs text-gray-900 focus:border-primary-500 focus:outline-none dark:border-white/15 dark:bg-white/5 dark:text-gray-100"
-              />
-              <div className="flex gap-1.5">
-                <StageTagFilter
-                  knownTags={knownTags}
-                  stages={stageFilter}
-                  tags={tagFilter}
-                  onChange={(next) => {
-                    setSelected(null);
-                    setStageFilter(next.stages);
-                    setTagFilter(next.tags);
-                  }}
-                />
-                <select
-                  value={assigneeFilter}
-                  onChange={(e) => {
-                    setSelected(null);
-                    setAssigneeFilter(e.target.value);
-                    window.localStorage.setItem(ASSIGNEE_FILTER_KEY, e.target.value);
-                  }}
-                  aria-label="Filter by owner"
-                  className="min-w-0 flex-1 rounded-lg border border-gray-300/70 bg-white px-2 py-1.5 text-xs text-gray-700 dark:border-white/15 dark:bg-white/5 dark:text-gray-200"
-                >
-                  <option value="">Everyone</option>
-                  <option value="me">Mine</option>
-                  <option value="unassigned">Unassigned</option>
-                  {team.members
-                    .filter((m) => m.user_id !== team.meId)
-                    .map((m) => (
-                      <option key={m.user_id} value={m.user_id}>
-                        {team.labels[m.user_id] ?? m.name}
-                      </option>
-                    ))}
-                </select>
-              </div>
-            </div>
+          <div className="max-h-[60vh] min-h-0 overflow-y-auto border-b has-[[role=dialog]]:min-h-[26rem] md:max-h-none md:has-[[role=dialog]]:min-h-0 md:border-b-0 md:border-r border-gray-200/60 dark:border-white/5">
+            <InboxFilterBar
+              query={query}
+              onQuery={(q) => {
+                setSelected(null);
+                setQuery(q);
+              }}
+              filters={filters}
+              onChange={changeFilters}
+              knownTags={knownTags}
+              team={team}
+              unread={stats?.unread ?? 0}
+            />
             {error ? (
               <div className="p-4 text-sm text-red-600 dark:text-red-400">
                 {error}{' '}
-                <button type="button" className="underline" onClick={() => void loadThreads(filter, 0, search, stageFilter, tagFilter, assigneeFilter)}>
+                <button type="button" className="underline" onClick={() => void loadThreads(filters, search, 0)}>
                   Retry
                 </button>
               </div>
             ) : null}
             {!error && !loading && threads.length === 0 ? (
               <div className="p-4 text-sm text-gray-500">
-                {search || stageFilter.length || tagFilter.length || assigneeFilter
-                  ? 'No conversations match.'
-                  : filter === 'all'
-                    ? 'No conversations yet.'
-                    : 'Nothing here right now.'}
+                {filtered ? 'No conversations match.' : 'No conversations yet.'}
               </div>
             ) : null}
             {threads.map((t) => (
@@ -2106,7 +2288,7 @@ export default function ConversationsInbox({
               <button
                 type="button"
                 disabled={loading}
-                onClick={() => void loadThreads(filter, threads.length, search, stageFilter, tagFilter, assigneeFilter)}
+                onClick={() => void loadThreads(filters, search, threads.length)}
                 className="w-full px-4 py-3 text-xs font-medium text-primary-600 hover:underline disabled:opacity-50"
               >
                 {loading ? 'Loading…' : 'Load more'}
@@ -2115,6 +2297,7 @@ export default function ConversationsInbox({
           </div>
           <div className="h-[70vh] min-h-[320px] md:h-auto md:min-h-0">
             <ThreadView
+              onNotice={(text) => detail && setChatNotice({ threadId: detail.thread.id, text })}
               detail={detail}
               loading={detailLoading}
               unavailable={detailUnavailable}
@@ -2126,6 +2309,8 @@ export default function ConversationsInbox({
                 if ('assignee_user_id' in patch || 'stage' in patch || 'is_lead' in patch || 'client_id' in patch) {
                   refreshAttribution(detail.thread.id);
                 }
+                // The row may no longer match the filters.
+                if ('is_lead' in patch) void pollList();
               }}
               team={team}
               onSent={onSent}
